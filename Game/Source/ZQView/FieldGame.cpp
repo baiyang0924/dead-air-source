@@ -100,8 +100,10 @@ bool FFieldGame::Init(){
     if(FParse::Param(Args,TEXT("LocalNetwork"))){Select(shore::Find);}
     if(FParse::Param(Args,TEXT("CreateLan"))){Select(shore::Create);}
     MakingMovie=QA&&(Proof==TEXT("season")||Proof==TEXT("reel")||Proof==TEXT("spot"));
-    if(MakingMovie){
-        FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
+    FeedbackRoll=QA&&FParse::Param(Args,TEXT("FieldRoll"))&&
+        (Proof==TEXT("feedback")||Proof==TEXT("wetfx")||Proof==TEXT("duskfx"));
+    if(MakingMovie||FeedbackRoll){
+        FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(FeedbackRoll?1./60.:1./30.);
         SheetOnly=FParse::Param(Args,TEXT("FieldSheet"));
         P.SoundMix=MakeShared<ZQ::AmbienceMix>();P.Volume=6;P.Ambience=true;
         Nickname=Proof==TEXT("spot")?TEXT("北辰"):TEXT("北辰 017");P.AllowSway=true;
@@ -118,7 +120,7 @@ void FFieldGame::Close(){
 void FFieldGame::Reset(){
     Accum=Zoom=Stride=Pace=Bob=Dip=Rumble=Firing=0;
     LastPoints=DeathCount=0;LastHp=100;Seat=-1;SpawnAt=-1;ModsTarget=0;
-    LastAction=LastSpawn=ReloadAt=HurtAt=HitAt=FragAt=BlastAt=-10;
+    IncomingAt=LastAction=LastSpawn=ReloadAt=HurtAt=HitAt=FragAt=BlastAt=-10;
     Cmd={};MatchAlive=false;Chase=true;Alerts.Reset();
     Scene->Reset();
 }

@@ -207,6 +207,8 @@ int32 UFieldArtCommandlet::Main(const FString& Args){
     if(What==TEXT("Front")||What==TEXT("FieldArt"))FieldKit::BakeFront();
     if(What==TEXT("Damage")||What==TEXT("FieldArt"))FieldKit::Damage();
     if(What==TEXT("Actors")||What==TEXT("FieldArt"))FieldKit::BakeActors();
+    if(What==TEXT("Trails"))FieldKit::BakeParticles();
+    if(What==TEXT("Trails")||What==TEXT("FieldArt"))FieldKit::BakeTrails();
     FAssetCompilingManager::Get().FinishAllCompilation();
     return 0;
 }

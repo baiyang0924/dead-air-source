@@ -26,7 +26,7 @@ void View::Menu(){
     Fill(With(Deep,.31f));Bar(X0,Y0,820-X0,Y1-Y0,With(Deep,.97f),With(Deep,.06f));
     Brand(99,90,1.2,Signal);
     Text(99,187,G.Local()?TEXT("已暂停"):TEXT("局域网对局"),46,White,Strong);
-    Text(100,245,FString::Printf(TEXT("%s    /    %s    /    %s    /    %s"),tf::modeText(S.rules.mode),tf::mapText(S.rules.map),*ForecastTitle(S.rules.weather,P.Light),*Minutes(S.rules.duration()-S.time)),20,Ash);
+    Text(100,245,FString::Printf(TEXT("%s    /    %s    /    %s    /    %s"),tf::modeText(S.rules.mode),tf::mapText(S.rules.map,S.rules.mode),*ForecastTitle(S.rules.weather,P.Light),*Minutes(S.rules.duration()-S.time)),20,Ash);
     Btn(shore::Resume,100,315,406,65,G.LastGame==Pg::Outfit?TEXT("回到部署"):TEXT("继续对局"),false,true,23);
     Btn(shore::Options,100,397,197,60,TEXT("设置"));
     Btn(shore::Guide,309,397,197,60,TEXT("操作说明"));

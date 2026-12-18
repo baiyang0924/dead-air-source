@@ -119,15 +119,15 @@ void Host::effects(Peer& peer,size_t from){
   bool trace=e.type==Tracer;
   bool heavy=trace&&(e.b==20||e.b==21);
   bool local=(trace||e.type==Shot||e.type==Hit||e.type==PickUp||e.type==Supply)&&e.a==peer.id;
-  bool main=e.type==Blast||e.type==FlagTaken||e.type==Destroyed||e.type==Kill||e.type==Revive;
+  bool main=e.type==Blast||(e.type==FixtureFX&&dist<sq(58.f))||e.type==FlagTaken||e.type==Destroyed||e.type==Kill||e.type==Revive;
   bool priority=local||main||heavy||(trace&&dist<sq(19.f));
   if(priority!=(pass==0))continue;
   if(trace&&!local){
    if(heavy){
-    if(dist>sq(192.f)||(dist>sq(60.f)&&(s.tick+e.seed)%2))continue;
+    if(dist>sq(245.f)||(dist>sq(132.f)&&(s.tick+e.seed)%2))continue;
    }else if(e.b==18||e.b==19){
     if(dist>sq(54.f)||((s.tick+e.seed)&1))continue;
-   }else if(dist>sq(19.f)&&(dist>sq(100-8.f*loadTier)||e.seed%(3+loadTier)!=0))continue;
+   }else if(dist>sq(48.f)&&(dist>sq(137-12.f*loadTier)||e.seed%(2+loadTier)!=0))continue;
   }
   if(!trace&&!main&&!local&&dist>sq(e.type==Shot?118.f:56.f))continue;
   if(d.len+27>DATA_SIZE){

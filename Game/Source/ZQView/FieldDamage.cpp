@@ -146,6 +146,10 @@ void FFieldScene::UpdateMask(){
             R.Max.X=FMath::Max(R.Max.X,I+1);R.Max.Y=FMath::Max(R.Max.Y,J+1);
         };
         for(int Id:World.partDirty){
+            if(World.fixture(Id)){
+                SetFixture(Id-World.cellCount,!World.parts[Id].live());
+                continue;
+            }
             if(Id<0||Id>=World.cellCount){Rubble=true;RestCount=-1;continue;}
             const auto& Q=World.parts[Id];const int Key=Q.stampKey;
             if(Key<0||Key>=W*H*D)continue;

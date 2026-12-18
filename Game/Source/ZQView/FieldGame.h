@@ -63,10 +63,11 @@ struct FFieldGame {
     void CaptureKey(APlayerController& PC);
     FKey KeyFor(const FKey& Default)const;
     FString KeyName(const FKey& Default)const;
-    int SpawnAt=-1,NumSlot=4,Duration=0,Editing=0,Fov=90,LastRound=0,Seat=-1,ScreenNo=0,ModsTarget=0,MapZoom=1;
+    int SpawnAt=-1,NumSlot=4,Duration=0,Editing=0,Fov=90,LastRound=0,Seat=-1,ScreenNo=0,ModsTarget=0,MapZoom=0;
     bool InGame=false,CreateLan=false,MatchAlive=false,Chase=true,BigMap=false,Table=false,Paused=false,Hide=false,IgnoreClick=false,LiveEdit=false;
     float Clock=0,Accum=0,Zoom=0,Stride=0,Pace=0,Bob=0,Dip=0,NoticeTime=0,LastSpawn=-10,StartPage=0,LastAction=-1,ReloadAt=-1,Firing=0;
-    float ScoreAt=-10,HurtAt=-10,HitAt=-10,FragAt=-10,BlastAt=-10,Rumble=0,Frames=60,UntilScan=0;
+    float ScoreAt=-10,HurtAt=-10,HitAt=-10,FragAt=-10,BlastAt=-10,Rumble=0,ChaseRange=-1,Frames=60,UntilScan=0;
+    float IncomingAt=-10,IncomingYaw=0,IncomingRange=0;
     int LastPoints=0,LastHp=100,DeathCount=0;
     FVector Camera=FVector::ZeroVector;
     FRotator Facing=FRotator::ZeroRotator;
@@ -75,7 +76,7 @@ struct FFieldGame {
     int QAStage=0,QATime=0;
     double QAStart=0,QAWhen=0;
     // Available only for unattended, off-screen playback tests.
-    bool MakingMovie=false,SheetOnly=false,TakeSample=false;
+    bool MakingMovie=false,FeedbackRoll=false,SheetOnly=false,TakeSample=false;
     int CaptureFrames=0,MovieCut=-1,Preroll=0;
     TArray<uint8> Soundtrack;
     void Showcase();
@@ -89,6 +90,9 @@ struct FFieldGame {
     void LinkCheck();
     void InteractionCheck(float DT);
     void MatchCheck(float DT);
+    void FeedbackCheck();
+    void RecordFeedback();
+    bool SoundHealthy()const;
     void VehiclesCheck();
     void TrooperCheck();
     void StructuresCheck();

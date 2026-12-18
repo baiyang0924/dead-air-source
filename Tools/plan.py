@@ -24,7 +24,9 @@ rgb[(h<-310)&(kind!=7)]=[35,49,52]
 M=Image.fromarray(rgb[::-1].copy())
 S=ImageDraw.Draw(M)
 def at(x,y):return (round((x+416)*2),round((576-y)*2))
-for x,v,z,*_ in np.fromfile(bd/'grove.tfq','<f4').reshape(-1,6):
+for row in np.fromfile(bd/'grove.tfq',dtype=[('box','<f4',6),('type','<u4')],offset=8):
+    if row['type']!=0:continue
+    x,v,z,*_=row['box']
     i,j=at(x+32,z+256)
     S.ellipse((i-3,j-3,i+3,j+3),(40,61,55))
 for l in (0,1):

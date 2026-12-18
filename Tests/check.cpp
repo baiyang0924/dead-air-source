@@ -104,6 +104,10 @@ int main(){
  // Include changes above 65535 and a join after destruction.
  for(int i:w.lattice[38].ids)if(w.parts[i].c.y>24&&w.parts[i].c.y<27)w.impact(i,w.parts[i].c,900,2);
  check(w.changes.size()>60,"late join sample");
+ int felled=-1;
+ for(int i=w.cellCount;i<w.fixedCount;i++)if(w.parts[i].kind==Kind::Tree&&w.parts[i].live()){felled=i;break;}
+ check(felled>100000,"large fixture id");
+ w.topple(felled,X,5,1);
  check(remote->connect({adr,0},"Peer"),"join");
  auto pump=[&](int frames){
   for(int i=0;i<frames;i++){
@@ -113,7 +117,26 @@ int main(){
   }
  };
  pump(180);check(remote->connected&&remote->ready,"connected");
+ check(!b->world.parts[felled].live(),"late join tree state");
  remote->deploy({1,4},-1);pump(80);
+ // Replay an authoritative cluster, including an invalid index in between
+ // two valid effects. Later records in the datagram must still arrive.
+ Data stream;
+ V start=position(412,498,7),finish=start+V{-2,-.2f,1};
+ packFx(stream,{FixtureFX,w.parts[felled].c,X,12,felled,0,1});
+ packFx(stream,{FixtureFX,start,Z,14,w.fixedCount+10000,0,1});
+ packFx(stream,{Tracer,start,finish,12345,0,21,39.75f});
+ b->world.effects.clear();
+ remote->fx(stream,a->tick);
+ auto& fx=b->world.effects;
+ check(fx.size()==2&&fx[0].type==FixtureFX&&fx[0].a==felled&&fx[1].type==Tracer,"fixture and shot in same packet");
+ check(fx[1].seed==12345&&(fx[1].p-start).len()<.03f&&(fx[1].v-finish).len()<.03f&&std::abs(fx[1].strength-39.75f)<.02f,"trajectory id, ends and distance");
+ fx.clear();
+ int kinds=0,count=0;
+ for(int i=w.cellCount;i<w.fixedCount;i++)if(w.parts[i].live()&&!(kinds&(1<<w.parts[i].style))){
+  kinds|=1<<w.parts[i].style;w.topple(i,Z,6,1);count++;
+ }
+ pump(90);check(count==8&&w.digest()==b->world.digest(),"live changes of all street prop types");
  check(a->players[remote->id].alive()&&b->players[remote->id].alive(),"remote deployment");
  check(b->rules.weather==Weather::Mixed&&b->rules.seed==a->rules.seed,"weather");
  for(int i=0;i<6;i++){

@@ -12,6 +12,25 @@ struct FFieldSound {
     TMap<FName,Clip> Bank;
     TSet<FString> Missing;
     Channel Mix[48];
+    struct Pass {
+        float Left=0,Length=1,Level=0,From=0,To=0,Phase=0,Low=0,High=0;
+        bool Heavy=false;
+    };
+    Pass Whip[5];
+    uint32 Heard[32]={};
+    int Ear=0;
+    float NextWhip=0,NextCrash=0;
+    void Flyby(uint32 Seed,bool Shell,float Near,float Start,float End){
+        for(uint32 V:Heard)if(V==Seed)return;
+        Pass* Free=&Whip[0];
+        for(auto& Voice:Whip)if(Voice.Left<Free->Left)Free=&Voice;
+        if(!Shell&&Free->Left>0)return;
+        Heard[Ear++%32]=Seed;
+        *Free={};Free->Heavy=Shell;
+        Free->Left=Free->Length=Shell?.42f:.127f;
+        Free->Level=Near*(Shell?12300.f:8800.f);
+        Free->From=Start;Free->To=End;
+    }
     tf::Rng Random;
     float Drop=0,NextImpact=0,Phase=0,Wind=0,MotorLow=0,Low=0,Traffic=0,Squash=1,Tone=0,Music=0;
     void Read(){
@@ -51,6 +70,9 @@ struct FFieldSound {
         Free->Response=1.f/(1.f+Gap*.048f);
     }
 };
+bool FFieldGame::SoundHealthy()const{
+    return Audio&&Audio->Bank.Num()>20&&Audio->Missing.IsEmpty();
+}
 void FFieldGame::InitSound(){
     Audio=MakeShared<FFieldSound>();Audio->Read();
 }
@@ -79,7 +101,26 @@ void FFieldGame::Chime(int Sfx,float Level){
 }
 void FFieldGame::Cue(const tf::Effect& E){
     if(!Audio||P.Volume==0)return;
-    if(E.type!=tf::Shot&&E.type!=tf::Impact&&E.type!=tf::Blast&&E.type!=tf::Shatter&&E.type!=tf::Fall&&
+    if(E.type==tf::Tracer){
+        if(E.a==S->localId||E.b==18||E.b==19||!Me().alive())return;
+        bool Shell=E.b==20||E.b==21;
+        if(!Shell&&Clock<Audio->NextWhip)return;
+        auto Eye=shore::From(Camera);
+        auto Rel=E.p-Eye;
+        float Limit=Shell?28.f:10.f;
+        if(Rel.len2()>Limit*Limit)return;
+        auto D=(E.v-E.p).unit();float T=-tf::dot(Rel,D);
+        if(T<0.f||T>Limit)return;
+        auto Closest=Rel+D*T;
+        float Near=1.f-tf::sat(Closest.len()/(Shell?14.f:3.9f));
+        if(Near<=0.f||!S->world.visible(Eye,E.p,false))return;
+        auto Axis=Facing.Quaternion().GetRightVector();
+        auto Side=[&](tf::V V){return FMath::Clamp(float(shore::Dir(V.unit())|Axis),-1.f,1.f);};
+        Audio->Flyby(E.seed,Shell,Near,Side(Rel),Side(Closest+D*(Shell?13.f:4.f)));
+        if(!Shell)Audio->NextWhip=Clock+.071f;
+        return;
+    }
+    if(E.type!=tf::FixtureFX&&E.type!=tf::Shot&&E.type!=tf::Impact&&E.type!=tf::Blast&&E.type!=tf::Shatter&&E.type!=tf::Fall&&
        E.type!=tf::Revive&&E.type!=tf::PickUp&&E.type!=tf::Quake)return;
     const auto Rel=E.p-shore::From(Camera);
     float Distance=Rel.len();
@@ -112,9 +153,23 @@ void FFieldGame::Cue(const tf::Effect& E){
             }
         }
     }else if(E.type==tf::Blast){
-        float Gain=1.19f/(1.f+Distance*.065f);
-        Play(FString::Printf(TEXT("explosionCrunch_%03d"),int(E.seed%5)),Gain,1.05f);
-        Play(TEXT("lowFrequency_explosion_000"),Gain*.76f,.91f);
+        float Size=FMath::Clamp(E.strength/7.5f,.21f,1.3f);
+        float Gain=(.76f+.57f*Size)/(1.f+Distance*.045f);
+        if(Distance>9&&Distance<76&&!S->world.visible(shore::From(Camera),E.p,true))Gain*=.69f;
+        Play(FString::Printf(TEXT("explosionCrunch_%03d"),int(E.seed%5)),Gain,1.26f-.32f*Size);
+        Audio->Play(TEXT("lowFrequency_explosion_000"),Gain*(.54f+.38f*Size),Pan*.55f,Distance+5,.98f-.23f*Size);
+        if(Size>.51f&&Distance<116.f){
+            Audio->Play(TEXT("explosionCrunch_003"),Gain*.31f,-Pan*.78f,Distance+33.f,.72f);
+            Audio->Play(TEXT("impact_mining_001"),Gain*.36f,Pan*.72f,Distance+78.f,.65f);
+            Audio->Play(TEXT("lowFrequency_explosion_001"),Gain*.17f,-Pan*.41f,Distance+128.f,.56f);
+        }
+    }else if(E.type==tf::FixtureFX){
+        if(Distance>47.f||Clock<Audio->NextCrash)return;
+        Audio->NextCrash=Clock+.072f;
+        if(E.b==1){Play(TEXT("impact_soft_medium_000"),.46f*Attenuation,1.32f);return;}
+        Play(E.b==0?TEXT("impact_wood_light_001"):TEXT("impact_metal_heavy_000"),.87f*Attenuation,E.b==0?.61f:.81f);
+        Audio->Play(E.b==0?TEXT("impact_wood_light_002"):TEXT("impact_metal_light_002"),
+            .52f*Attenuation,Pan,Distance+24.f,.74f);
     }else if(E.type==tf::Fall||E.type==tf::Quake){
         if(Distance>50||Clock<Audio->Drop)return;
         Audio->Drop=Clock+.096f;
@@ -146,6 +201,21 @@ void FFieldGame::Mix(int16* Buffer,int Count){
             Item.Position+=Item.Rate;
         }
         Item.Level*=FMath::Pow(.93f,Count/1024.f);
+    }
+    for(auto& V:A.Whip)if(V.Left>0){
+        for(int I=0;I<Count&&V.Left>0;I++){
+            float T=1-V.Left/V.Length;V.Left-=1.f/32000.f;
+            float Envelope=tf::smooth(0,.32f,T)*(1.f-tf::smooth(.34f,1,T));
+            float Pan=tf::mix(V.From,V.To,tf::smooth(.12f,.87f,T));
+            float Rate=V.Heavy?tf::mix(428.f,115.f,tf::smooth(.22f,.87f,T)):tf::mix(2260.f,607.f,T);
+            V.Phase+=Rate/32000.f;
+            float Noise=A.Random.range(-1,1);
+            V.Low+=(Noise-V.Low)*(V.Heavy?.028f:.14f);
+            V.High+=(Noise-V.High)*(V.Heavy?.19f:.87f);
+            float Swoop=(V.High-V.Low)*1.14f+(V.Heavy?.16f:.054f)*FMath::Sin(tf::TAU*V.Phase);
+            float Sample=Swoop*V.Level*Envelope;
+            Stereo[2*I]+=Sample*(1.f-Pan*.79f);Stereo[2*I+1]+=Sample*(1.f+Pan*.79f);
+        }
     }
     float Target=0,Speed=0,Pan=0,Frequency=0;
     bool Heli=false;

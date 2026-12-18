@@ -30,11 +30,12 @@ float World::ground(float x,float z)const{
  if(fx+fz<=1)return g[0]+fx*(g[1]-g[0])+fz*(g[TX+1]-g[0]);
  return g[TX+2]+(1-fx)*(g[TX+1]-g[TX+2])+(1-fz)*(g[1]-g[TX+2]);
 }
-bool World::blocked(Box b,int except,int* what)const{
+bool World::blocked(Box b,int except,int* what,bool rigidOnly)const{
  int x0=cellX(b.lo().x),x1=cellX(b.hi().x),z0=cellZ(b.lo().z),z1=cellZ(b.hi().z);
  for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)for(int id:grid[z*GX+x]){
   auto& p=parts[id];
   if(!b.overlap(p)||id==except||!p.solid()||!moveObstruction(p.kind))continue;
+  if(rigidOnly&&fixture(id))continue;
   if(p.frag>=0){
    bool match=false;
    fragments(id,[&](Box q){if(b.overlap(q))match=true;});
@@ -45,12 +46,13 @@ bool World::blocked(Box b,int except,int* what)const{
  }
  return false;
 }
-bool World::blocked(const Footprint& hull,int except,int* what)const{
+bool World::blocked(const Footprint& hull,int except,int* what,bool rigidOnly)const{
  auto b=hull.bounds();
  int x0=cellX(b.lo().x),x1=cellX(b.hi().x),z0=cellZ(b.lo().z),z1=cellZ(b.hi().z);
  for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)for(int id:grid[z*GX+x]){
   auto& p=parts[id];
   if(!b.overlap(p)||id==except||!p.solid()||!moveObstruction(p.kind))continue;
+  if(rigidOnly&&fixture(id))continue;
   bool contact=false;
   fragments(id,[&](Box shape){if(hull.overlap(shape))contact=true;});
   if(!contact)continue;
@@ -108,7 +110,7 @@ Ray World::cast(V o,V d,float dist,int except,bool terrain,bool see)const{
   float ya=o.y+t*d.y,yb=o.y+end*d.y,ymin=min(ya,yb)-.001f,ymax=max(ya,yb)+.001f;
   for(int id:grid[z*GX+x]){
    auto& p=parts[id];
-   if(p.c.y-p.h.y>ymax||p.c.y+p.h.y<ymin||id==except||!p.solid()||(see&&p.mat==Mat::Glass)||stamps[id]==serial)continue;
+   if(p.c.y-p.h.y>ymax||p.c.y+p.h.y<ymin||id==except||!p.solid()||p.kind==Kind::Shrub||(see&&p.mat==Mat::Glass)||stamps[id]==serial)continue;
    stamps[id]=serial;
    float nearT=p.ray(o,inv,res.t);
    if(nearT>=res.t)continue;

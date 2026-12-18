@@ -58,18 +58,12 @@ def ground(k):
     return 2
 def ptr(*a):return [v.ctypes.data for v in a]
 def main():
-    trees=[]
+    from fixtures import emit
+    fixtures=emit(out)
     for m in cat['meshes']:
         k=m['name'];g=m['group'].split()[0];ps=m['placements']
-        if not ps or g in ('00','16','16C','13','13C','13D','14F') or k.startswith(('Lake_Lotus','Library_Hydrangea')):continue
-        if g.startswith('12'):
-            if k.endswith(('_Branch','_Trunk','_Boughs','_Limbs')):
-                for p in ps:
-                    x,z,h,a,sx,sy,sz=p
-                    if not(-415<x<478 and -63<z<575):continue
-                    r=.15*min(sx,sy) if 'Avenue' in k else .125*min(sx,sy)
-                    trees.append([x-32,h+1.85*sz,z-256,r,1.85*sz,r])
-            continue
+        if not ps or k in fixtures or g in ('00','16','16C','13','13C','13D','14F') or k.startswith(('Lake_Lotus','Library_Hydrangea')):continue
+        if g.startswith('12'):continue
         terrain=g=='09' or k in ('Athletics_Infield','Courts_Surface')
         if k=='Horizon_Ground':continue
         v,faces,slots=geometry(m)
@@ -91,7 +85,6 @@ def main():
     path=out/'atlas.tfq'
     count=core.writeAtlas(bytes(path.as_posix(),'ascii'),txt,len(labels))
     assert count>0
-    np.float32(trees).tofile(out/'grove.tfq')
     (out/'mask.list').write_text('\n'.join(sorted(render)),'utf8')
     (out/'groups.list').write_text('\n'.join(labels),'utf8')
     data=path.read_bytes()
@@ -101,7 +94,7 @@ def main():
     report=[dict(id=i,name=l,cells=int(bins[i]),meshes=sorted(summary[l])) for i,l in enumerate(labels)]
     Path('Runs').mkdir(exist_ok=True)
     (Path('Runs')/'coverage.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),'utf8')
-    print('cells',num,'details',d,'trees',len(trees),'labels',n,'size',len(data),'sha256',hashlib.sha256(data).hexdigest())
+    print('cells',num,'details',d,'fixtures',len(fixtures),'labels',n,'size',len(data),'sha256',hashlib.sha256(data).hexdigest())
     print([(l,int(bins[i])) for i,l in enumerate(labels)])
 if __name__=='__main__':main()
 

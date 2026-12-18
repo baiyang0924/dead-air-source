@@ -43,8 +43,12 @@ void Sim::damage(int target,float amount,int by,int source,V origin){
   fx({Hit,p.chest(),{},rng.next(),by,target,amount});metrics.hits++;
  }
  if(p.hp<=0){
-  p.stats.deaths++;p.dead=RESPAWN_WAIT+(p.human?RESCUE_TIME:rng.range(3.5f,RESCUE_TIME));p.resetMotion();
-  if(!p.human&&rules.mode==Mode::Breakthrough&&p.team==1)p.dead+=.88f;
+  p.stats.deaths++;p.dead=RESPAWN_WAIT+RESCUE_TIME;p.resetMotion();
+  // Same rescue + redeploy phases as a human. AI then take 3-6 s to select
+  // the next spawn. This time is neither a rescue window nor skippable.
+  p.reinforceTick=p.human?0:tick+15*60+int(scramble(U32(p.id+1)^U32(tick)^rules.seed)%181);
+  p.vel={};p.fired=p.heldFire=false;
+  brains[target].ride=brains[target].revive=-1;
   p.ready=!p.human;p.aim=false;p.load=0;p.shield=0;p.tag=0;
   if(by>=0&&by!=target){
    auto& who=players[by];who.stats.kills++;who.stats.points+=100;

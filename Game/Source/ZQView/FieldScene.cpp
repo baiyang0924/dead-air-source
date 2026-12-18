@@ -75,11 +75,9 @@ void FFieldScene::Init(){
     Plan=Asset<UTexture2D>(TEXT("Textures/"),TEXT("T_Campus"));
     for(int K=0;K<3;++K)Sprites[K]=Asset<UTexture2D>(TEXT("Textures/"),FString::Printf(TEXT("T_FX%d"),K));
     Dust=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Sprite"));
-    Hot=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Ember"));
     Additive=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Fire"));
     Quad=Keep(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane")));
-    Cube=Keep(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
-    InitMask();InitWeather();InitShelter();
+    InitMask();InitWeather();InitShelter();InitFixtures();InitTrails();
     UE_LOG(LogTemp,Display,TEXT("Tidefront scene loaded %d static models, %d motions, %d missing."),Library.Num(),Clips.Num(),Missing.Num());
 }
 void FFieldScene::Reset(){
@@ -101,17 +99,17 @@ void FFieldScene::Reset(){
     for(auto& F:Fragments){if(F.Shape)F.Shape->SetVisibility(false);F.Life=0;}
     for(auto& F:FX){if(F.Plane)F.Plane->SetVisibility(false);F.Life=0;}
     for(auto& F:Sparks){if(F.Light)F.Light->SetVisibility(false);F.Life=0;}
-    ResetMask();
+    ResetTrails();ResetFixtures();ResetMask();
 }
 void FFieldScene::FrameUpdate(float DT){
     Time+=DT;++Frame;
-    UpdateMask();
+    UpdateMask();MoveFixtures(DT);
     if(G.ShowKit||DisplayKey>=0)Inspection();
     if(!DT)return;
     for(const auto& Q:S.players)Animate(Soldiers[Q.id],Q,DT);
     for(int I=0;I<tf::MAX_VEH;++I)Drive(Rides[I],S.vehicles[I],DT);
     Weapon(DT);
-    Effects(DT);
+    Effects(DT);RenderTrails(DT);
 }
 void FFieldScene::Drive(shore::Motor& Motor,const tf::Vehicle& V,float DT){
     using namespace shore;

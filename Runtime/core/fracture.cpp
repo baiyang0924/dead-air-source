@@ -4,10 +4,44 @@ float resistance(Mat m){
  constexpr float hp[]={84,138,5,26,210,48,17,42,166,12};
  return hp[int(m)];
 }
+void World::topple(int id,V dir,U32 seed,float strength){
+ auto& p=parts[id];if(!fixture(id)||!p.live())return;
+ if(dir.flat2()<.0001f)dir=forward(noise(seed)*TAU);
+ state(id,{p.full(),0,0},true);
+ V at={p.c.x,p.lo().y,p.c.z};
+ effects.push_back({FixtureFX,at,dir.xz().unit(),seed,id,int(p.style),strength});
+}
+int World::mow(const Footprint& body,V motion,U32 seed){
+ // Sweep everything touched by the footprint before testing rigid geometry.
+ // Repeat references in the spatial grid are harmless after the first change.
+ Footprint sweep=body;sweep.h.y+=.11f;sweep.c.y-=.11f;
+ int count=0;
+ nearBox(sweep.bounds(),[&](int id){
+  if(!fixture(id))return;
+  const auto& q=parts[id];
+  if(!q.live()||!sweep.overlap(q))return;
+  V dir=motion.xz().unit();
+  if(q.kind==Kind::Tree){
+   // Fend the crown out of the lane on the side of contact. Use the same
+   // impulse in every client, including observers of another driver's car.
+   V normal=right(dir.yaw());
+   float side=dot(q.c-body.c,normal)>=0?1.f:-1.f;
+   dir=dir*.27f+normal*side;
+  }
+  topple(id,dir,scramble(seed^U32(id)),clamp(motion.flat()*.1f,.52f,2.4f));
+  count++;
+ });
+ return count;
+}
 bool World::impact(int id,V pos,float amount,U32 seed,bool splash,float radius,V dir){
  if(id<0||id>=int(parts.size()))return false;
  auto& p=parts[id];if(!p.live()||amount<.15f)return false;
- if(p.kind==Kind::Tree){if(!splash)effects.push_back({Impact,pos,dir,seed,id,int(Mat::Wood),.6f});return false;}
+ if(fixture(id)){
+  float limit=p.kind==Kind::Tree?96.f:p.kind==Kind::Shrub?6.f:p.kind==Kind::Lamp?85.f:48.f;
+  if(splash&&amount>limit){topple(id,dir,seed,clamp(amount/160,.48f,2.4f));return true;}
+  if(!splash&&p.kind!=Kind::Shrub)effects.push_back({Impact,pos,dir,seed,id,int(p.mat),.6f});
+  return false;
+ }
  auto s=p.state;
  float hp=resistance(p.mat);
  if(p.support())hp*=1.5f;
@@ -56,7 +90,7 @@ void World::explode(V pos,float radius,float power,U32 seed,V dir,bool dig){
   float amount=power*falloff*(.74f+.26f*falloff)*shield*directional;
   hits.push_back({id,target,amount,radius*std::sqrt(falloff*shield)});
  }
- for(auto h:hits)impact(h.id,h.p,h.amount,seed+scramble(h.id),true,h.r,dir);
+ for(auto h:hits)impact(h.id,h.p,h.amount,seed+scramble(h.id),true,h.r,fixture(h.id)?(parts[h.id].c-pos).unit():dir);
  // Roads and the original terrain keep the same elevation throughout a round.
  (void)dig;
 }

@@ -31,14 +31,14 @@ void FFieldGame::Record(const FString& Mark,bool Screenshot){
     }
     if(Host||Remote||Rooms){
         Line.RemoveFromEnd(TEXT("\n"));
-        Line+=FString::Printf(TEXT(" peer_count=%d synced=%d digest=%llx list=%d round=%d live=%d\n"),
+        Line+=FString::Printf(TEXT(" peer_count=%d synced=%d digest=%llx list=%d round=%d live=%d removed=%d\n"),
             Host?Host->count():S->humanCount(),Remote?int(Remote->applied):int(S->world.changes.size()),
-            static_cast<unsigned long long>(S->world.digest()),Rooms?int(Rooms->rows.size()):-1,S->roundId,Me().alive()?1:0);
+            static_cast<unsigned long long>(S->world.digest()),Rooms?int(Rooms->rows.size()):-1,S->roundId,Me().alive()?1:0,Scene->Removed.Num());
     }
     QAReport+=Line;
     UE_LOG(LogTemp,Display,TEXT("Proof %s"),*Line);
     FFileHelper::SaveStringToFile(QAReport,*(QAPath/TEXT("test.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-    if(Screenshot)FScreenshotRequest::RequestScreenshot(QAPath/(Mark+TEXT(".png")),false,false);
+    if(Screenshot&&!FeedbackRoll)FScreenshotRequest::RequestScreenshot(QAPath/(Mark+TEXT(".png")),false,false);
 }
 void FFieldGame::Check(float DT){
     if(QAStage<0||FScreenshotRequest::IsScreenshotRequested())return;
@@ -59,6 +59,15 @@ void FFieldGame::Check(float DT){
         if(QAStage==99){
             Record(FString::Printf(TEXT("passed=%d failed=%d"),Passed,Failures));Finish();
         }else Showcase();
+        return;
+    }
+    if(Proof==TEXT("feedback")||Proof==TEXT("duskfx")||Proof==TEXT("wetfx")){
+        if(QAStage==99){
+            Record(FString::Printf(TEXT("passed=%d failed=%d"),Passed,Failures));Finish();
+        }else {
+            FeedbackCheck();
+            if(FeedbackRoll)RecordFeedback();
+        }
         return;
     }
     if(Proof==TEXT("inspect")||Proof==TEXT("skyhost")||Proof==TEXT("roof")||Proof==TEXT("menus")||Proof==TEXT("match")||Proof==TEXT("structures")||Proof==TEXT("skylab")||Proof==TEXT("rides")||Proof==TEXT("patrol")){

@@ -115,7 +115,7 @@ void FFieldGame::StructuresCheck(){
     }
     if(QATime==215){
         for(auto& Facade:Scene->Campus)Scene->ApplyMask(Facade);
-        Expect(Scene->ActiveFacades==Scene->Campus.Num()&&Scene->Covered==284,TEXT("all covered meshes"));
+        Expect(Scene->ActiveFacades==Scene->Campus.Num()&&Scene->Covered==244&&Scene->Fixtures.Num()==6984&&Scene->FixtureMembers==9994,TEXT("all covered meshes"));
         Expect(Scene->Missing.IsEmpty(),TEXT("dry materials"));
     }
     if(QATime<235)return;

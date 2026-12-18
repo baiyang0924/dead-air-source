@@ -7,11 +7,11 @@ namespace tf {
 enum class Mat:U8 {Brick,Stone,Glass,Wood,Steel,Plaster,Fabric,Plant,Concrete,Dirt};
 enum class Kind:U8 {Wall,Pane,Column,Beam,Slab,Stair,Rail,Door,
  Desk,Seat,Bookcase,Counter,Bed,Locker,Board,Lamp,Light,Bench,Tree,
- Planter,Car,Fence,Gate,Crate,Hoop,Canopy,Unit,Sign,Pier,Roof,Clock,Balcony,Rubble};
+ Planter,Car,Fence,Gate,Crate,Hoop,Canopy,Unit,Sign,Pier,Roof,Clock,Balcony,Rubble,Shrub};
 enum class Use:U8 {Academy,Library,Canteen,Residence,Studio,Gym,Works,Gate};
 enum class Road:U8 {Lawn,Asphalt,Path,Track,Turf,Plaza,Interior,Water};
 enum FX:U8 {Impact,Shatter,Blast,Quake,Fall,CraterFX,DoorFX,Tracer,Shot,
- EngineFire,Destroyed,Hit,Kill,PickUp,Beacon,Revive,FlagTaken,Hop,Skid,Supply,End};
+ EngineFire,Destroyed,Hit,Kill,PickUp,Beacon,Revive,FlagTaken,Hop,Skid,Supply,FixtureFX,End};
 struct Effect {
  FX type=Impact; V p{},v{};
  U32 seed=0; int a=0,b=0; float strength=1;
@@ -114,7 +114,7 @@ struct World {
  mutable vector<U32> stamps;
  mutable U32 serial=1;
  int nCollapse=0,nBreak=0,nDoor=0,nBlast=0;
- array<V,FLAGS> flags={V{0,0,-83},V{-78,0,-6},V{0,0,0},V{78,0,6},V{0,0,83}};
+ array<V,FLAGS> flags{};
  array<V,2> bases={V{0,0,-144},V{0,0,144}};
  World();
  void reset();
@@ -141,8 +141,11 @@ struct World {
  float groundAt(int x,int z)const{return height[clamp(z,0,TZ)*(TX+1)+clamp(x,0,TX)];}
  Road zone(V p)const;
  Road zoneAt(float x,float z)const;
- bool blocked(Box b,int except=-1,int* what=nullptr)const;
- bool blocked(const Footprint& hull,int except=-1,int* what=nullptr)const;
+ bool fixture(int id)const{return id>=cellCount&&id<fixedCount;}
+ int mow(const Footprint& hull,V motion,U32 seed);
+ void topple(int id,V direction,U32 seed,float strength);
+ bool blocked(Box b,int except=-1,int* what=nullptr,bool rigidOnly=false)const;
+ bool blocked(const Footprint& hull,int except=-1,int* what=nullptr,bool rigidOnly=false)const;
  bool free(V foot,float radius=.35f,float h=1.8f,int except=-1)const;
  float floorAt(V p,float r,float maxY,int* part=nullptr)const;
  V stand(V p,float radius=.38f,float h=1.8f,float search=7)const;
@@ -162,5 +165,5 @@ struct World {
  U64 digest()const;
 };
 float resistance(Mat m);
-inline bool moveObstruction(Kind k){return k!=Kind::Light&&k!=Kind::Sign;}
+inline bool moveObstruction(Kind k){return k!=Kind::Light&&k!=Kind::Sign&&k!=Kind::Shrub;}
 } // tf

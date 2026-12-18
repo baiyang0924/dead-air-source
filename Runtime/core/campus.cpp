@@ -30,7 +30,15 @@ inline Box decodeBox(V base,const atlas::Bounds& r){
 }
 }
 bool World::installAtlas(const void* map,size_t n,const void* trees,size_t t){
- if(!map||!trees||t%sizeof(Box)||n<sizeof(atlas::Header))return false;
+ if(!map||!trees||t<sizeof(atlas::FixtureHeader)||n<sizeof(atlas::Header))return false;
+ atlas::FixtureHeader roots;std::memcpy(&roots,trees,sizeof(roots));
+ if(roots.magic!=atlas::FIXTURE_MAGIC||roots.count>80000||
+    t!=sizeof(roots)+roots.count*sizeof(atlas::Fixture))return false;
+ for(size_t i=sizeof(roots);i<t;i+=sizeof(atlas::Fixture)){
+  atlas::Fixture obj;std::memcpy(&obj,(const U8*)trees+i,sizeof(obj));
+  if(obj.type>atlas::FixtureType::Sport)return false;
+  for(int k=0;k<3;k++)if(!(std::abs(obj.center[k])<=600&&obj.half[k]>0&&obj.half[k]<32))return false;
+ }
  atlas::Header head;std::memcpy(&head,map,sizeof(head));
  if(head.magic!=atlas::MAGIC||head.nCells>1500000||!head.nCells||!head.nLabels||head.nLabels>256||
     n!=sizeof(head)+sizeof(atlas::Label)*head.nLabels+3*atlas::GX*atlas::GZ+
@@ -53,7 +61,7 @@ World::World(){
  static_assert(TX+1==atlas::GX&&TZ+1==atlas::GZ);
  PackedSource src;
  cellCount=int(src.head.nCells);
- parts.reserve(cellCount+groveBytes.size()/sizeof(Box)+MAX_RUBBLE);
+ parts.reserve(cellCount+groveBytes.size()/sizeof(atlas::Fixture)+MAX_RUBBLE);
  grid.resize(GX*GZ);
  height.resize(atlas::GX*atlas::GZ);groundType.resize(height.size());
  for(int i=0;i<int(height.size());i++){
@@ -79,8 +87,13 @@ World::World(){
   auto size=hi[i]-lo[i];b.w=int(std::ceil(size.x));b.d=int(std::ceil(size.z));
   b.levels=max(1,int(std::ceil(hi[i].y/STORY)));
  }
- for(size_t i=0;i<groveBytes.size();i+=sizeof(Box)){
-  Box b;std::memcpy(&b,&groveBytes[i],sizeof(b));add(b.c,b.h*2,Kind::Tree,Mat::Plant);
+ // Each group shares one authoritative state across every attached mesh.
+ constexpr Kind kinds[]={Kind::Tree,Kind::Shrub,Kind::Sign,Kind::Rail,Kind::Fence,Kind::Lamp,Kind::Bench,Kind::Hoop};
+ constexpr Mat mats[]={Mat::Wood,Mat::Plant,Mat::Steel,Mat::Steel,Mat::Steel,Mat::Steel,Mat::Steel,Mat::Steel};
+ for(size_t i=sizeof(atlas::FixtureHeader);i<groveBytes.size();i+=sizeof(atlas::Fixture)){
+  atlas::Fixture obj;std::memcpy(&obj,&groveBytes[i],sizeof(obj));
+  int k=int(obj.type);auto c=obj.center,h=obj.half;
+  add({c[0],c[1],c[2]},V{h[0],h[1],h[2]}*2,kinds[k],mats[k],-1,0,k);
  }
  reserveRubble();stamps.resize(parts.size());queued.resize(parts.size());
  structure();

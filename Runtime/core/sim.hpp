@@ -8,6 +8,7 @@ enum class Round:U8 {Pulse,Scatter,Arc,Pack,Heavy,Turret};
 enum class Equipment:U8 {Firearm,Grenade,Launcher};
 constexpr int VEHICLE_MG=25;
 constexpr float RESPAWN_WAIT=6.f,RESCUE_TIME=6.f;
+constexpr float OBJECTIVE_RADIUS=14.f;
 enum class Device:U8 {Ammo,Medical,Sensor,Charge};
 enum class Drive:U8 {Crawler,Infantry,Carrier,Rotor};
 enum class Phase:U8 {Staging,Playing,Results};
@@ -100,8 +101,16 @@ struct Rules{
   departure=(tick==now.begin&&now.blendTicks())?now.previous:now.current;
   weather=next;pace=rate;forecastStart=tick;return true;
  }
- int target()const{return limit?limit:mode==Mode::Conquest?260:mode==Mode::Breakthrough?213:180;}
- int duration()const{return seconds?seconds:mode==Mode::Breakthrough?540:480;}
+ int pointCount()const{return mode==Mode::Conquest?FLAGS:SECTORS;}
+ int target()const{
+  if(limit)return limit;
+  if(mode==Mode::Conquest)return 480;
+  if(mode==Mode::TeamMatch)return 420;
+  // The attacking side spends tickets on redeployments only. Fewer slots
+  // means fewer simultaneous returns from the 15-18 second reinforcement wait.
+  return capacity<=8?36:capacity<=16?96:capacity<=32?164:capacity<=48?210:240;
+ }
+ int duration()const{return seconds?seconds:mode==Mode::TeamMatch?600:900;}
 };
 struct Command{
  float yaw=0,pitch=0,drive=0,strafe=0;
@@ -119,7 +128,7 @@ struct Scores {int kills=0,deaths=0,points=0,revives=0,caps=0,assists=0;};
 struct Player:Body{
  bool active=false,human=false,ready=false,aim=false,fired=false,heldFire=false;
  int id=0,team=0,squad=0,vehicle=-1,seat=0,target=-1,prevHitter=-1,lastHitter=-1;
- int slot=0,style=0,burst=0,spawnChoice=-1,lag=0;
+ int slot=0,style=0,burst=0,spawnChoice=-1,lag=0,reinforceTick=0;
  int ammo[2]={0,0},reserve[2]={0,0},grenades=2,special=2;
  Equipment equipped=Equipment::Firearm;
  float raiseTime=0,commitTime=0,recovery=0,lean=0,jumpBuffer=0,coyote=0;
@@ -155,7 +164,7 @@ struct Vehicle {
  float yaw=0,pitch=0,roll=0,turret=0,tilt=0,speed=0,hp=0,wheels=100,mount=100,
      cooldown=0,wreck=0,smoke=0,travel=0,lastCrash=0;
  int weapon=0,shells=0,belt=0;
- float machineCD=0,switchCD=0,recoil=0,rattle=0,service=0;
+ float vacant=0,unavailable=0,machineCD=0,switchCD=0,recoil=0,rattle=0,service=0;
  int maxHp()const{return kind==Drive::Crawler?880:kind==Drive::Infantry?430:kind==Drive::Rotor?250:220;}
  int shellCapacity()const{return kind==Drive::Crawler?18:kind==Drive::Infantry?32:kind==Drive::Rotor?24:45;}
  int beltCapacity()const{return kind==Drive::Crawler?300:kind==Drive::Infantry?240:180;}
@@ -210,17 +219,22 @@ struct Pack {Device kind;V p;int owner;float life;float pulse=0;};
 struct LogEntry{int from,to,weapon;float time;};
 struct Telemetry{
  int shots=0,hits=0,revives=0,resupply=0,scans=0,repairs=0,carHits=0,carDeaths=0;
- int vehicleUse=0,repaths=0,navUpdates=0,spawned=0,flagChanges=0,breaches=0,badPosition=0;
+ int crushed=0,vehicleUse=0,repaths=0,navUpdates=0,spawned=0,flagChanges=0,breaches=0,badPosition=0;
  int blast=0,grenades=0,covered=0,rescues=0;
  int stairPlans=0,stairReturns=0,stairInterrupts=0;
+ array<int,MAX_VEH> terrainHits{};
  array<float,PLAYERS> upperTime{};
  array<float,PLAYERS> distance{},indoors{},driveTime{},idle{},worstIdle{};
 };
 struct Brain {
  Command cmd;
  int target=-1,goal=-1,ride=-1,revive=-1;
+ float orderUntil=0,rideUntil=0,airHeight=0,airCheck=0,orbit=0,avoidUntil=0;
+ V detour{},landing{};
+ float padUntil=0;
+ V flight{};
  V objective{},last{},cover{};
- float avoidRide=0,escape=0,rethink=0,aimAge=0,bias=0,stuck=0,courage=0,coverTime=0,patrol=0,offCourse=0,evade=0;
+ float slowUntil=0,avoidRide=0,escape=0,rethink=0,aimAge=0,bias=0,stuck=0,courage=0,coverTime=0,patrol=0,offCourse=0,evade=0;
  vector<V> path;
  size_t cursor=0;
  int nav=0;
@@ -232,7 +246,13 @@ struct Brain {
 struct Nav {
  static constexpr int NX=897,NZ=641,N=NX*NZ;
  vector<U8> solid,cost,mark,pristineSolid,pristineCost;
+ vector<float> roof;
+ float clearance(V p,float radius)const;
  vector<int> parent,g,visited,closed,work;
+ struct Field {int origin=-1;vector<U16> steps;};
+ array<array<Field,FLAGS>,2> fields;
+ void prepare(const array<Point,FLAGS>& points,int count);
+ bool corridor(int& start,int end,bool car,vector<V>& out)const;
  int epoch=0,version=0;size_t consumed=0;
  Nav();
  int idx(V p)const{return clamp(int(std::round(p.z+HD)),0,NZ-1)*NX+clamp(int(std::round(p.x+HW)),0,NX-1);}
@@ -269,8 +289,10 @@ struct Sim {
  Sim();
  void start(Rules config,int human=0,bool run=true);
  void setHuman(int id,bool human);
+ void layout(const Rules& config,array<V,2>& bases,array<V,FLAGS>& flags)const;
  void stageMap();
  void initVehicles();
+ bool landingPad(const Vehicle& aircraft,V& pad)const;
  void deploy(int id,Kit kit,int at=-1);
  void spawn(int id);
  V spawnPoint(int id,int choice);
@@ -310,6 +332,8 @@ struct Sim {
  Command ai(int id);
  void decide(Player& p,Brain& b);
  int decideGoal(int id)const;
+ int findRide(const Player& p,bool atBase)const;
+ void fly(Player& p,Brain& b,Command& c,Vehicle& v);
  void route(Player& p,Brain& b,V goal,bool driving);
  void aiDrive(Player& p,Brain& b,Command& c);
  bool levelTrip(Player& p,Brain& b,int house,V destination);
@@ -323,8 +347,9 @@ inline const wchar_t* driveText(Drive d){
 inline const wchar_t* roleText(int i){
  constexpr const wchar_t* arr[]={L"突击",L"工程",L"支援",L"侦察"};return arr[i%4];
 }
-inline const wchar_t* mapText(int i){
- constexpr const wchar_t* arr[]={L"中轴线",L"西区",L"东区"};return arr[i%3];
+inline const wchar_t* mapText(int i,Mode mode=Mode::Conquest){
+ if(i==0&&mode!=Mode::Conquest)return L"中线";
+ constexpr const wchar_t* arr[]={L"全校区",L"西线",L"东线"};return arr[i%3];
 }
 } // tf
 

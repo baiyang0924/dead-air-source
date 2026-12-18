@@ -14,7 +14,7 @@ void FFieldGame::ResolveForecast(){
 void FFieldGame::Tick(APlayerController& PC,float DT){
     if(!S)return;
     DT=FMath::Clamp(DT,.0001f,.25f);
-    if(QA&&(Proof==TEXT("rides")||Proof==TEXT("patrol")))DT=tf::STEP;
+    if(QA&&(Proof==TEXT("rides")||Proof==TEXT("patrol")||Proof==TEXT("feedback")||Proof==TEXT("wetfx")||Proof==TEXT("duskfx")))DT=tf::STEP;
     if(MakingMovie)DT=1.f/30.f;
     Clock+=DT;
     Frames=FMath::Lerp(Frames,1.f/DT,1.f-FMath::Exp(-DT*3));
@@ -72,7 +72,7 @@ void FFieldGame::Tick(APlayerController& PC,float DT){
             LastGame=Pg::Outfit;
         }
         if(Self.alive()&&Self.vehicle!=Seat){
-            Seat=Self.vehicle;Chase=true;Zoom=0;
+            Seat=Self.vehicle;Chase=true;Zoom=0;ChaseRange=-1;
             if(Seat>=0){Cmd.yaw=S->vehicles[Seat].turret;Cmd.pitch=S->vehicles[Seat].tilt;IgnoreClick=true;}
             if(PC.PlayerCameraManager)PC.PlayerCameraManager->SetGameCameraCutThisFrame();
         }
@@ -80,7 +80,7 @@ void FFieldGame::Tick(APlayerController& PC,float DT){
         if(SpawnAt>=0&&S->availableSpawn(Self,SpawnAt)!=SpawnAt)SpawnAt=-1;
     }
     View(PC,Paused?0:DT);
-    if(Spot)FilmCamera(PC);
+    if(Spot&&MakingMovie)FilmCamera(PC);
     if(QA&&Proof==TEXT("roof")&&Me().alive()){
         Camera=APromenadePawn::Site(74.375,65.875,20.5);
         Facing=FRotator(27,-83,0);
@@ -123,11 +123,18 @@ void FFieldGame::View(APlayerController& PC,float DT){
             float Distance=Rotor?14.1f:8.7f;
             tf::V Anchor=V.p+tf::UP*(Rotor?2.25f:2.8f);
             auto Delta=tf::UP*(Rotor?2.45f:1.42f)-Forward*Distance;
-            auto H=S->world.cast(Anchor,Delta.unit(),Delta.len());
-            Body=Anchor+Delta.unit()*FMath::Max(.2f,H.t-.27f);
+            const tf::V Direction=Delta.unit();
+            auto H=S->world.cast(Anchor,Direction,Delta.len());
+            float Clear=FMath::Max(.2f,Scene->CameraClearance(Anchor,Direction,H.t)-.27f);
+            // Compress immediately against geometry. Ease back out on the way
+            // past an obstruction to avoid popping as individual trees fall.
+            ChaseRange=ChaseRange<0||ChaseRange>=Clear?Clear:
+                FMath::Min(Clear,ChaseRange+DT*(4.75f+4.8f*(Clear-ChaseRange)));
+            Body=Anchor+Direction*ChaseRange;
             Body.y=FMath::Max(Body.y,S->world.ground(Body)+.41f);
             Facing=(Pos(V.port(V.weapon!=0)+Forward*44)-Pos(Body)).Rotation();
         }else{
+            ChaseRange=-1;
             Body=V.port(V.weapon!=0)+tf::UP*(Rotor?.35f:.19f);
             Facing=Rot(Yaw,Pitch);
         }

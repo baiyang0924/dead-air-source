@@ -73,7 +73,7 @@ void FFieldGame::Select(int Code){
     if(Code>=shore::Volume&&Code<=shore::Volume+10){P.Volume=Code-shore::Volume;return;}
     if(Code>=shore::FOV&&Code<shore::FOV+8){Fov=75+(Code-shore::FOV)*5;return;}
     if(Code>=shore::MapSize&&Code<shore::MapSize+3){MapZoom=Code-shore::MapSize;return;}
-    if(Code>=shore::Spawn&&Code<shore::Spawn+70){
+    if(Code>=shore::Spawn&&Code<shore::Spawn+1+tf::FLAGS+tf::PLAYERS){
         int Index=Code-shore::Spawn-1;
         if(S->availableSpawn(Me(),Index)==Index)SpawnAt=Index;
         else Toast(TEXT("该位置正在交战或已不可用"));

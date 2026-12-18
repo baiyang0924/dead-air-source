@@ -4,6 +4,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 class UPoseableMeshComponent;
+class UProceduralMeshComponent;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 class UStaticMesh;
@@ -12,6 +13,26 @@ class UTexture2D;
 class UMaterial;
 class ACampusNightRig;
 namespace shore {
+    struct FixtureMember {
+        UStaticMeshComponent* Mesh=nullptr;
+        int32 Index=-1;
+        FTransform Source;
+    };
+    struct Fixture {
+        TArray<FixtureMember,TInlineAllocator<2>> Members;
+        tf::V Impulse{};
+        tf::Box Crown{};
+        float At=-10;
+        bool Gone=false;
+    };
+    struct Topple {
+        UStaticMeshComponent* Piece=nullptr;
+        FTransform Original;
+        FVector Pivot,Axis,Motion;
+        float Age=0,Duration=0,Reach=0;
+        bool Canopy=false;
+        int Type=-1;
+    };
     struct Facade {
         UStaticMeshComponent* Component=nullptr;
         FBox Bounds;
@@ -68,12 +89,37 @@ namespace shore {
         const float Mount=Gun==13||Gun==14?15.8f:Shells?10.f:Gun==4||Gun==6?9.f:8.8f;
         return FVector(Mount,Shells?Spec.Port.Y:0.,Height);
     }
+    struct Ribbon {
+        UProceduralMeshComponent* Mesh=nullptr;
+        UMaterialInstanceDynamic* Surface=nullptr;
+        TArray<FVector> Points;
+        TArray<FVector2D> UV;
+        TArray<FColor> Colour;
+        int Quads=0;
+        void Clear();
+        void Quad(FVector A,FVector B,FVector SideA,FVector SideB,FColor Start,FColor End,float U0,float U1);
+        void Submit(float Intensity);
+    };
+    struct Sample {tf::V P;float At,Travel;};
+    struct Track {
+        uint32 Seed=0;
+        int Who=-1,Gun=0;
+        float Seen=0;
+        bool Heavy=false,Local=false,Threat=false;
+        TArray<Sample,TInlineAllocator<32>> Nodes;
+    };
+    struct Firebrand {
+        tf::V P,V;
+        float Age,Life,Size;
+        int Style;
+    };
     struct Billboard {
         UStaticMeshComponent* Plane=nullptr;
         UMaterialInstanceDynamic* Mat=nullptr;
         tf::V Loc,Vel;
         float Start=0,Life=0,Width=0,Angle=0,Gain=1,Opacity=1;
-        int Kind=-1;
+        int Kind=-1,Style=0;
+        float Spin=0,Stretch=1;
     };
     struct Fragment {
         UStaticMeshComponent* Shape=nullptr;
@@ -81,7 +127,6 @@ namespace shore {
         FRotator Rot=FRotator::ZeroRotator;
         FVector Scale=FVector::OneVector;
         float Age=0,Life=0,Spin=0;
-        bool Tracer=false;
     };
     struct Flash {
         UPointLightComponent* Light=nullptr;
@@ -122,6 +167,15 @@ struct FFieldScene {
     }
     TArray<FVector> Mounts[4];
     TArray<shore::Facade> Campus;
+    TArray<shore::Fixture> Fixtures;
+    TArray<shore::Topple> Dropped;
+    TArray<int32> Removed;
+    int FixtureMembers=0;
+    void InitFixtures();
+    float CameraClearance(tf::V Anchor,tf::V Unit,float Limit)const;
+    void SetFixture(int32 Slot,bool Gone);
+    void MoveFixtures(float DT);
+    void ResetFixtures();
     TMap<UMaterialInterface*,UMaterialInstanceDynamic*> Masked;
     TMap<FString,UMaterial*> Master;
     TSet<FString> Missing;
@@ -148,15 +202,22 @@ struct FFieldScene {
     float NextChips=0;
     int GapCount=-1,RestCount=-1,SmallFragments=0;
     void FractureEdges();
+    shore::Ribbon LightLines,WakeLines;
+    TArray<shore::Track> Tracks;
+    TArray<shore::Firebrand> HotDebris;
+    int SeenShots=0,SeenShells=0;
+    void InitTrails();
+    void ResetTrails();
+    void Trace(const tf::Effect& E,float Dist);
+    void RenderTrails(float DT);
+    void Burst(tf::V Point,tf::V Speed,float Life,float Width,int Type);
     TArray<shore::Fragment> Fragments;
     TArray<shore::Billboard> FX;
-    shore::Flash Sparks[6];
+    shore::Flash Sparks[10];
     UMaterialInterface* Additive=nullptr;
     UMaterialInterface* Dust=nullptr;
-    UMaterialInterface* Hot=nullptr;
     UTexture2D* Sprites[3]={};
     UStaticMesh* Quad=nullptr;
-    UStaticMesh* Cube=nullptr;
     FVector Nozzle=FVector::ZeroVector;
     FVector AimLag=FVector::ZeroVector;
     FRotator Previous=FRotator::ZeroRotator;
@@ -218,7 +279,8 @@ struct FFieldScene {
     void Weapon(float DT);
     void Event(const tf::Effect& E);
     void Effects(float DT);
-    void Sprite(tf::V At,tf::V Velocity,int Type,float Radius,float Life,float Power=1,float Density=1);
+    void Sprite(tf::V At,tf::V Velocity,int Type,float Radius,float Life,float Power=1,float Density=1,int Style=0,float Delay=0);
+    void Explosion(const tf::Effect& E,float Dist);
     void Glow(FVector At,float Distance,float Peak,float Life);
     void Eject(tf::V At,tf::V Velocity,int Type,float Size,float Duration);
     float Exposure()const;

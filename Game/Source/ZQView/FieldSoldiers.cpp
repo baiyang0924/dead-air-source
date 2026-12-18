@@ -89,7 +89,7 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     using namespace shore;
     if(Clips.Num()!=26||!Ranger)return;
     const float Distance=float(FVector::Distance(G.Camera,Pos(Q.p))*.01);
-    const bool Show=Q.active&&Q.id!=S.localId&&Q.vehicle<0&&(Q.alive()||Q.down()||Q.dead>4.7f)&&Distance<290.f;
+    const bool Show=Q.active&&Q.id!=S.localId&&Q.vehicle<0&&(Q.alive()||Q.dead>tf::RESPAWN_WAIT-.72f)&&Distance<290.f;
     if(!Show){
         if(Man.Visible){
             Man.Body->SetVisibility(false);
@@ -128,7 +128,7 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     const float Speed=Q.vel.flat();
     const bool Moving=Speed>.42f;
     int Pose;
-    if(!Q.alive())Pose=Q.down()?15:14;
+    if(!Q.alive())Pose=14;
     else if(Q.slide>0)Pose=7;
     else if(!Q.grounded)Pose=6;
     else if(Q.height<.97f)Pose=Moving?9:8;
@@ -145,7 +145,7 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     const auto& Clip=Clips[Pose];
     FTransform Base(Rot(Man.Yaw),Pos(Q.p));
     C->SetWorldTransform(Base);
-    const bool ShowPack=Distance<72.f;
+    const bool ShowPack=Q.alive()&&Distance<72.f;
     if(!ShowPack&&Man.Pack&&Man.Pack->IsVisible())Man.Pack->SetVisibility(false);
     if(Distance>95.f&&Time<Man.NextTime&&Man.Pose==Pose&&!Change){
         if(Man.Firearm[0]&&Man.Firearm[0]->IsVisible()){
@@ -166,14 +166,19 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     if(MovingPose(Pose)&&tf::dot(tf::forward(Q.yaw),Q.vel)<-.9f)Rate=-Rate;
     Man.Position+=Delta*Rate/Clip.Length;
     if(Pose==11)Man.Position=tf::sat(1-Q.load/Q.kit.reloadTime(Q.slot));
-    else if(Pose==14)Man.Position=FMath::Min(Man.Position,.999f);
+    else if(Pose==14){
+        // Start the fall at incapacitation. Hold its grounded final pose through
+        // rescue and removal. Never replay the standing prefix when skipping.
+        const float Fallen=tf::sat((tf::RESCUE_TIME+tf::RESPAWN_WAIT-Q.dead)*1.04f);
+        Man.Position=FMath::Min(.999f,.08f+Fallen*.92f);
+    }
     else Man.Position-=FMath::FloorToFloat(Man.Position);
     float T=Man.Position*(Clip.Count-1);
     int I=FMath::Clamp(int(T),0,int(Clip.Count)-2);
     auto& Bone=C->BoneSpaceTransforms;
     if(Bone.Num()!=66)return;
     const auto* A=Clip.Key.GetData()+I*66;
-    const float Weight=Cut?1.f:1-FMath::Exp(-Delta*18);
+    const float Weight=Cut?1.f:1-FMath::Exp(-Delta*(Pose==14?29.f:18.f));
     FTransform Global[66];
     if(Man.BasePose.Num()!=66)Man.BasePose.SetNum(66);
     for(int J=0;J<66;++J){

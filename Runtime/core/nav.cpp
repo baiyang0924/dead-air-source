@@ -21,11 +21,31 @@ void Nav::fill(const World& w,int id){
   solid[id]=w.blocked(q)?1:0;
   step+=.18f;
  }
- bool narrow=solid[id]||w.blocked({p+UP*1.4f,{2.6f,1.18f,2.6f}});
+ bool narrow=w.blocked({p+UP*1.4f,{2.6f,1.18f,2.6f}},-1,nullptr,true);
  int extra=door?13:step>.48f?int(10*step+2):w.zoneAt(p.x,p.z)==Road::Lawn?1:0;
  cost[id]=U8(extra|(narrow?128:0));
 }
+float Nav::clearance(V p,float radius)const{
+ if(roof.empty())return 0;
+ int left=clamp(int((p.x-radius+HW)/World::GS),0,World::GX-1);
+ int right=clamp(int((p.x+radius+HW)/World::GS),0,World::GX-1);
+ int back=clamp(int((p.z-radius+HD)/World::GS),0,World::GZ-1);
+ int front=clamp(int((p.z+radius+HD)/World::GS),0,World::GZ-1);
+ float top=0;
+ for(int z=back;z<=front;z++)for(int x=left;x<=right;x++)top=max(top,roof[z*World::GX+x]);
+ return top;
+}
 void Nav::rebuild(const World& w){
+ if(roof.empty()){
+  // Conservative upper envelope. Flying clear of the intact skyline stays
+  // safe after demolition and avoids scanning every floor in flight.
+  roof.resize(w.grid.size());
+  for(int gidx=0;gidx<int(w.grid.size());gidx++)for(int id:w.grid[gidx]){
+   const auto& item=w.parts[id];
+   float height=item.kind==Kind::Tree?item.lo().y+item.h.y*5.65f:item.hi().y;
+   roof[gidx]=max(roof[gidx],height);
+  }
+ }
  consumed=w.changes.size();version++;
  if(!pristineSolid.empty()&&w.changes.empty()){solid=pristineSolid;cost=pristineCost;return;}
  for(int i=0;i<N;i++)fill(w,i);
@@ -52,7 +72,7 @@ void Nav::update(const World& w){
  if(!work.empty())version++;
 }
 bool Nav::open(int i,bool car)const{
- return i>=0&&i<N&&!solid[i]&&(!car||(!(cost[i]&128)&&i%NX>3&&i%NX<NX-4&&i>3*NX&&i<N-3*NX));
+ return i>=0&&i<N&&(car?(!(cost[i]&128)&&i%NX>3&&i%NX<NX-4&&i>3*NX&&i<N-3*NX):!solid[i]);
 }
 int Nav::nearest(int i,bool car)const{
  if(open(i,car))return i;
@@ -76,10 +96,67 @@ bool Nav::line(int a,int b,bool car)const{
  }
  return true;
 }
+// Share the long routes across all squads. A reverse flood gives each grid
+// cell a distance to each sector, including ways around the canal and lake.
+// Use the original grid for this hint; check actual clearance at every step
+// so a newly blocked route can use the local search instead.
+void Nav::prepare(const array<Point,FLAGS>& points,int count){
+ vector<int> queue;queue.reserve(N);
+ for(int v=0;v<2;v++)for(int k=0;k<FLAGS;k++){
+  auto& field=fields[v][k];
+  int goal=k<count?nearest(idx(points[k].p),v!=0):-1;
+  if(field.origin==goal)continue;
+  field.origin=goal;
+  if(goal<0)continue;
+  queue.clear();queue.push_back(goal);
+  auto& d=field.steps;d.assign(N,65535);d[goal]=0;
+  for(size_t i=0;i<queue.size();i++){
+   int at=queue[i];
+   for(int b:{at-NX,at+NX,at-1,at+1}){
+    if(d[b]!=65535||!open(b,v!=0))continue;
+    d[b]=d[at]+1;queue.push_back(b);
+   }
+  }
+ }
+}
+bool Nav::corridor(int& start,int end,bool car,vector<V>& out)const{
+ const Field* field=nullptr;float closest=sq(36.f);
+ for(auto& entry:fields[car])if(entry.origin>=0&&entry.steps[start]!=65535){
+  float gap=(pos(entry.origin)-pos(end)).flat2();
+  if(gap<closest){closest=gap;field=&entry;}
+ }
+ if(!field)return false;
+ const auto& d=field->steps;
+ int a=start,at=a,hops=0,origin=field->origin;
+ while(d[at]>13&&hops++<1800){
+  V to=pos(origin)-pos(at);
+  int best=-1;float score=-1e6f;
+  for(int step:{-NX,NX,-1,1}){
+   int b=at+step;
+   if(d[b]>=d[at]||!open(b,car))continue;
+   float rank=dot(to,pos(b)-pos(at))-.3f*(cost[b]&127);
+   if(rank>score){best=b;score=rank;}
+  }
+  if(best<0)break;
+  if((pos(best)-pos(a)).flat2()>sq(25.f)||!line(a,best,car)){
+   if(at==a)break;
+   out.push_back(pos(at));a=at;
+  }
+  at=best;
+  if((pos(at)-pos(end)).flat2()<sq(28.f))break;
+ }
+ if(at!=a)out.push_back(pos(at));
+ start=at;return !out.empty();
+}
 vector<V> Nav::find(V start,V end,bool car){
  int a=nearest(idx(start),car),b=nearest(idx(end),car);
  if(a<0||b<0)return {};
+ vector<V> path;
  if(a==b||line(a,b,car))return {pos(b)};
+ if((pos(a)-pos(b)).flat2()>sq(45.f)){
+  corridor(a,b,car,path);
+  if(a==b||line(a,b,car)){path.push_back(pos(b));return path;}
+ }
  if(epoch>=2100000000){epoch=0;std::fill(visited.begin(),visited.end(),0);std::fill(closed.begin(),closed.end(),0);}
  epoch++;
  auto estimate=[&](int i){int x=std::abs(b%NX-i%NX),z=std::abs(b/NX-i/NX);return max(x,z)*12+min(x,z)*5;};
@@ -106,7 +183,6 @@ vector<V> Nav::find(V start,V end,bool car){
  }
  vector<int> route;
  for(int i=best;i>=0;i=parent[i])route.push_back(i);
- vector<V> path;
  for(int j=int(route.size())-1;j>0;){
   int k=max(0,j-24);
   while(k<j-1&&!line(route[j],route[k],car))k++;

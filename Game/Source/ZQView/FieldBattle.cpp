@@ -17,8 +17,8 @@ void View::Header(){
         int I=Me.team^Side;
         Tint Col=Team(I);
         double Count=S.score[I];
-        if(Push&&I==1){Count=tf::FLAGS-S.stage;}
-        double Ratio=FMath::Clamp(Count/(Push&&I==1?tf::FLAGS:Max),0.,1.);
+        if(Push&&I==1){Count=tf::SECTORS-S.stage;}
+        double Ratio=FMath::Clamp(Count/(Push&&I==1?tf::SECTORS:Max),0.,1.);
         double Run=Ratio*143;
         int X=Side?862:595;
         Rect(X,37,143,6,With(White,.18f));
@@ -28,9 +28,9 @@ void View::Header(){
     Text(800,40,Minutes(S.rules.duration()-S.time),20,White,Strong,true,true);
     if(TDM){
         Rect(741,63,118,25,With(Deep,.78f));Text(800,75,TEXT("目标   ")+Number(int(Max)),14,White,Strong,true);
-    }else for(int K=0;K<tf::FLAGS;++K){
+    }else for(int K=0;K<S.rules.pointCount();++K){
         const auto& F=S.points[K];
-        int X=800+(K-2)*38;
+        int X=800+(K-S.rules.pointCount()/2)*38;
         Tint Col=Team(F.owner);
         if(!F.enabled)Col=With(Col,.59f);
         Rect(X-16,66,32,26,With(Ink,.78f));
@@ -55,15 +55,21 @@ void View::Marks(){
         double X=FMath::Abs(Point.X-800.),Y=FMath::Abs(Point.Y-450.);
         if(X<26+Edge&&Y<24+Edge)return true;
         if(Me.vehicle<0)return false;
-        if(X<139+Edge&&FMath::Abs(Point.Y-550)<26+Edge)return true;
+        if(X*X+Y*Y<tf::sq(122+Edge)&&Edge>19)return true;
         if(G.Chase)return false;
         if(X<210+Edge&&FMath::Abs(Point.Y-175)<27+Edge)return true;
         return FMath::Abs(X-342)<84+Edge&&Y<115+Edge;
     };
-    for(int K=0;K<tf::FLAGS;++K){
-        auto& F=S.points[K];if(!F.enabled)continue;
+    tf::array<int,tf::FLAGS> Order{};
+    for(int I=0;I<S.rules.pointCount();++I)Order[I]=I;
+    std::sort(Order.begin(),Order.begin()+S.rules.pointCount(),[&](int L,int R){
+        return (S.points[L].p-Me.p).flat2()<(S.points[R].p-Me.p).flat2();
+    });
+    Vec Marked[tf::FLAGS];int Visible=0;
+    for(int Index=0;Index<S.rules.pointCount();++Index){
+        int K=Order[Index];auto& F=S.points[K];if(!F.enabled)continue;
         float Dist=(Me.p-F.p).flat();
-        if(Dist<11&&FMath::Abs(Me.p.y-F.p.y)<6){
+        if(Dist<tf::OBJECTIVE_RADIUS&&FMath::Abs(Me.p.y-F.p.y)<6){
             Rect(680,113,240,40,With(Deep,.82f));
             const TCHAR* State=F.contested()?TEXT("争夺中"):F.owner==Me.team?TEXT("守住据点"):TEXT("占领中");
             Text(800,132,Letter(K)+TEXT("   /   ")+State,17,White,Strong,true);
@@ -76,10 +82,14 @@ void View::Marks(){
         A.Y=FMath::Clamp(A.Y-49,143.,735.);
         if(Dist>145&&F.owner==Me.team)continue;
         if(FMath::Abs(A.X-800)<52&&FMath::Abs(A.Y-450)<52)A.Y=377;
-        if(Obscured(A,28))A.Y=A.Y<260?258.:287.;
+        if(Obscured(A,28))A.Y=A.Y<260?252.:274.;
         double R=Dist<87?16.:12.;
         Tint Col=Team(F.owner);
         if(G.Zoom>.5&&Dist>20)continue;
+        bool Overlap=false;
+        for(int J=0;J<Visible;J++)if(FMath::Abs(A.X-Marked[J].X)<42&&FMath::Abs(A.Y-Marked[J].Y)<51)Overlap=true;
+        if(Overlap)continue;
+        Marked[Visible++]=A;
         Disc(A,R+2,With(Deep,.66f));Ring(A,R,1.6,F.contested()?Flame:Col);
         Text(A.X,A.Y,Letter(K),R+1,Col,Strong,true,true);
         if(Dist<125)Text(A.X,A.Y+R+14,Number(FMath::RoundToInt(Dist))+TEXT(" m"),13,White,Strong,true,true);
@@ -87,25 +97,39 @@ void View::Marks(){
     for(const auto& Q:S.players){
         if(!Q.active||Q.id==Me.id||Q.vehicle>=0||(!Q.down()&&!Q.alive()))continue;
         bool Ally=Q.team==Me.team;
-        if(!Ally&&(!Q.alive()||Q.tag<=0))continue;
+        if(!Ally&&Q.alive()&&Q.tag<=0)continue;
         float Distance=(Q.p-Me.p).len();
         bool Mate=Ally&&Q.squad==Me.squad;
-        if(Distance>(Q.down()?43:Mate?82:Ally?34:105))continue;
+        if(Distance>(Q.down()?(Ally?43:35):Mate?82:Ally?34:105))continue;
+        if(!Ally&&Q.down()&&!S.world.visible(shore::From(G.Camera),Q.p+tf::UP*.29f,false))continue;
         Vec A;
-        if(!Project(Q.p+tf::UP*((Q.down()?.75f:Q.height)+.27f),A))continue;
+        if(!Project(Q.p+tf::UP*(Q.down()?.68f:Q.height+.27f),A))continue;
+        if(Q.down()&&FMath::Abs(A.X-800)<48&&FMath::Abs(A.Y-450)<46)A.Y=A.Y<450?393:508;
         if(Obscured(A,Q.down()?9:4))continue;
         if(!Mate&&!Q.down()&&!S.world.visible(shore::From(G.Camera),Q.chest(),true))continue;
         bool Focus=FMath::Abs(A.X-800)<110&&FMath::Abs(A.Y-450)<116;
         if(Ally&&!Focus&&!Mate&&!Q.down()&&Distance>14)continue;
         Tint Marker=Mate?Green:Team(Q.team);
         if(Q.down()){
-            Disc(A,10,With(Deep,.74f));Cross(A.X,A.Y,6,Green,2.9);
+            if(Ally){
+                Disc(A,11,With(Deep,.84f));Cross(A.X,A.Y,5.5,Green,2.7);
+                Arc(A,10,-1.571,-1.571+6.283*tf::sat((Q.dead-tf::RESPAWN_WAIT)/tf::RESCUE_TIME),1.6,Green);
+            }else{
+                const Tint Fallen=C(0xD0D2CC,.94f);
+                bool Label=Focus||Distance<13;
+                Rect(A.X-(Label?41:11),A.Y-10,Label?82:22,20,With(Deep,.82f));
+                double DX=A.X-(Label?29:0);
+                Line({DX-5,A.Y-4},{DX,A.Y+1},2,Fallen);
+                Line({DX+5,A.Y-4},{DX,A.Y+1},2,Fallen);
+                Line({DX-5,A.Y+5},{DX+5,A.Y+5},1.7,Fallen);
+                if(Label)Text(A.X+9,A.Y,TEXT("已倒地"),13,Fallen,Strong,true,true);
+            }
         }else if(Ally){
             Disc(A,4.8,With(Deep,.75f));Disc(A,3.1,Marker);
         }else{
             Diamond(A.X,A.Y,7,With(Deep,.76f));Diamond(A.X,A.Y,4.8,Red);
         }
-        if(Ally&&Focus&&G.Zoom<.23&&Distance<24){
+        if(Ally&&Q.alive()&&Focus&&G.Zoom<.23&&Distance<24){
             Text(A.X,A.Y-22,G.Name(Q.id),14,Marker,Strong,true,true);
             Rect(A.X-24,A.Y-10,48,2,With(Deep,.86f));Rect(A.X-24,A.Y-10,.48*Q.hp,2,Marker);
         }
@@ -126,6 +150,21 @@ void View::Reticle(){
     if(Me.vehicle>=0){
         auto& Car=S.vehicles[Me.vehicle];
         Instruments(Car);
+        if(G.Clock-G.IncomingAt<.285f){
+            const double Dir=tf::angleDelta(float(G.Facing.Yaw+90.)*tf::DEG,G.IncomingYaw)-UE_DOUBLE_PI*.5;
+            const double Heat=1.-tf::sat(G.IncomingRange/118.f);
+            const double Strength=(1.-tf::smooth(.09f,.285f,G.Clock-G.IncomingAt))*(.79+.21*Heat);
+            const auto Warn=With(Heat>.72?C(0xFF542D):C(0xFFAE55),Strength);
+            const Vec N(FMath::Cos(Dir),FMath::Sin(Dir)),T(-N.Y,N.X);
+            Vec Tip=A+N*112.;
+            Arc(A,96.,Dir-.24,Dir+.24,6,With(Deep,.75*Strength));
+            Arc(A,96.,Dir-.24,Dir+.24,3.3,Warn);
+            Tri(Tip+N*2.,Tip-N*12.+T*9.,Tip-N*12.-T*9.,With(Deep,.83*Strength));
+            Tri(Tip,Tip-N*11.+T*7.,Tip-N*11.-T*7.,Warn);
+            const Vec Label=A+N*134.;
+            Rect(Label.X-21,Label.Y-11,42,22,With(Deep,.76*Strength));
+            Text(Label.X,Label.Y,TEXT("来弹"),14,Warn,Strong,true,true);
+        }
         Ring(A,22,1.3,With(White,.62f));
         Cross(800,450,6,White,1.7);
         for(int Dir:{-1,1}){
@@ -139,7 +178,7 @@ void View::Reticle(){
             if(Project(Center+Aim*FMath::Max(1.f,Ray.t),Actual)){
                 Ring(Actual,8,2.25,Car.cycle()>0?Flame:Sky);Disc(Actual,2,White);
             }
-            if(Car.cycle()>0)Arc(A,27,-UE_DOUBLE_PI*.5,UE_DOUBLE_PI*(1.5-2*tf::sat(Car.cycle()/Car.cadence())),2,Sky);
+            if(Car.cycle()>0)Arc(A,27,-UE_DOUBLE_PI*.5,UE_DOUBLE_PI*(1.5-2*tf::sat(Car.cycle()/(Car.cadence()*(Car.mount<28?1.6f:1.f)))),2,Sky);
         }
     }else if(G.Zoom>=.83f){
         const bool Scope=Me.kit.scope>=1&&!Me.slot&&!Me.carrying();
@@ -211,7 +250,7 @@ void View::Radar(){
     float Angle=FMath::Fmod(G.Cmd.yaw/tf::DEG+1080.f,360.f);
     static const TCHAR* Cardinal[]={TEXT("北"),TEXT("东北"),TEXT("东"),TEXT("东南"),TEXT("南"),TEXT("西南"),TEXT("西"),TEXT("西北")};
     Text(X+10,Y+182,FString::Printf(TEXT("%s    %03d°"),Cardinal[FMath::RoundToInt(Angle/45.f)%8],FMath::RoundToInt(Angle)),15,White,Strong);
-    Text(X+144,Y+182,tf::mapText(S.rules.map),15,Ash,Strong);
+    Text(X+144,Y+182,tf::mapText(S.rules.map,S.rules.mode),15,Ash,Strong);
     Keycap(X+187,Y+182,51,G.KeyName(EKeys::M),Ash,19);
 }
 void View::Kit(){
@@ -331,7 +370,7 @@ void View::Score(bool Result){
     bool Drawn=S.winner==2;
     auto Title=Result?(Drawn?TEXT("平局"):Me.team==S.winner?TEXT("胜利"):TEXT("惜败")):TEXT("计分板");
     Text(77,64,Title,36,White,Strong);Brand(1431,49,1.25,Signal);
-    Text(800,65,FString::Printf(TEXT("%s    /    %s    /    %s"),tf::modeText(S.rules.mode),tf::mapText(S.rules.map),*Minutes(Result?S.time:S.rules.duration()-S.time)),20,Paper,Strong,true);
+    Text(800,65,FString::Printf(TEXT("%s    /    %s    /    %s"),tf::modeText(S.rules.mode),tf::mapText(S.rules.map,S.rules.mode),*Minutes(Result?S.time:S.rules.duration()-S.time)),20,Paper,Strong,true);
     for(int Side=0;Side<2;++Side){
         int Id=Me.team^Side;
         int X=Side?822:75;
@@ -426,9 +465,18 @@ void tideui::View::Instruments(const tf::Vehicle& Ride){
     else if(Ride.cycle()>.13f&&!Ride.weapon)Tag=FString::Printf(TEXT("装填    %.1f s"),Ride.cycle());
     else if(!G.Chase)Tag=Ride.weapon?TEXT("02    /    机枪"):Flight?TEXT("01    /    火箭"):Ride.kind==tf::Drive::Carrier?TEXT("01    /    榴弹"):TEXT("01    /    主炮");
     if(!Tag.IsEmpty()){
-        const double Y=G.Chase?546.:554.;
-        Rect(669,Y-16,262,32,With(Deep,.52f));
-        Text(800,Y,Tag,16,Crew?Paper:Ride.stock()?Phosphor:Flame,Strong,true,true);
+        // Keep the sight and the hull clear. Reading the countdown should
+        // require looking in the same place as checking the weapon and ammo.
+        const double X=1408.,Y=G.Zoom>.82?772.:651.;
+        bool Reloading=!Crew&&!Ride.weapon&&Ride.mount>=1&&Ride.stock()>0&&Ride.cycle()>.13f;
+        double W=Reloading?142.:266.;
+        Rect(X-W*.5,Y-16,W,32,With(Deep,.68f));
+        Text(X,Y,Tag,16,Crew?Paper:Ride.stock()?Phosphor:Flame,Strong,true,true);
+        if(Reloading){
+            double Interval=Ride.cadence()*(Ride.mount<28?1.6:1.);
+            Rect(X-W*.5,Y+15,W,2,With(White,.25f));
+            Rect(X-W*.5,Y+15,W*(1.-tf::sat(Ride.cycle()/Interval)),2,Phosphor);
+        }
     }
     if(Flight&&G.Chase){
         Rect(683,778,234,41,PaperDark);

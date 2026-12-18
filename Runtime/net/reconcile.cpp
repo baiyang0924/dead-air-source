@@ -35,7 +35,7 @@ void Remote::own(Data& d,U32 tick){
   LogEntry e{d.byte()-1,d.byte(),d.byte(),tick*STEP-d.byte()*.1f};
   if(e.from<PLAYERS&&e.to<PLAYERS)recent.push_back(e);
  }
- if(!d.good||stage>5||phase>2||winner>2||p.vehicle>=MAX_VEH||p.seat>2||p.slot>1||p.lastHitter>=PLAYERS||p.style>2||p.height<.4f||p.height>2.1f)return;
+ if(!d.good||stage>SECTORS||phase>2||winner>2||p.vehicle>=MAX_VEH||p.seat>2||p.slot>1||p.lastHitter>=PLAYERS||p.style>2||p.height<.4f||p.height>2.1f)return;
  if(inputAck>ack&&seq-inputAck<256&&times[inputAck%256]>0){
   double ms=(now()-times[inputAck%256])*1000;
   latencyLine.sample(ms);
@@ -146,7 +146,11 @@ void Remote::fx(Data& d,U32 tick){
  if(tick+9<lastFX)return;lastFX=max(lastFX,tick);
  while(d.good&&d.left()>=27){
   auto e=readFx(d);
-  if(!d.good||e.type>End||e.a>100000||e.a<-2||e.b>100000||e.b<-2)return;
+  if(!d.good)return;
+  // Fracture and fixture ids span the whole atlas. A single out-of-range
+  // effect must not discard valid shots that follow it in the same packet.
+  if(e.type>End||e.a>=int(s.world.parts.size())||e.a<-2||e.b>=int(s.world.parts.size())||e.b<-2)continue;
+  if(e.type==FixtureFX&&!s.world.fixture(e.a))continue;
   if((e.type==Shot||e.type==Kill||e.type==Hit||e.type==Tracer)&&e.a>=PLAYERS)continue;
   if(e.type==Fall&&e.a>=0&&e.a<s.world.fixedCount)s.world.release(e.a,e.seed);
   if(s.world.effects.size()<1800)s.fx(e);

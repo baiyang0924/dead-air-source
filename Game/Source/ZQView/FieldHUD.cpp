@@ -179,7 +179,7 @@ void View::Home(){
     Text(1078,836,TEXT("baiyang0924  制作"),18,Ivory,Strong);
     Rect(1237,829,1,14,With(Ivory,.4f));
     Text(1258,836,TEXT("免费游玩"),18,Signal,Strong);
-    Text(1382,836,TEXT("V E R   2.1.1"),16,With(Ivory,.8f),Strong);
+    Text(1382,836,TEXT("V E R   2.2.0"),16,With(Ivory,.8f),Strong);
     Rect(1497,829,5,14,Signal);
 }
 
@@ -193,7 +193,7 @@ void View::Setup(){
     Label(526,TEXT("天气"));
     for(int I=0;I<3;++I){
         Btn(shore::Mode+I,188+I*225,178,214,56,tf::modeText(tf::Mode(I)),I==int(G.Setup.mode));
-        Btn(shore::Zone+I,188+I*225,258,214,56,tf::mapText(I),I==G.Setup.map);
+        Btn(shore::Zone+I,188+I*225,258,214,56,tf::mapText(I,G.Setup.mode),I==G.Setup.map);
     }
     for(int I=0;I<5;++I){
         int Count=shore::Sizes[I]/2;
@@ -222,19 +222,33 @@ void View::Setup(){
     for(int I=0;I<3;++I)Btn(shore::SkyPace+I,556+I*102,677,92,52,PaceName[I],RuleName>=tf::Weather::Mixed&&G.Setup.pace==I,false,18,RuleName>=tf::Weather::Mixed);
     const double X=932;
     Rect(X,178,603,368,With(Ink,.94f));
-    Image(G.Scene->Plan,X,178,603,368,Paper,{.025,.14},{.975,.95});
-    const Vec Spots[]={{.471,.673},{.278,.61},{.76,.66}};
-    auto Spot=Spots[G.Setup.map];
-    auto Target0=Vec(X+603*(Spot.X-.025)/.95,178+368*(Spot.Y-.14)/.81);
-    double R=G.Setup.mode==tf::Mode::TeamMatch?51.:89.;
-    Disc(Target0,R,With(Sky,.14f),64);Ring(Target0,R,1.6,Sky);Cross(Target0.X,Target0.Y,12,Ice);
-    Rect(X,178,603,36,With(Deep,.8f));Text(X+18,196,TEXT("中侨   /   ")+FString(tf::mapText(G.Setup.map)),16,White,Strong);
+    Image(G.Scene->Plan,X,178,603,368,Paper,{.025,.07},{.975,.97});
+    tf::array<tf::V,2> Bases;tf::array<tf::V,tf::FLAGS> Sites;
+    S.layout(G.Setup,Bases,Sites);
+    auto At=[&](tf::V Q){return Vec(X+603*((Q.x+448)/896.-.025)/.95,178+368*((320.-Q.z)/640.-.07)/.90);};
+    if(G.Setup.mode==tf::Mode::TeamMatch){
+        auto A=At(Sites[2]);
+        Disc(A,49,With(Sky,.14f),64);Ring(A,49,1.6,Sky);Cross(A.X,A.Y,12,Ice);
+    }else{
+        if(G.Setup.mode==tf::Mode::Breakthrough)
+            for(int I=1;I<tf::SECTORS;I++)Line(At(Sites[I-1]),At(Sites[I]),2,With(Ice,.65f));
+        for(int I=0;I<G.Setup.pointCount();I++){
+            Vec A=At(Sites[I]);Tint Col=I==0?Blue:I==G.Setup.pointCount()-1?Red:Paper;
+            Disc(A,12.,With(Deep,.92f));Ring(A,11.5,1.6,Col);
+            Text(A.X,A.Y,Letter(I),14,Col,Strong,true,true);
+        }
+    }
+    for(int I=0;I<2;I++){
+        auto A=At(Bases[I]);Rect(A.X-8,A.Y-8,16,16,Ink);
+        Box(A.X-8,A.Y-8,16,16,I?Red:Blue,2.);
+    }
+    Rect(X,178,603,36,With(Deep,.8f));Text(X+18,196,TEXT("中侨   /   ")+FString(tf::mapText(G.Setup.map,G.Setup.mode)),16,White,Strong);
     Text(X+502,196,SkyLabel(int(G.Setup.weather)),16,Ice);
     Btn(shore::PreviewWeather,X+416,572,187,46,TEXT("天气实景预览   V"),false,false,17);
     Text(X,595,tf::modeText(G.Setup.mode),31,White,Strong);
-    const TCHAR* Explanation[]={TEXT("占领更多据点，消耗对方兵力。"),TEXT("进攻方逐个夺取据点，防守方坚守阵地。"),TEXT("在小范围交战，率先达到目标分数的一队获胜。")};
+    const TCHAR* Explanation[]={TEXT("全校九个据点。控制多数据点，持续消耗对方兵力。"),TEXT("进攻方逐个夺取据点，防守方坚守阵地。"),TEXT("在小范围交战，率先达到目标分数的一队获胜。")};
     Text(X,642,Explanation[int(G.Setup.mode)],19,Paper);
-    Text(X,687,FString::Printf(TEXT("%d 人上限     /     %d 分钟     /     %s"),shore::Sizes[G.NumSlot],(G.Duration?shore::RoundSeconds[G.Duration]:G.Setup.duration())/60,G.CreateLan?TEXT("局域网"):TEXT("本机")),17,Ash);
+    Text(X,687,FString::Printf(TEXT("%d 人上限     /     %d 分钟     /     %s"),shore::Sizes[G.NumSlot],(G.Duration?shore::RoundSeconds[G.Duration]:G.Setup.mode==tf::Mode::TeamMatch?600:900)/60,G.CreateLan?TEXT("局域网"):TEXT("本机")),17,Ash);
     Btn(shore::Begin,X,730,603,70,G.CreateLan?TEXT("创建房间"):TEXT("进入部署"),false,true,25);
     Bottom(TEXT("ENTER    确认       /       ESC    返回"));
 }
@@ -259,7 +273,7 @@ void View::Rooms(){
             Rect(68,Y,860,63,Hover?With(Sky,.17f):With(Paper,.035f));
             Text(Xs[0],Y+21,shore::U(RowData.title).Left(12),18,White,Strong);
             Text(Xs[0],Y+45,shore::U(RowData.dest.str()),14,Ash);
-            Text(Xs[1],Y+21,tf::mapText(RowData.rules.map),17,Paper);
+            Text(Xs[1],Y+21,tf::mapText(RowData.rules.map,RowData.rules.mode),17,Paper);
             Text(Xs[1],Y+45,SkyLabel(int(RowData.rules.weather)),14,Ice);
             Text(Xs[2],Y+32,tf::modeText(RowData.rules.mode),17,Paper);
             Text(Xs[3],Y+32,Number(RowData.users)+TEXT(" / ")+Number(RowData.rules.maxHumans),17,Paper);

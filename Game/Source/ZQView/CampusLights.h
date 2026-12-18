@@ -5,6 +5,7 @@
 
 class UMaterialInterface;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 struct FFieldScene;
 
@@ -29,6 +30,18 @@ public:
     struct FLamp {TWeakObjectPtr<UPointLightComponent> Source;float Full;};
     struct FLightLevel {TWeakObjectPtr<UMaterialInstanceDynamic> Finish;float Day,Night;};
     struct FStringLights {TWeakObjectPtr<UMaterialInstanceDynamic> Finish;FLinearColor Full;};
+    // A street lamp or illuminated tree is one breakable, including its light sources.
+    struct FAttachment {
+        UInstancedStaticMeshComponent* Source;
+        int32 Instance,Lamp,First[5],Last[5];
+    };
+    struct FStrands {
+        UInstancedStaticMeshComponent* Batch;
+        TArray<FTransform> Original;
+    };
+    TArray<FAttachment> Attachments;
+    TArray<FStrands> Strands;
+    void SetFixture(UStaticMeshComponent* Component,int32 Index,bool Enabled);
     TArray<FLamp> Lamps;
     TArray<FLightLevel> Levels;
     TArray<FStringLights> Tubes;

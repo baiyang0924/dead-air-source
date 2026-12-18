@@ -8,7 +8,8 @@ void FFieldGame::CaptureMix(){
     TakeSample=false;
     P.UpdateListener();
     constexpr int Rate=32000;
-    int N=(CaptureFrames+1)*Rate/30-CaptureFrames*Rate/30;
+    int Hz=FeedbackRoll?60:30;
+    int N=(CaptureFrames+1)*Rate/Hz-CaptureFrames*Rate/Hz;
     int16 Data[2200];
     P.GameSamples(Data,N);
     Soundtrack.Append(reinterpret_cast<const uint8*>(Data),N*4);

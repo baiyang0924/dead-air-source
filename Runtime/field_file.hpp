@@ -14,5 +14,10 @@ struct Header {uint32_t magic,nCells,nDetail,nLabels;};
 struct Bounds{uint8_t lo[3],hi[3];};
 struct Cell {uint32_t key; Bounds box;uint16_t building;uint8_t material,kind,details,flags;};
 static_assert(sizeof(Cell)==16);
+constexpr uint32_t FIXTURE_MAGIC=0x3246475a;
+enum class FixtureType:uint32_t { Tree, Shrub, Board, Rail, Fence, Post, Street, Sport };
+struct FixtureHeader {uint32_t magic,count;};
+struct Fixture {float center[3],half[3];FixtureType type;};
+static_assert(sizeof(Fixture)==28);
 struct Label {char name[56];};
 }

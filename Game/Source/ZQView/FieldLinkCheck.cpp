@@ -14,6 +14,18 @@ void FFieldGame::LinkCheck(){
     auto To=[&](int Sec){S->tick=Sec*60;S->time=float(Sec);};
     double Time=Now-QAWhen;
     if(Proof==TEXT("host")){
+        // Exercise both the late-join baseline and live reliable deltas. The
+        // client must hide the grouped meshes even if their FX packets expire.
+        auto ClearProp=[&](int Style){
+            auto& W=S->world;
+            for(int Id=W.cellCount;Id<W.fixedCount;++Id){
+                const auto& Part=W.parts[Id];
+                if(Part.style!=Style||!Part.live())continue;
+                const tf::Footprint Body{Part.c,{.08f,.12f,.08f},.46f};
+                if(W.mow(Body,tf::X*.81f,tf::scramble(Id))>0)return;
+            }
+            Expect(false,TEXT("networked fixture"));
+        };
         switch(QAStage){
         case 0:
             Nickname=TEXT("ZQ_TEST_HOST");
@@ -33,6 +45,7 @@ void FFieldGame::LinkCheck(){
                 const auto& A=S->world.parts[I];
                 if(A.hi().y>20.f&&(A.c-tf::V{42.375f,22.3f,-190.125f}).flat2()<18)S->world.impact(I,A.c,1100,34);
             }
+            ClearProp(0);ClearProp(2);
             To(62);Step(TEXT("impact"),false);break;
         case 2:
             if(Scene->Holes>0&&P.Light==8&&Time>1.)Step(TEXT("rain-before-join"));
@@ -42,7 +55,10 @@ void FFieldGame::LinkCheck(){
             if(Host->count()==2&&S->players[1].alive())Step(TEXT("rain-joined"));
             break;
         case 4:
-            if(Time>2.75){To(111);Step(TEXT("received-control"),false);}
+            if(Time>2.75){
+                ClearProp(1);ClearProp(3);
+                To(111);Step(TEXT("received-control"),false);
+            }
             break;
         case 5:
             if(P.Light==9&&Time>2.75){Step(TEXT("after-rain"));To(430);}

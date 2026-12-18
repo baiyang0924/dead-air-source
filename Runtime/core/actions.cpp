@@ -157,17 +157,26 @@ void Sim::heal(Player& p,float amount){
 int Sim::closestDown(const Player& p,float radius)const{
  if(p.rescueCD>0)return -1;
  int out=-1;float best=radius*radius;
- for(auto& q:players)if(q.team==p.team&&q.id!=p.id&&q.down()&&q.revivedCD<=0&&(!p.human?q.dead<3.6f:true)){
+ for(auto& q:players)if(q.team==p.team&&q.id!=p.id&&q.down()&&q.revivedCD<=0&&(p.human||(q.dead<RESPAWN_WAIT+3.25f&&(p.kit.role==2||p.squad==q.squad)))){
   float dist=(p.p-q.p).len2();
   if(dist<best&&world.visible(p.chest(),q.p+UP*.42f,false)){out=q.id;best=dist;}
  }
  return out;
 }
 void Sim::revive(int who,int by){
- auto& q=players[who];if(!q.down()||q.revivedCD>0||players[by].rescueCD>0)return;
+ auto& q=players[who];auto& helper=players[by];
+ if(!q.down()||q.revivedCD>0||helper.rescueCD>0||!helper.alive()||helper.vehicle>=0||
+    helper.team!=q.team||(q.p-helper.p).len2()>sq(2.7f)||!world.visible(helper.chest(),q.p+UP*.42f,false))return;
+ q.reinforceTick=0;
  q.revivedCD=14;players[by].rescueCD=players[by].human?1.4f:players[by].kit.role==2?6.5f:13.f;
  q.dead=0;q.hp=65;q.injury=1;q.ready=true;q.shield=1.25f;q.healGlow=1.2f;
- q.load=q.stun=0;q.resetMotion();q.heldFire=false;q.vel={};q.p=world.stand(q.p,BODY,1.78f);
+ q.load=q.stun=0;q.burst=0;q.resetMotion();q.heldFire=false;q.vel={};q.p=world.stand(q.p,BODY,1.78f);
+ // Drop the previous engagement. A revived bot needs to see a target again
+ // before firing, and should not immediately cancel its rescue protection.
+ if(!q.human){
+  auto& b=brains[who];b.target=b.ride=b.revive=-1;b.rethink=b.aimAge=0;
+  b.path.clear();b.last=q.p;b.stuck=b.offCourse=0;
+ }
  players[by].stats.revives++;players[by].stats.points+=85;metrics.revives++;
  fx({Revive,q.p,{},0,by,who});
 }

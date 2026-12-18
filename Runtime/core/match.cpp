@@ -1,31 +1,52 @@
 #include "sim.hpp"
 namespace tf {
 Sim::Sim(){stageMap();}
-void Sim::stageMap(){
+void Sim::layout(const Rules& config,array<V,2>& bases,array<V,FLAGS>& flags)const{
  // These non-physical game markers leave the campus assets and transforms untouched.
- struct Zone{V a,b;V pts[5];};
- static const Zone zones[]={
-  {{0,0,8},{80,0,286},{{0,0,47},{-53,0,90},{0,0,176},{89,0,160},{108,0,249}}},
-  {{-178,0,43},{-77,0,346},{{-183,0,89},{-225,0,136},{-157,0,183},{-137,0,265},{-80,0,301}}},
-  {{140,0,14},{286,0,267},{{192,0,62},{244,0,112},{298,0,130},{367,0,156},{346,0,195}}}
+ struct Sector{V a,b;V pts[SECTORS];};
+ static constexpr Sector routes[]={
+  {{0,0,8},{92,0,450},{{0,0,72},{-89,0,154},{0,0,189},{-62,0,278},{36,0,384}}},
+  {{-178,0,43},{-77,0,360},{{-183,0,89},{-268,0,136},{-201,0,188},{-137,0,265},{-80,0,301}}},
+  {{140,0,14},{286,0,293},{{192,0,62},{254,0,116},{362,0,70},{357,0,152},{272,0,194}}}
+ };
+ // Each deployment direction has a near objective at either end. All three
+ // include the opposite side of campus so a flank always has room to develop.
+ struct Front{V a,b;V pts[FLAGS];};
+ static constexpr Front fronts[]={
+  {{0,0,8},{99,0,449},{{0,0,66},{-224,0,143},{192,0,69},{-238,0,304},{0,0,181},
+    {358,0,150},{-64,0,338},{261,0,273},{151,0,403}}},
+  {{-106,0,51},{-65,0,434},{{-82,0,108},{-227,0,143},{50,0,83},{-226,0,273},{-60,0,223},
+    {214,0,149},{354,0,140},{168,0,277},{-67,0,379}}},
+  {{178,0,52},{287,0,327},{{210,0,76},{-199,0,134},{351,0,86},{-232,0,283},{0,0,176},
+    {191,0,194},{-65,0,335},{144,0,408},{335,0,269}}}
  };
  auto site=[&](V a){a.x-=32;a.z-=256;return world.stand(a,.56f,1.94f,12.f);};
- auto& zone=zones[rules.map];
- world.bases={site(zone.a),site(zone.b)};
- for(int j=0;j<FLAGS;j++)world.flags[j]=site(zone.pts[j]);
- if(rules.mode==Mode::TeamMatch){
-  V center=world.flags[2];
-  V north=(world.bases[1]-world.bases[0]).xz().unit();
+ auto& front=fronts[config.map];auto& zone=routes[config.map];
+ bool wide=config.mode==Mode::Conquest;
+ bases={site(wide?front.a:zone.a),site(wide?front.b:zone.b)};
+ flags={};
+ for(int j=0;j<config.pointCount();j++)flags[j]=site(wide?front.pts[j]:zone.pts[j]);
+ if(config.mode==Mode::TeamMatch){
+  // Keep the vehicle parks a little farther behind the infantry. Choose
+  // the spawn axis independently of the route used by Breakthrough so
+  // the parks are less exposed to fire in the opening seconds.
+  constexpr V skirmishes[]={{0,0,176},{-156,0,177},{201,0,153}};
+  V center=site(skirmishes[config.map]);
+  V north=config.map==0?(bases[1]-bases[0]).xz().unit():config.map==1?Z:forward(-60.f*DEG);
+  float spacing=config.map==2?77.f:78.f;
   V east={north.z,0,-north.x};
-  for(int j=0;j<FLAGS;j++)world.flags[j]=world.stand(center+north*float((j-2)*21)+east*(j%2?(j==1?-13.f:13.f):0.f));
-  world.bases={world.stand(center-north*58),world.stand(center+north*58)};
+  for(int j=0;j<SECTORS;j++)flags[j]=world.stand(center+north*float((j-2)*21)+east*(j%2?(j==1?-13.f:13.f):0.f));
+  bases={world.stand(center-north*spacing),world.stand(center+north*spacing)};
  }
+}
+void Sim::stageMap(){
+ layout(rules,world.bases,world.flags);
  for(int i=0;i<FLAGS;i++){
   auto& pt=points[i];pt={};pt.p=world.flags[i];
-  if(rules.mode==Mode::Breakthrough){
+  if(i>=rules.pointCount()||rules.mode==Mode::TeamMatch)pt.enabled=false;
+  else if(rules.mode==Mode::Breakthrough){
    pt.enabled=i==0;pt.owner=1;pt.progress=-1;
-  }else if(rules.mode==Mode::TeamMatch)pt.enabled=false;
-  else if(i==0||i==4){pt.owner=i==0?0:1;pt.progress=i==0?1.f:-1.f;}
+  }else if(i==0||i==FLAGS-1){pt.owner=i==0?0:1;pt.progress=i==0?1.f:-1.f;}
  }
 }
 void Sim::start(Rules config,int human,bool run){
@@ -37,6 +58,7 @@ void Sim::start(Rules config,int human,bool run){
  bleed[0]=bleed[1]=0;controlled[0]=controlled[1]=0;
  localId=human;
  stageMap();initVehicles();nav.rebuild(world);
+ if(rules.bots)nav.prepare(points,rules.pointCount());
  for(int id=0;id<PLAYERS;id++){
   auto& p=players[id];p.id=id;p.team=id%2;p.squad=id/8;
   p.active=(id<rules.capacity&&rules.bots)||id==human;p.human=id==human;p.ready=!p.human;
@@ -57,7 +79,7 @@ void Sim::setHuman(int id,bool human){
  auto& p=players[id];
  if(p.vehicle>=0)exit(id,true);
  
- p.human=human;p.active=human||rules.bots;p.ready=!human;p.hp=0;p.dead=0;p.stats={};
+ p.human=human;p.active=human||rules.bots;p.ready=!human;p.hp=0;p.dead=0;p.stats={};p.reinforceTick=0;
  p.resetMotion();p.mods=0;p.moveScale=10;p.tag=p.injury=0;input[id]={};p.p=world.bases[p.team];
  if(!human&&p.active)spawn(id);
 }
@@ -76,7 +98,7 @@ void Sim::deploy(int id,Kit kit,int at){
  if(phase==Phase::Staging)phase=Phase::Playing;
 }
 int Sim::availableSpawn(const Player& p,int choice)const{
- if(choice>=0&&choice<FLAGS){
+ if(choice>=0&&choice<rules.pointCount()){
   auto& pt=points[choice];
   if(rules.mode!=Mode::TeamMatch&&pt.owner==p.team&&!pt.contested()&&
      (rules.mode!=Mode::Breakthrough||(p.team==0?choice<stage:choice>stage)))return choice;
@@ -89,10 +111,10 @@ int Sim::availableSpawn(const Player& p,int choice)const{
 V Sim::spawnPoint(int id,int choice){
  auto& p=players[id];V origin=world.bases[p.team];float spread=10;
  choice=availableSpawn(p,choice);
- if(!p.human&&tick>20){
+ if(!p.human&&tick>20&&brains[id].ride<0){
   if(rules.mode==Mode::Breakthrough)choice=availableSpawn(p,p.team?stage+1:stage-1);
   else if(rules.mode==Mode::Conquest){
-   float best=1e6f;int goal=decideGoal(id);
+   float best=1e6f;int goal=brains[id].goal;
    for(int i=0;i<FLAGS;i++)if(availableSpawn(p,i)>=0){
     float d=(points[goal].p-points[i].p).flat()+rng.range(0,45);
     if(d<best){best=d;choice=i;}
@@ -104,7 +126,7 @@ V Sim::spawnPoint(int id,int choice){
    // Move the respawn front as the combat area shifts. In deathmatch
    // either side may reinforce the quieter flank after the opening wave.
    int lo=score[0]+score[1]>rules.target()/3?0:p.team*2;
-   int hi=score[0]+score[1]>rules.target()/3?FLAGS-1:lo+2;
+   int hi=score[0]+score[1]>rules.target()/3?SECTORS-1:lo+2;
    for(int i=lo;i<=hi;i++){
     V anchor=points[i].p;float pressure=rng.range(0,15);
     for(auto& q:players)if(q.alive()&&(q.p-anchor).flat2()<sq(22.f))
@@ -114,18 +136,15 @@ V Sim::spawnPoint(int id,int choice){
    spread=17;
   }
  }
- if(!p.human&&tick>20&&p.stats.deaths>0){
+ if(!p.human&&tick>20&&p.stats.deaths>0&&brains[id].ride<0){
   // Whenever a squad has a safe member nearer its current sector, some
   // returning players regroup there using the same checks as the map UI.
   bool attacking=rules.mode==Mode::Breakthrough&&p.team==0;
-  // Attackers follow an advancing squad more often. When the west match
-  // reaches D, spread returning defenders between base and E, instead
-  // of concentrating every returning AI group near the last point.
-  float chance=rules.mode==Mode::Breakthrough?(attacking?.72f:.25f):.49f;
-  if(rules.mode==Mode::Breakthrough&&rules.map==1&&stage==3&&p.team==1&&rng.f()<.45f)
-   choice=-1;
+  // Both teams may regroup around a safe squad member. Reinforcements
+  // still use a rear objective when the squad is under pressure.
+  float chance=rules.mode==Mode::Breakthrough?(attacking?.57f:.49f):.49f;
   if(rng.f()<chance){
-   V target=points[decideGoal(id)].p;
+   V target=points[brains[id].goal].p;
    V base=choice>=0&&choice<FLAGS?points[choice].p:origin;
    float closest=(target-base).flat()-9;
    for(int mate=p.squad*8+p.team;mate<p.squad*8+8;mate+=2){
@@ -137,7 +156,16 @@ V Sim::spawnPoint(int id,int choice){
  }
  if(choice>=FLAGS){origin=players[choice-FLAGS].p;spread=1.8f;}
  else if(choice>=0){origin=points[choice].p;spread=6.5f;}
- else if(!p.human&&tick<20&&rules.mode==Mode::Breakthrough&&p.team){origin=points[1].p;spread=11;}
+ else if(!p.human&&tick<20&&rules.mode==Mode::Breakthrough&&p.team){
+  // Keep a group at the vehicle park. Spread the remaining initial defence
+  // between the first sector and the next available deployment point.
+  int drivers=clamp((rules.capacity/2+4)/5,1,5);
+  if(id/2>=drivers){
+   bool frontLine=(id/2-drivers)%3!=2;
+   origin=frontLine?points[0].p+(points[1].p-points[0].p).xz().unit()*8.f:points[1].p;
+   spread=frontLine?15.f:11.f;
+  }
+ }
  else if(!p.human&&tick<20&&rules.mode==Mode::TeamMatch){
   // Keep a small driver group near its vehicles at match start.
   if(id/2<2||id/2>4){
@@ -147,7 +175,7 @@ V Sim::spawnPoint(int id,int choice){
   }
  }
  if(!p.human&&tick<20&&rules.mode==Mode::Conquest&&id/2>=19&&choice<0){
-  origin=points[p.team?4:0].p;spread=10.7f;
+  origin=points[p.team?FLAGS-1:0].p;spread=10.7f;
  }
  bool first=p.human&&choice<0&&rules.map==0&&p.stats.deaths==0;
  V safe=world.stand(origin);float rating=-1e6f;
@@ -183,14 +211,23 @@ V Sim::spawnPoint(int id,int choice){
 }
 void Sim::spawn(int id){
  auto& p=players[id];if(!p.active||phase==Phase::Results)return;
- p.p=spawnPoint(id,p.spawnChoice);p.vel={};p.grounded=true;
+ if(p.dead>0||(!p.human&&tick<p.reinforceTick))return;
+ auto& b=brains[id];b={};
+ if(!p.human){
+  b.goal=decideGoal(id);
+  if(tick>20){
+   b.ride=findRide(p,true);
+   if(b.ride>=0)b.rideUntil=time+15;
+  }
+ }
+ p.p=spawnPoint(id,p.spawnChoice);p.vel={};p.grounded=true;p.reinforceTick=0;
  p.resetMotion();p.hp=100;p.dead=p.injury=p.delay=p.load=p.kick=p.sway=p.tag=p.stun=p.slide=p.hitFlash=p.healGlow=0;
  p.height=1.78f;p.shield=2.45f;p.ready=true;p.fired=p.heldFire=p.aim=false;
- p.yaw=(points[rules.mode==Mode::Breakthrough?min(stage,4):2].p-p.p).yaw();p.pitch=0;
+ p.yaw=(points[rules.mode==Mode::Breakthrough?min(stage,SECTORS-1):rules.pointCount()/2].p-p.p).yaw();p.pitch=0;
  p.prevHitter=p.lastHitter=p.vehicle=-1;p.slot=p.burst=p.seat=0;
  p.style=p.spec().mode;p.revivedCD=p.rescueCD=p.gadgetCD=p.toolCD=p.spotDelay=0;
  replenish(p,true);input[id]={};input[id].yaw=p.yaw;
- auto& b=brains[id];b={};b.last=p.p;b.courage=rng.range(.38f,.95f);b.bias=rng.range(-1,1);
+ b.last=p.p;b.courage=rng.range(.38f,.95f);b.bias=rng.range(-1,1);
  for(int j=0;j<16;j++){history[j][id]=p.p;historicLean[j][id]={};historicHeight[j][id]=p.height;}
  metrics.spawned++;metrics.idle[id]=0;
 }
@@ -212,6 +249,12 @@ void Sim::update(){
   history[tick%16][p.id]=p.p;historicLean[tick%16][p.id]=p.leanOffset();historicHeight[tick%16][p.id]=p.height;
   if(!p.alive()){
    if(p.dead>0){
+    if(p.down()){
+     float floor=world.floorAt(p.p,.25f,p.p.y+.08f);
+     p.vel.y=max(-22.f,p.vel.y-STEP*18.f);
+     p.p.y=max(floor,p.p.y+p.vel.y*STEP);
+     if(p.p.y<=floor)p.vel.y=0;
+    }
     if(p.human&&p.down()&&input[p.id].tap(Skip))p.dead=RESPAWN_WAIT;
     p.dead=max(0.f,p.dead-STEP);
     if(p.dead<.0001f)p.dead=0;
@@ -219,7 +262,7 @@ void Sim::update(){
      if(rules.mode==Mode::Conquest||(rules.mode==Mode::Breakthrough&&p.team==0))score[p.team]=max(0,score[p.team]-1);
     }
    }
-   if(p.dead<=0&&p.ready)spawn(p.id);
+   if(p.dead<=0&&p.ready&&tick>=p.reinforceTick)spawn(p.id);
    input[p.id].pressed=0;continue;
   }
   V last=p.p;
@@ -273,13 +316,17 @@ void Sim::objectives(){
  for(int i=0;i<FLAGS;i++){
   auto& pt=points[i];pt.units[0]=pt.units[1]=0;
   if(!pt.enabled)continue;
-  for(auto& p:players)if(p.alive()&&(p.p-pt.p).flat2()<sq(11.f)&&std::abs(p.p.y-pt.p.y)<6)pt.units[p.team]++;
+  for(auto& p:players)if(p.alive()&&(p.p-pt.p).flat2()<sq(OBJECTIVE_RADIUS)&&std::abs(p.p.y-pt.p.y)<6)pt.units[p.team]++;
   int diff=pt.units[0]-pt.units[1];
   if(diff){
    float sign=diff>0?1.f:-1.f;
-   float rate=(.155f+.045f*min(6,std::abs(diff)))*STEP;
    bool sector=rules.mode==Mode::Breakthrough;
-   if(sector)rate*=diff>0?.772f:.55f;
+   float rate=(sector?.153f+.036f*min(5,std::abs(diff)):.076f+.017f*min(5,std::abs(diff)))*STEP;
+   if(!sector&&pt.contested())rate*=.45f;
+   if(sector){
+    rate*=diff>0?.365f:.39f;
+    if(pt.contested())rate*=.71f;
+   }
    // In Breakthrough neutralising the sector locks the first half of it.
    // The defence can still drain the remaining progress back to neutral.
    float minimum=sector&&pt.owner<0?0.f:-1.f;
@@ -288,10 +335,10 @@ void Sim::objectives(){
    if(std::abs(pt.progress)>=1&&pt.owner<0){
     pt.owner=diff>0?0:1;metrics.flagChanges++;
     fx({FlagTaken,pt.p,{},0,i,pt.owner});
-    for(auto& p:players)if(p.alive()&&p.team==pt.owner&&(p.p-pt.p).len2()<sq(13.f)){p.stats.points+=220;p.stats.caps++;}
+    for(auto& p:players)if(p.alive()&&p.team==pt.owner&&(p.p-pt.p).len2()<sq(OBJECTIVE_RADIUS)){p.stats.points+=220;p.stats.caps++;}
     if(rules.mode==Mode::Breakthrough&&pt.owner==0){
-     pt.enabled=false;stage++;score[0]=min(rules.target(),score[0]+max(12,rules.target()/4));
-     if(stage==FLAGS){end(0);return;}
+     pt.enabled=false;stage++;score[0]=min(rules.target(),score[0]+max(4,rules.target()/8));
+     if(stage==SECTORS){end(0);return;}
      points[stage].enabled=true;for(auto& b:brains)b.rethink=0;
      break;
     }
@@ -306,7 +353,7 @@ void Sim::objectives(){
  int lead=controlled[0]-controlled[1];
  if(lead){
   int team=lead>0?1:0;
-  bleed[team]+=STEP*(.19f+.23f*std::abs(lead));
+  bleed[team]+=STEP*(.087f+.138f*std::abs(lead));
   while(bleed[team]>=1){score[team]=max(0,score[team]-1);bleed[team]-=1;}
  }
  if(score[0]<=0||score[1]<=0||time>=rules.duration())

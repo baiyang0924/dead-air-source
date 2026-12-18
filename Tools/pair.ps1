@@ -24,6 +24,7 @@ foreach($c in $clients){$c.WaitForExit(); if($c.ExitCode -ne 0){throw "Game exit
 $keys=@('rain-joined','after-rain','snow','host-rain','resumed-weather','restarted')
 $digests=@{}
 $roofs=@{}
+$fixtures=@{}
 foreach($mode in @('host','peer')){
     $id=$Label+'_'+$mode
     $file=if($Game){"Runs/User_$id/Saved/FieldQA/$id/test.txt"}else{"Game/Saved/FieldQA/$id/test.txt"}
@@ -39,7 +40,13 @@ foreach($mode in @('host','peer')){
         if($mode -eq 'host'){$roofs[$key]=$sum}elseif($sum -ne $roofs[$key]){throw "Weather shelter mismatch during $key"}
         if($key -ne 'restarted' -and $item -notmatch 'shelter=[1-9]'){throw "No exposed roof"}
         if($key -eq 'restarted' -and ($item -notmatch 'shelter=0' -or $sum -eq $roofs['rain-joined'])){throw "Shelter reset failed"}
-        Write-Output "$mode $key $sig roof $sum"
+        if($item -notmatch 'removed=(\d+)'){throw "Missing fixture count"}
+        $count=[int]$Matches[1]
+        if($key -eq 'rain-joined' -and $count -lt 2){throw "No baseline prop damage"}
+        if($key -eq 'after-rain' -and $count -lt ($fixtures['rain-joined']+2)){throw "Live prop damage missing"}
+        if($key -eq 'restarted' -and $count -ne 0){throw "Prop reset failed"}
+        if($mode -eq 'host'){$fixtures[$key]=$count}elseif($fixtures[$key] -ne $count){throw "Prop visibility mismatch at $key"}
+        Write-Output "$mode $key $sig roof $sum removed $count"
         if($item -notmatch 'flags=22/22'){throw "Welcome mismatch"}
         if($key -eq 'rain-joined' -and $item -notmatch 'sky=8 rain=1'){throw "No rain"}
         if($key -eq 'after-rain' -and $item -notmatch 'sky=9 rain=0'){throw "No sunbreak"}

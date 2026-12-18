@@ -175,6 +175,7 @@ struct FBuilder
             Rig->Tubes.Add(ACampusNightRig::FStringLights{M,Color*Nits});
             M->SetScalarParameterValue(TEXT("Meteor"),Moving);
             C->SetMaterial(0,M);
+            Rig->Strands.Add(ACampusNightRig::FStrands{C,Set});
             C->AddInstances(Set,false,false,false);
             C->RegisterComponent();
         };
@@ -196,11 +197,18 @@ struct FBuilder
             if(!C->GetInstanceTransform(i,T,true)) continue;
             // Offsets at the diffusers in furnish.py and sports.py, including
             // the rotation of the luminaire toward the centre of its road.
+            ACampusNightRig::FAttachment Ref{C,i,Rig->Lamps.Num(),
+                {Cable.Num(),Wire.Num(),Diodes.Num(),Pendant.Num(),Meteor.Num()},{}};
             if(Ave) Tree(T,Name.Contains(TEXT("0_"))?0:Name.Contains(TEXT("1_"))?1:2);
             else if(Path) Lamp(T.TransformPosition(FVector(0,0,393)),Amber,419,8.9f,128);
             else if(Road) Lamp(T.TransformPosition(FVector(0,294,1047)),Pearl,6910,24,209,FVector::DownVector,61);
             else if(Track) Lamp(T.TransformPosition(FVector(0,109,535)),Linen,2300,14,175,FVector::DownVector);
             else Lamp(T.TransformPosition(FVector(0,141,584)),Pearl,2760,15.5f,165,FVector::DownVector,67);
+            if(Ref.Lamp<Rig->Lamps.Num()){
+                Ref.Last[0]=Cable.Num();Ref.Last[1]=Wire.Num();Ref.Last[2]=Diodes.Num();
+                Ref.Last[3]=Pendant.Num();Ref.Last[4]=Meteor.Num();
+                Rig->Attachments.Add(Ref);
+            }
         }
     }
 
@@ -264,6 +272,21 @@ struct FBuilder
                LampCount,TreeCount,Meteor.Num()+Pendant.Num(),Rig->Finishes.Num());
     }
 };
+}
+
+void ACampusNightRig::SetFixture(UStaticMeshComponent* Component,int32 Index,bool Enabled){
+    for(const auto& Ref:Attachments)if(Ref.Source==Component&&Ref.Instance==Index){
+        if(auto* L=Lamps[Ref.Lamp].Source.Get())L->SetHiddenInGame(!Enabled);
+        if(Strands.Num()==5)for(int I=0;I<5;I++){
+            auto& Set=Strands[I];
+            for(int J=Ref.First[I];J<Ref.Last[I];J++){
+                auto Pose=Set.Original[J];
+                if(!Enabled)Pose.SetScale3D(FVector::ZeroVector);
+                Set.Batch->UpdateInstanceTransform(J,Pose,false,J==Ref.Last[I]-1,true);
+            }
+        }
+        return;
+    }
 }
 
 void ACampusNightRig::Illuminate(bool Enabled,FFieldScene* Game)

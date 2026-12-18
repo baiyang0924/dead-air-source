@@ -11,6 +11,9 @@
 #include "SkinWeightsAttributesRef.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
+#include "Materials/MaterialExpressionDepthFade.h"
+#include "Materials/MaterialExpressionLinearInterpolate.h"
+#include "Materials/MaterialExpressionComponentMask.h"
 #include "AssetCompilingManager.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -25,8 +28,12 @@ static UMaterial* NewSurface(FString Name){
     M->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes,true);
     return M;
 }
-static void BuildFx(TexMap& Textures){
+void BakeParticles(UTexture2D* DefaultSheet){
+    const bool Isolated=DefaultSheet==nullptr;
+    if(!DefaultSheet)DefaultSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Field/Textures/T_FX0.T_FX0"));
+    if(!DefaultSheet)UE_LOG(LogTemp,Fatal,TEXT("Missing field particle source"));
     for(int Mode=0;Mode<3;Mode++){
+        if(Mode==1&&Isolated)continue;
         auto* M=NewSurface(Mode==0?TEXT("M_Sprite"):Mode==1?TEXT("M_Ember"):TEXT("M_Fire"));
         M->SetShadingModel(MSM_Unlit);M->TwoSided=true;
         auto* D=M->GetEditorOnlyData();
@@ -36,16 +43,46 @@ static void BuildFx(TexMap& Textures){
         auto* Light=G.Mul(Colour,Bright,-1050,-461);
         if(Mode==1)D->EmissiveColor.Connect(0,Light);
         else{
-            M->BlendMode=Mode==0?BLEND_Translucent:BLEND_Additive;
+            // Fire and soot share the depth buffer. An opaque pocket of flame
+            // absorbs the light behind it instead of turning an entire stack
+            // of overlapping flame sheets white.
+            M->BlendMode=BLEND_Translucent;
+            M->TranslucencyPass=MTP_BeforeDOF;
+            M->bEnableResponsiveAA=Mode==2;
             M->bDisableDepthTest=false;
             auto* UV=G.New<UMaterialExpressionTextureCoordinate>(-1700,150);
             auto* Frame=G.Colour(TEXT("Frame"),FLinearColor(0,0,1,1),-1700,350);
             auto* Tile=G.Colour(TEXT("Tile"),FLinearColor(1,1,0,0),-1700,550);
-            auto* Coords=G.Code(TEXT("Flipbook UV"),TEXT("return Frame.xy+saturate(UV)*Tile.xy;"),CMOT_Float2,-1350,300,
+            auto* Coords=G.Code(TEXT("Current cell"),TEXT("return Frame.xy+clamp(UV,.007,.993)*Tile.xy;"),CMOT_Float2,-1350,56,
                 {{TEXT("UV"),UV},{TEXT("Frame"),Frame},{TEXT("Tile"),Tile}});
-            auto* Map=G.Pic(TEXT("Sprite"),Textures.FindChecked(TEXT("T_FX0")),SAMPLERTYPE_Color,-980,100,Coords);
-            D->EmissiveColor.Connect(0,G.Mul(Light,Map,-615,-360));
-            D->Opacity.Connect(0,G.Mul(Map,G.Number(TEXT("Opacity"),1,-930,550),-369,272,4));
+            auto* Next=G.Code(TEXT("Next cell, wrap X and clamp final index"),TEXT(
+                "float2 count=round(rcp(Tile.xy));\n"
+                "float2 cell=round(Frame.xy*count);\n"
+                "float idx=min(dot(cell,float2(1.,count.x))+1.,count.x*count.y-1.);\n"
+                "return (float2(fmod(idx,count.x),floor(idx/count.x))+clamp(UV,.007,.993))*Tile.xy;"),CMOT_Float2,-1350,390,
+                {{TEXT("UV"),UV},{TEXT("Frame"),Frame},{TEXT("Tile"),Tile}});
+            auto* Mix=G.New<UMaterialExpressionComponentMask>(-1040,792);Mix->Input.Connect(0,Frame);
+            Mix->B=1;Mix->R=Mix->G=Mix->A=0;
+            auto* First=G.Pic(TEXT("Sprite"),DefaultSheet,SAMPLERTYPE_Color,-1030,10,Coords);
+            auto* Last=G.Pic(TEXT("Sprite"),DefaultSheet,SAMPLERTYPE_Color,-1030,424,Next);
+            auto Blend=[&](int Channel,int Y){
+                auto* T=G.New<UMaterialExpressionLinearInterpolate>(-718,Y);
+                T->A.Connect(Channel,First);T->B.Connect(Channel,Last);T->Alpha.Connect(0,Mix);
+                return T;
+            };
+            auto* RGB=Blend(0,-200);
+            auto* Alpha=Blend(4,296);
+            // Reduce the glow of cooler soot. Keep the hot, bright core.
+            auto* Value=G.Code(TEXT("Flame temperature"),Mode==2?TEXT(
+                "float hot=smoothstep(.055,.69,c.r);\n"
+                "return c*lerp(.094,1.26,hot);"):TEXT(
+                "return (.064+.84*c)*float3(1.,.995,1.);"),CMOT_Float3,-525,-169,{{TEXT("c"),RGB}});
+            D->EmissiveColor.Connect(0,G.Mul(Light,Value,-340,-410));
+            auto* Density=G.Mul(Alpha,G.Number(TEXT("Opacity"),1,-771,591),-489,310);
+            auto* Fade=G.New<UMaterialExpressionDepthFade>(-276,260);
+            Fade->InOpacity.Connect(0,Density);
+            Fade->FadeDistance.Connect(0,G.Number(TEXT("Softness"),96.f,-517,660));
+            D->Opacity.Connect(0,Fade);
         }
         M->PostEditChange();Save(M);
     }
@@ -172,7 +209,7 @@ void BakeActors(){
         auto* T=Picture(TEXT("Textures/")+FString(*V.Key),Root()/TEXT("bake")/(FString(*V.Key)+TEXT(".png")),V.Value->AsString());
         Textures.Add(FString(*V.Key),T);
     }
-    BuildFx(Textures);Materials(Spec,Textures,Mats);
+    BakeParticles(Textures.FindChecked(TEXT("T_FX0")));Materials(Spec,Textures,Mats);
     for(auto& Pair:Spec->GetObjectField(TEXT("models"))->Values){
         UE_LOG(LogTemp,Display,TEXT("Import %s"),*FString(*Pair.Key));
         BuildMesh(FString(*Pair.Key),Pair.Value->AsObject(),Mats);

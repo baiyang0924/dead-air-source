@@ -66,7 +66,7 @@ void View::Chart(double X,double Y,double W,double D,int Mode,int Zoom){
         Box(A.X-B,A.Y-B,B*2,B*2,Team(K),2.2);
         Icon(12,A.X,A.Y,Small?.56:.9,Team(K));
     }
-    if(S.rules.mode!=tf::Mode::TeamMatch)for(int K=0;K<tf::FLAGS;++K){
+    if(S.rules.mode!=tf::Mode::TeamMatch)for(int K=0;K<S.rules.pointCount();++K){
         auto& F=S.points[K];auto A=At(F.p);
         if(Small&&!Inside(A,12))continue;
         if(!Small&&!Inside(A,17)){
@@ -81,7 +81,7 @@ void View::Chart(double X,double Y,double W,double D,int Mode,int Zoom){
         Tint Col=Team(F.owner);
         if(Disabled)Col=With(Col,.47f);
         if((Selected||Hover)&&!Small)Ring(A,26,2.2,White);
-        if(!Small&&Inside(A,24)&&F.enabled)Ring(A,FMath::Clamp(Size*11.,18.,25.),1.5,With(Col,.6f));
+        if(!Small&&Inside(A,24)&&F.enabled)Ring(A,FMath::Clamp(Size*tf::OBJECTIVE_RADIUS,18.,25.),1.5,With(Col,.6f));
         Disc(A,R+2,Ink);Disc(A,R,Can&&!Small?Col:Ink);Ring(A,R,1.8,Col);
         if(F.contested())Arc(A,R+4,G.Clock*3,G.Clock*3+3.8,2,Flame);
         Text(A.X,A.Y,Letter(K),Small?13:18,Can&&!Small?Ink:Col,Strong,true);
@@ -108,7 +108,7 @@ void View::Chart(double X,double Y,double W,double D,int Mode,int Zoom){
     Box(X,Y,W,D,With(White,.25f));
 }
 void View::Outfit(){
-    Top(TEXT("部署"),FString::Printf(TEXT("%s    /    %s    /    %s    /    %s"),tf::modeText(S.rules.mode),tf::mapText(S.rules.map),*ForecastTitle(S.rules.weather,P.Light),shore::TeamNames[Me.team]));
+    Top(TEXT("部署"),FString::Printf(TEXT("%s    /    %s    /    %s    /    %s"),tf::modeText(S.rules.mode),tf::mapText(S.rules.map,S.rules.mode),*ForecastTitle(S.rules.weather,P.Light),shore::TeamNames[Me.team]));
     if(!G.Local()){
         Text(740,72,(G.Host?TEXT("房主   "):TEXT("已加入   "))+G.RoomAddr,20,Ice,Strong);
         Text(740,109,FString::Printf(TEXT("%d 人已连接    /    %d 个席位"),S.humanCount(),S.rules.maxHumans),16,Ash);
@@ -126,11 +126,12 @@ void View::Outfit(){
     for(int I=0;I<3;++I)Btn(shore::MapSize+I,609+85*I,166,77,36,Lenses[I],G.MapZoom==I,false,16);
     Chart(66,220,790,476,0,G.MapZoom);
     const bool Home=G.SpawnAt<0;
-    Btn(shore::Spawn,66,711,149,47,TEXT("本队基地"),Home,false,17);
-    for(int K=0;K<tf::FLAGS;++K){
+    Btn(shore::Spawn,66,711,117,47,TEXT("本队基地"),Home,false,17);
+    if(S.rules.mode!=tf::Mode::TeamMatch)for(int K=0;K<S.rules.pointCount();++K){
         const bool Can=S.availableSpawn(Me,K)==K;
-        Btn(shore::Spawn+1+K,225+K*72,711,62,47,Letter(K),G.SpawnAt==K,false,18,Can);
+        Btn(shore::Spawn+1+K,192+K*43,711,38,47,Letter(K),G.SpawnAt==K,false,18,Can);
     }
+    if(S.rules.mode==tf::Mode::TeamMatch)Text(209,734,TEXT("团队死斗   /   从基地或小队队员处部署"),15,Ash);
     int J=0;
     for(auto& Q:S.players)if(Q.active&&Q.id!=Me.id&&Q.squad==Me.squad&&Q.team==Me.team&&J<3){
         int At=tf::FLAGS+Q.id;

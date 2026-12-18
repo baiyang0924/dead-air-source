@@ -30,6 +30,27 @@ struct FSpot {
     }
 };
 
+// Synchronous, unmodified HUD and player camera. This hook only records an
+// unattended feedback test. Both audio and video start at simulation frame 0.
+void FFieldGame::RecordFeedback(){
+    if(!Spot){
+        Spot=MakeShared<FSpot>();
+        Spot->Out.Reset(IFileManager::Get().CreateFileWriter(*(QAPath/TEXT("image.bgra"))));
+        if(!Spot->Out){Expect(false,TEXT("create gameplay recording"));QAStage=99;return;}
+        Spot->Grab=UGameViewportClient::OnScreenshotCaptured().AddRaw(Spot.Get(),&FSpot::Save);
+    }
+    auto& D=*Spot;
+    if(QAStage==99){
+        Expect(CaptureFrames==QATime-1&&D.Written==CaptureFrames&&D.Out&&!D.Out->IsError(),TEXT("all gameplay frames"));
+        Expect(Soundtrack.Num()==4*(CaptureFrames*32000/60)&&SoundHealthy(),TEXT("all stereo samples and sounds"));
+        Expect(FFileHelper::SaveArrayToFile(Soundtrack,*(QAPath/TEXT("sound.s16"))),TEXT("game audio"));
+        Record(FString::Printf(TEXT("recording %d %dx%d 60fps"),D.Written,D.Width,D.Height));
+        D.Close();
+        return;
+    }
+    FScreenshotRequest::RequestScreenshot(QAPath/TEXT("gameplay.png"),false,false);
+    TakeSample=true;
+}
 void FFieldGame::CutTrailer(){
     if(QATime<45)return;
     if(!Spot){
