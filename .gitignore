@@ -31,10 +31,24 @@ __pycache__/
 
 
 # Development workspaces and large authored exports
-/Promo/music/rebuild/
+/Promo/music/rebuild/cache/
+/Promo/music/rebuild/masters/
+/Promo/music/sampler/
+/Promo/music/masters/stems/
+/Promo/music/masters/DEAD_AIR_Cuts.wav
+/Promo/music/masters/DEAD_AIR_Score.wav
+/Promo/music/*.py
+/Promo/music/*.ps1
+/Promo/music/sample-list.json
 /Promo/music/*.zip
 /Promo/voice/*.zip
 /Promo/voice/*.json
+!/Promo/voice/durations.json
+/Promo/voice/alternates.py
+/Promo/voice/audition.py
+/Promo/voice/fetch.py
+/Promo/voice/probes.py
+/Promo/voice/launch.py
 /Promo/voice/*.head
 /Promo/voice/*.wav
 /Promo/voice/alt/

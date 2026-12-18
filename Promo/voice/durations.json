@@ -1,0 +1,80 @@
+[
+  {
+    "id": 1,
+    "take": "B",
+    "samples": 162030,
+    "duration": 3.375625
+  },
+  {
+    "id": 2,
+    "take": "B",
+    "samples": 131756,
+    "duration": 2.7449166666666667
+  },
+  {
+    "id": 3,
+    "take": "B",
+    "samples": 226389,
+    "duration": 4.7164375
+  },
+  {
+    "id": 4,
+    "take": "A",
+    "samples": 76027,
+    "duration": 1.5838958333333333
+  },
+  {
+    "id": 5,
+    "take": "B",
+    "samples": 21902,
+    "duration": 0.45629166666666665
+  },
+  {
+    "id": 6,
+    "take": "D",
+    "samples": 55932,
+    "duration": 1.16525
+  },
+  {
+    "id": 7,
+    "take": "B",
+    "samples": 88741,
+    "duration": 1.8487708333333333
+  },
+  {
+    "id": 8,
+    "take": "D",
+    "samples": 40349,
+    "duration": 0.8406041666666667
+  },
+  {
+    "id": 9,
+    "take": "B",
+    "samples": 39649,
+    "duration": 0.8260208333333333
+  },
+  {
+    "id": 10,
+    "take": "D",
+    "samples": 71080,
+    "duration": 1.4808333333333332
+  },
+  {
+    "id": 11,
+    "take": "D",
+    "samples": 84532,
+    "duration": 1.7610833333333333
+  },
+  {
+    "id": 12,
+    "take": "fx",
+    "samples": 22080,
+    "duration": 0.46
+  },
+  {
+    "id": 13,
+    "take": "fx",
+    "samples": 39840,
+    "duration": 0.83
+  }
+]
