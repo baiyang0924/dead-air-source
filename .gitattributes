@@ -1,0 +1,15 @@
+# Preserve UE packages, generated art, audio and the campus hash baselines verbatim.
+* -text
+*.uasset binary
+*.umap binary
+*.tfq binary
+*.anim binary
+*.pcm binary
+*.bin binary
+*.glb binary
+*.ogg binary
+*.ttf binary
+*.wav binary
+*.png binary
+*.ico binary
+*.jpg binary

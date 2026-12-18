@@ -1,0 +1,9 @@
+Credit lines for Military Vehicles (CC BY 4.0). Copy the lines for the models you use.
+
+"Main Battle Tank" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"8x8 Armoured Carrier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"4x4 Patrol Vehicle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"6x6 Cargo Truck" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+If you use the whole pack, one line is enough:
+"Military Vehicles" by vinish.dev (https://vinish.dev/free-3d-models/military-vehicles/), CC BY 4.0

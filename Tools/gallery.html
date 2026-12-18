@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>潮汐前线 · 中侨校区　/　实机画廊</title>
+<style>
+:root{--night:#081319;--deep:#101f26;--panel:#142630;--ink:#f5f9fa;--soft:#abc1c9;--sea:#6bf1e6;--sand:#ffce8f;--line:#2b4048;--mono:Bahnschrift,Consolas,monospace;--pad:clamp(18px,5.65vw,94px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;color:var(--ink);background:var(--night);font:16px/1.8 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+img,video{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+:focus-visible{outline:2px solid var(--sand);outline-offset:4px}
+::selection{background:var(--sea);color:var(--night)}
+.wrap{width:min(100%,1650px);padding-inline:var(--pad);margin:auto}
+header{z-index:10;position:sticky;top:0;background:rgba(8,19,25,.95);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.head,.mark,nav,.hrow,.buttons,.chapterbar,.foot,.spot{display:flex;align-items:center}
+.head{justify-content:space-between;gap:24px;min-height:67px}
+.mark{font:700 15px var(--mono);letter-spacing:.23em;gap:13px}
+.sign{width:30px;height:20px;display:flex;gap:3px;transform:skew(-19deg);margin:0 4px}
+.sign i{flex:1;background:var(--sea)}
+.sign i:nth-child(2){background:#48b1c6}
+.sign i:last-child{background:var(--sand)}
+nav{gap:clamp(18px,3.2vw,50px);font-size:14px;color:var(--soft)}
+nav a:hover,.foot a:hover,.textlink:hover{color:var(--sea)}
+.version{font:13px var(--mono);letter-spacing:.1em;color:var(--soft)}
+.mast{position:relative;isolation:isolate;overflow:hidden;background:#101f26}
+.mast img{position:absolute;z-index:-3;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%}
+.mast:before{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#07151ee6 1%,#0b1b24b0 26%,transparent 72%),linear-gradient(0deg,#081319ee,transparent 40%),linear-gradient(180deg,#06101822,transparent 46%)}
+.mast .wrap{min-height:clamp(525px,43vw,720px);display:flex;flex-direction:column;justify-content:center;padding-block:68px}
+.kicker,.index,.filmno,.mono{font:500 13px/1.5 var(--mono);letter-spacing:.14em}
+.kicker,.index,.spot,.filmno,.textlink{color:var(--sea)}
+.kicker,.index{display:flex;gap:15px;align-items:center}
+.kicker:before,.index:after{content:"";display:block;width:42px;height:2px;background:currentColor}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(64px,7vw,120px);font-weight:850;line-height:1.14;letter-spacing:.025em;margin:17px 0 16px}
+.place{font-size:clamp(21px,2vw,32px);font-weight:600;letter-spacing:.36em}
+.mast p{max-width:460px;color:#e0ebed;font-size:16px;margin-top:18px;text-wrap:pretty}
+.buttons{gap:14px;flex-wrap:wrap;margin-top:30px}
+.primary,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:24px;min-height:49px;padding:10px 23px;font-size:15px;font-weight:700}
+.primary{background:var(--sea);color:#061c25;border:1px solid var(--sea)}
+.primary:hover{background:#96fff5}
+.ghost{color:#effbff;border:1px solid #bed8df77;background:#0d1e2688}
+.ghost:hover{border-color:var(--sea)}
+.play{width:0;height:0;border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.info{font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:40px;color:var(--soft);border-bottom:1px solid var(--line);padding-block:18px}
+kbd{display:inline-block;font:500 .95em var(--mono);padding:.18em .48em;min-width:1.85em;text-align:center;color:var(--ink);background:#162a33;border:1px solid #44616d;box-shadow:0 2px 0 #42606a;border-radius:3px;margin-inline:.2em}
+.section{padding-top:clamp(56px,6vw,105px)}
+h2{font-size:clamp(29px,3.1vw,52px);line-height:1.33;letter-spacing:.015em;margin:9px 0 0}
+h3{font-size:clamp(22px,2.1vw,34px);line-height:1.5}
+.hrow{justify-content:space-between;align-items:end;gap:25px;margin-bottom:26px}
+.hrow>p{max-width:540px;flex:1 1 390px;color:var(--soft)}
+.hrow>div{flex-shrink:0}
+.deck{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(275px,1fr);background:var(--deep);border-top:1px solid #40606b}
+.stage{background:#050d12;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}
+.stage img,video,.compare{width:100%;height:auto;aspect-ratio:16/9}
+.stage img{object-fit:contain}
+.stage button{display:block;width:100%;cursor:zoom-in}
+.media-label{position:absolute;right:10px;bottom:10px;opacity:0;padding:4px 12px;background:#071318c9;pointer-events:none;color:var(--ink);font-size:13px;transition:opacity .22s}
+.stage:hover .media-label,.stage:focus-within .media-label{opacity:1}
+.console{padding:clamp(18px,2vw,32px);display:flex;flex-direction:column;justify-content:center}
+.sector{color:var(--soft);font-size:14px;margin-bottom:11px}
+.sector strong{color:var(--sea);font:600 16px var(--mono);letter-spacing:.06em;margin-right:10px}
+.console h3{margin-bottom:6px}
+.console p,.small{font-size:14px;color:var(--soft);line-height:1.8}
+.console p{min-height:3.6em}
+.picker{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:20px}
+.picker button,.switch button,.chapterbar button{background:#1a3039;line-height:1.5;font-size:14px;border:1px solid transparent;min-height:40px;padding:8px 13px;transition:background .18s,color .18s}
+.picker button{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:5px}
+.picker.guns{grid-template-columns:repeat(3,1fr)}.picker.guns button{padding:8px 4px;justify-content:center;white-space:nowrap;font-size:13px}.picker button span{font:12px var(--mono);opacity:.58}
+.picker button:hover,.switch button:hover,.chapterbar button:hover{background:#2a464f}
+.picker button[aria-pressed=true],.switch button[aria-pressed=true],.chapterbar button[aria-pressed=true]{background:var(--sea);color:#08212a;font-weight:700}
+.step{display:flex;justify-content:space-between;align-items:center;padding-top:15px;gap:12px}
+.arrows{display:flex;gap:7px}
+.arrow,.close{display:grid;place-items:center;width:38px;height:38px;font:22px var(--mono);border:1px solid #455f69}
+.arrow:hover,.close:hover{color:var(--sea);border-color:var(--sea)}
+.switch,.chapterbar{display:flex;gap:6px;flex-wrap:wrap;padding:0}
+.switch{margin-bottom:10px}
+.switch button{min-width:86px;text-align:center;padding:11px 20px}
+.chapterbar{margin-top:9px}
+.chapterbar button small{font:13px var(--mono);margin-right:10px;opacity:.8}
+.film{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(270px,1fr);background:var(--deep)}
+video{align-self:center;background:#02080b;object-fit:contain}
+.film .console p{min-height:0}
+.filmno{margin-bottom:12px}
+.film .chapterbar{display:grid;grid-template-columns:1fr;gap:4px;margin-top:18px}
+.film .chapterbar button{display:flex;align-items:center;min-height:34px;padding:7px 13px}
+.film .chapterbar.weather{grid-template-columns:1fr 1fr}
+.comparison{max-width:1200px;margin:auto}
+.compare{position:relative;overflow:hidden;--pos:47%;isolation:isolate;background:#0c1d25}
+.compare img,.compare input{margin:0;position:absolute;inset:0;width:100%;height:100%}
+.compare .left{clip-path:inset(0 calc(100% - var(--pos)) 0 0);z-index:1}
+.compare input{z-index:4;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compare:focus-within{outline:2px solid var(--sand);outline-offset:3px}
+.rail{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:#e5fffe;z-index:2;box-shadow:0 0 18px #05161d}
+.rail:after{content:"‹　›";position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);background:var(--sea);color:#07262a;font:bold 18px/44px var(--mono);white-space:nowrap;width:50px;text-align:center;border-radius:4px}
+.leftlabel,.rightlabel{position:absolute;top:15%;z-index:3;font-size:13px;padding:5px 14px;background:#061319e8;border-left:2px solid var(--sea);pointer-events:none}
+.leftlabel{left:3%}.rightlabel{right:3%;border-left-color:var(--sand)}
+.cap{display:flex;justify-content:space-between;color:var(--soft);gap:24px;padding:13px 0;font-size:14px}
+.label{font:13px var(--mono);color:var(--sand);margin-right:8px;white-space:nowrap}
+.foot{border-top:1px solid var(--line);padding-block:26px 42px;margin-top:74px;gap:20px 30px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.foot .name{font:14px var(--mono);letter-spacing:.11em;color:var(--ink);margin-right:auto}
+.notice{padding:20px 0 0;line-height:1.7;color:var(--soft);font-size:14px}
+dialog{background:#09161e;border:1px solid #2e515b;padding:0;color:var(--ink);max-width:min(96vw,1780px);max-height:96vh}
+dialog::backdrop{background:#02090dea}
+dialog img{object-fit:contain;max-width:96vw;max-height:calc(95vh - 68px);height:auto}
+.detailfoot{display:flex;align-items:center;padding:10px 16px;gap:19px;font-size:14px}
+.detailfoot a{color:var(--sea);margin-left:auto}
+.detailfoot .close{width:32px;height:32px}
+[hidden]{display:none!important}
+@media(min-width:1450px){.picker button{min-height:45px}.film .chapterbar button{min-height:40px}}
+@media(max-width:1130px){.wrap{padding-inline:4.3vw}.console{padding:17px}.deck,.film{grid-template-columns:minmax(0,2fr) minmax(264px,1fr)}.picker{margin-top:12px}.picker button{min-height:36px;padding:6px 10px}.film .chapterbar button{min-height:30px;padding:5px 9px}.hrow>p{max-width:475px;font-size:15px}.info{gap:12px;font-size:13px}.info .mono{display:none}.filmno{margin-bottom:6px}.step{padding-top:10px}}
+@media(max-width:850px){.version{display:none}.head{min-height:60px;gap:10px}nav{gap:20px;font-size:13px}.mast .wrap{min-height:460px;padding-block:59px}.mast img{object-position:64% 50%}.mast:before{background:linear-gradient(90deg,#07151ed9,transparent 110%),linear-gradient(0deg,#081319a6,transparent 60%)}.deck,.film{grid-template-columns:1fr}.hrow{display:block;margin-bottom:18px}.hrow>p{margin-top:12px;max-width:none}.picker{grid-template-columns:repeat(5,1fr)}.picker button{min-height:40px;justify-content:center}.picker button span{display:none}.console{padding:20px}.console p{min-height:0}.step{padding-top:13px}.film .chapterbar{grid-template-columns:1fr 1fr 1fr}.film .chapterbar.weather{grid-template-columns:repeat(5,1fr)}.film .chapterbar button{min-height:36px}.film .chapterbar button small{margin-right:6px}.sector{margin-bottom:4px}.picker.guns{grid-template-columns:repeat(4,1fr)}.switch button{flex:1;padding:10px 12px;min-width:fit-content}.cap{gap:14px;flex-wrap:wrap}}
+@media(max-width:570px){.wrap{padding-inline:17px}.head{min-height:56px}.mark{font-size:12px;letter-spacing:.1em;gap:7px}.sign{width:21px;height:16px;gap:2px}nav{gap:14px;font-size:12px}nav .nav-extra{display:none}.mast .wrap{min-height:430px;padding-block:45px}.mast .wrap h1{font-size:clamp(50px,13vw,68px);margin:17px 0 10px}.mast p{font-size:14px;max-width:295px}.place{font-size:20px}.kicker,.index{font-size:11px}.primary,.ghost{gap:12px;font-size:14px;min-height:44px;padding:9px 15px}.buttons{margin-top:26px;gap:8px}.info{display:block;line-height:2.15}.info>span{display:block}.info .mono{display:none}.section{padding-top:54px}.hrow>p{font-size:14px}.console{padding:16px}.picker{gap:5px}.picker button,.chapterbar button,.switch button{font-size:13px;padding:7px 5px}.picker.guns{grid-template-columns:repeat(3,1fr)}.switch button{min-width:auto}.film .chapterbar,.film .chapterbar.weather{grid-template-columns:1fr 1fr}.film .chapterbar button{font-size:13px}.film .chapterbar button small{font-size:12px}.cap{font-size:13px;gap:5px}.label{font-size:12px}.foot{gap:15px 18px;margin-top:45px}.foot .name{flex-basis:100%}.leftlabel,.rightlabel{font-size:11px;padding:3px 7px}.rail:after{width:38px;line-height:36px;font-size:15px}.small,.console p,.notice{font-size:13px}.detailfoot{padding:8px;gap:8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+
+<body data-tour="enabled">
+<header><div class="wrap head">
+  <a href="#top" aria-label="潮汐前线，回到顶部" class="mark"><span class="sign" aria-hidden="true"><i></i><i></i><i></i></span>TIDEFRONT</a>
+  <nav aria-label="导航"><a href="#weather">天气</a><a href="#films">录像</a><a href="#damage">建筑</a><a href="#gear">装备</a><a class="nav-extra" href="#play">上手</a></nav>
+  <span class="version">WINDOWS　/　2.0.2</span>
+</div></header>
+<main id="top">
+<section class="mast">
+  <img src="实机图片/flight.png" alt="从直升机上俯瞰晚霞中的校园" fetchpriority="high">
+  <div class="wrap">
+    <div class="kicker">ZHONGQIAO　 /　 2.0.2</div>
+    <h1>潮汐前线</h1>
+    <div class="place">中侨校区</div>
+    <p>从挂着迎新彩带的林荫道出发，看骤雨落在路面，再等云层散开。这里的画面都取自游戏实机。</p>
+    <div class="buttons"><a class="primary" href="#weather">切换十种天气 <span>↓</span></a><a class="ghost" href="#films"><i class="play"></i>观看实机</a></div>
+  </div>
+</section>
+<div class="wrap">
+<div class="info"><span><kbd>V</kbd> 开局前预览天气　<kbd>I</kbd> 部署时检视装备</span><span><kbd>F1</kbd> 局内换天气，仅单人或房主</span><span class="mono">UE 5.9　/　LOCAL + LAN</span></div>
+
+<section class="section" id="weather">
+ <div class="hrow">
+  <div><div class="index">01　 /　 WEATHER</div><h2>迎新大道的十种天气</h2></div>
+  <p>在无界面和对局视角之间切换，看看同一组旗帜下的雨后积水与夜色。选择“校园取景”还可查看另外六处。</p>
+ </div>
+ <div class="switch" id="viewSelect" role="group" aria-label="观看角度" hidden><button type="button">无界面 4K</button><button type="button">对局视角</button><button type="button">校园取景</button></div>
+ <div class="deck" id="weatherdeck">
+  <div class="stage"><button type="button" data-open aria-label="放大天气截图"><img id="sky" width="1600" height="900" src="实机图片/sky0.png" alt="晴日的迎新大道"></button><span class="media-label">查看原图　↗</span></div>
+  <div class="console">
+   <div class="sector"><strong id="skyNo">01 / 10</strong><span id="skyLocation">迎新大道</span></div>
+   <div aria-live="polite"><h3 id="skyName">晴日</h3><p id="skyDesc">阳光穿过树冠，彩带从路的一侧延伸到另一侧。</p></div>
+   <div id="skyChoices" class="picker" role="group" aria-label="天气选择"></div>
+   <div class="step"><span class="small">用 ← → 键切换</span><div class="arrows"><button type="button" class="arrow" data-step="-1" aria-label="上一种天气">←</button><button type="button" class="arrow" data-step="1" aria-label="下一种天气">→</button></div></div>
+  </div>
+ </div>
+ <div class="cap"><div><span class="label">随机天气</span>晴天开局，后续顺序与时长会变化。自动阵雨后一定有雨后阶段。</div><div><span class="label">晴雨循环</span>晴日　→　阵雨　→　雨后　→　晴日</div></div>
+</section>
+
+<section class="section" id="films">
+ <div class="hrow"><div><div class="index">02　 /　 IN GAME</div><h2>实机录像</h2></div>
+ <p>可按章节跳转。录像使用预设镜头和自动操作，按固定 30 帧步进录制，声音来自游戏混音。天气演示加快了变化速度。</p></div>
+ <div class="switch" id="clipSelect" role="group" aria-label="选择录像"><button type="button" aria-pressed="true">玩法演示　01′12″</button><button type="button" aria-pressed="false">天气演示　00′50″</button></div>
+ <div class="film">
+  <video id="movie" preload="metadata" controls playsinline aria-label="游戏实机演示" poster="实机图片/in-game.png" src="实机演示/潮汐前线 · 中侨校区.mp4">请用本地视频播放器打开“实机演示”文件夹。</video>
+  <div class="console"><div class="filmno" id="movieNo">01　/　1080P　·　30 FPS</div><h3 id="movieTitle">从部署到起飞</h3><p id="movieHelp">选择章节，从对应的镜头开始播放。</p><div id="chapters" class="chapterbar" role="group" aria-label="录像章节"></div>
+  <div class="step"><a class="textlink" id="openMovie" href="实机演示/潮汐前线 · 中侨校区.mp4">打开影片　↗</a><span class="small">双声道</span></div></div>
+ </div>
+</section>
+
+<section class="section" id="damage">
+ <div class="hrow"><div><div class="index">03　 /　 STRUCTURES</div><h2>拖动查看破坏前后</h2></div>
+ <p>对局更新建筑表面、碰撞和雨雪遮挡。拖动分隔线，比较同一机位的两张原图。重开一局后，建筑恢复原貌。</p></div>
+ <div class="comparison">
+  <div class="switch" id="damageSelect" role="group" aria-label="选择建筑对照"><button type="button" aria-pressed="true">外墙缺口</button><button type="button">屋顶与雨</button><button type="button">开口与雪</button><button type="button">重开复原</button></div>
+  <div class="compare" id="divider">
+   <img id="after" src="实机图片/after.png" loading="lazy" alt="破坏后的外墙">
+   <img id="before" class="left" src="实机图片/before.png" loading="lazy" alt="完整外墙">
+   <span class="leftlabel" id="leftLabel">完整外墙</span><span id="rightLabel" class="rightlabel">破坏后</span>
+   <div class="rail"></div>
+   <input id="amount" type="range" min="0" max="100" value="47" aria-label="左图所占比例">
+  </div>
+  <div class="cap"><span id="damageHint">立面出现缺口，墙边可见裸露的断面和碎块。</span><button type="button" class="textlink" id="center">居中分隔线</button></div>
+ </div>
+</section>
+
+<section class="section" id="gear">
+ <div class="hrow"><div><div class="index">04　 /　 LOADOUT</div><h2>角色、装备与载具</h2></div>
+ <p>查看四个兵种的动作、可旋转检视的主副武器和四类载具。点击图片可放大，按 Esc 退出大图。</p></div>
+ <div class="switch" id="gearSelect" role="group" aria-label="选择装备类别"><button type="button" aria-pressed="true">人物动作</button><button type="button">主副武器</button><button type="button">载具视角</button></div>
+ <div class="deck" id="geardeck">
+  <div class="stage"><button type="button" data-open aria-label="放大装备截图"><img id="model" width="1600" height="900" src="实机图片/roles.png" loading="lazy" alt="四个兵种的角色正面"></button><span class="media-label">查看原图　↗</span></div>
+  <div class="console"><div class="sector"><strong id="gearNo">01 / 06</strong><span id="gearType">人物动作</span></div>
+   <div aria-live="polite"><h3 id="gearName">人物正面</h3><p id="gearDesc"></p></div>
+   <div id="gearChoices" class="picker" role="group" aria-label="选择模型"></div>
+   <div id="gearExtra" class="chapterbar" role="group" aria-label="选择视角"></div>
+   <div class="step"><span class="small" id="gearTip">实机演示动作</span><div class="arrows"><button type="button" class="arrow" data-step="-1" aria-label="上一个模型">←</button><button type="button" class="arrow" data-step="1" aria-label="下一个模型">→</button></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="play">
+ <div class="hrow"><div><div class="index">05　 /　 PLAY</div><h2>开局前后</h2></div>
+ <p>单机可用 AI 补满 64 席。联机时，房主在同一网络内创建房间，同伴搜索或输入房主地址，最多 32 名真人。</p></div>
+ <div class="deck" id="menudeck">
+  <div class="stage"><button type="button" data-open aria-label="放大操作截图"><img id="menu" loading="lazy" width="1600" height="900" src="实机图片/options.png" alt="单人规则选择"></button><span class="media-label">查看原图　↗</span></div>
+  <div class="console"><div class="sector"><strong id="menuNo">01 / 10</strong>操作速览</div>
+  <div aria-live="polite"><h3 id="menuName">开局规则</h3><p id="menuDesc"></p></div>
+  <div id="menuChoices" class="picker" role="group" aria-label="查看界面"></div></div>
+ </div>
+ <p class="notice">本作采用现有 Weather13 校园模型。主地图及 1,018 份校园资源已与原件逐一核对。部分建筑外形、绿化和标识源自照片估算，一些建筑只有外壳。建筑破坏为游戏中的分块模拟。作品为非官方虚构游戏。</p>
+</section>
+<footer class="foot">
+ <span class="name">TIDEFRONT　·　中侨校区</span>
+ <a href="快速开始.txt">操作说明</a><a href="测试报告.md">测试报告</a><a href="复测记录/scene.txt">实机日志</a><a href="CREDITS.txt">素材署名</a><a href="#top">回到顶部 ↑</a>
+</footer>
+</div>
+</main>
+<dialog id="zoom" aria-label="查看实机原图"><img id="big" alt=""><div class="detailfoot"><span id="detail"></span><a href="实机图片/sky0.png" id="raw">独立打开　↗</a><button type="button" class="close" aria-label="退出大图">×</button></div></dialog>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), pic=src=>"实机图片/"+src+".png";
+const n=i=>String(i).padStart(2,"0"), position=(i,len)=>n(i+1)+" / "+n(len);
+function bindPress(container,active){
+  [...container.children].forEach((item,j)=>item.setAttribute("aria-pressed",j===active?"true":"false"));
+}
+function fill(target,titles,fn,number=false){
+  target.replaceChildren();
+  titles.forEach((title,i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.textContent=title;b.addEventListener("click",()=>fn(i));
+    if(number){const label=document.createElement("span");label.setAttribute("aria-hidden","true");label.textContent=n(i+1);b.append(label)}
+    target.appendChild(b)
+  })
+}
+function switcher(group,fn){
+  [...$(group).children].forEach((btn,i)=>btn.onclick=()=>fn(i))
+}
+function cycle(group,fn){
+  const parent=$(group);
+  parent.querySelectorAll("[data-step]").forEach(el=>el.onclick=()=>fn(Number(el.dataset.step)));
+  parent.onkeydown=e=>{
+    if(!["ArrowLeft","ArrowRight"].includes(e.key))return;
+    e.preventDefault();fn(e.key==="ArrowLeft"?-1:1)
+  }
+}
+function setImage(id,name,description){
+  const img=$(id);
+  img.alt=description;
+  if(img.getAttribute("src")!==pic(name)) img.src=pic(name)
+}
+const skies=[
+ [0,"晴日","阳光穿过树冠，彩带从路的一侧延伸到另一侧。"],
+ [8,"阵雨","雨幕压低了远处的能见度，路面渐渐积水，地上能看见蓝旗的倒影。"],
+ [9,"雨后","雨已经停了。湿润的柏油路映着树冠，云隙中透出阳光。"],
+ [4,"晚霞","低角度的暖光照在树干、路沿和右侧的楼面上。"],
+ [6,"月夜","树下暗下来，沿路的灯光、窗户和入口轮廓更加明显。"],
+ [1,"晨光","天空由暗转亮，浅色晨光落在林荫路上。"],
+ [7,"晨雾","近处的彩旗依然清楚，越往路的尽头，楼宇与树木越朦胧。"],
+ [5,"初雪","路面和树梢覆上一层薄雪，脚下可见深色车辙。"],
+ [3,"阴天","云层遮住阳光，树下的阴影变得柔和。"],
+ [2,"午后","阳光变暖，树叶和建筑迎光侧的明暗更鲜明。"]
+];
+const locations=[
+ ["entry","南门","晴日 · 从校门外看门楣和入口两侧的迎新布置。"],
+ ["square","图文楼","晴日 · 草坪两侧的树影与钟楼前的柱廊。"],
+ ["bank","柳岸","晨光 · 沿西侧的河道看水面倒影与石桥。"],
+ ["court","运动场","午后 · 隔着球场眺望体育馆。"],
+ ["plaza","教学广场","雨后 · 教学楼之间湿润的地面与道路。"],
+ ["aerial","校园全景","晚霞 · 从南侧俯瞰学校原有的道路、建筑与绿地。"]
+];
+const hasTour=document.body.dataset.tour==="enabled";
+let wi=0,viewMode=hasTour?0:1,lastSky=0,lastPlace=0;
+function selectWeather(i){
+  const more=viewMode===2,items=more?locations:skies;
+  wi=(i+items.length)%items.length;
+  if(more)lastPlace=wi;else lastSky=wi;
+  const [id,name,desc]=items[wi];
+  setImage("sky",more?id:(viewMode===0?"walk":"sky")+id,more?name+" · 校园漫游":name+" · 迎新大道");
+  $("skyNo").textContent=position(wi,items.length);$("skyName").textContent=name;$("skyDesc").textContent=desc;
+  $("skyLocation").textContent=more?"校园漫游　/　4K":viewMode===0?"迎新大道　/　4K":"迎新大道　/　对局";
+  bindPress($("skyChoices"),wi);
+}
+function selectView(i){
+  viewMode=i;const more=i===2;
+  fill($("skyChoices"),(more?locations:skies).map(x=>x[1]),selectWeather,true);
+  $("skyChoices").setAttribute("aria-label",more?"切换取景点":"天气选择");
+  bindPress($("viewSelect"),i);
+  selectWeather(more?lastPlace:lastSky);
+}
+$("viewSelect").hidden=!hasTour;
+switcher("viewSelect",selectView);selectView(viewMode);
+cycle("weatherdeck",d=>selectWeather(wi+d));
+const videos=[
+ ["潮汐前线 · 中侨校区","in-game","从部署到起飞",[[0,"选择规则"],[4.75,"部署与装备检视"],[11.13,"步兵对局"],[24,"角色动作"],[32,"建筑破坏"],[42,"装甲载具"],[56,"直升机飞行"]]],
+ ["迎新大道 · 十种天气","season","路上的光与雨",skies.map((x,i)=>[i*5,x[1]])]
+];
+let currentClip=-1;
+const v=$("movie");
+function switchClip(j){
+  if(j===currentClip)return;
+  const [name,poster,title,chapters]=videos[j];currentClip=j;
+  if(j>0||v.getAttribute("src")!=="实机演示/"+name+".mp4"){
+    v.pause();v.poster=pic(poster);v.src="实机演示/"+name+".mp4";v.load()
+  }
+  $("movieNo").textContent=n(j+1)+"　/　1080P　·　30 FPS";
+  $("movieTitle").textContent=title;
+  $("movieHelp").textContent="选择章节，从对应的镜头开始播放。";
+  $("openMovie").href=v.src;
+  v.setAttribute("aria-label",name);
+  const list=$("chapters");list.classList.toggle("weather",j===1);
+  fill(list,chapters.map(x=>x[1]),i=>{
+    v.currentTime=chapters[i][0];
+    v.play().catch(e=>{if(e.name!=="AbortError")$("movieHelp").textContent="请点视频播放键，或独立打开本地影片。"});
+  });
+  [...list.children].forEach((button,i)=>{
+    const time=Math.round(chapters[i][0]);
+    const label=document.createElement("small");label.textContent=n(Math.floor(time/60))+":"+n(time%60);
+    button.prepend(label)
+  });
+  bindPress($("clipSelect"),j);bindPress(list,0);
+}
+switcher("clipSelect",switchClip);switchClip(0);
+v.ontimeupdate=()=>{
+  const chapters=videos[currentClip][3];
+  let active=0;
+  for(let i=1;i<chapters.length;i++)if(v.currentTime+.04>=chapters[i][0])active=i;
+  bindPress($("chapters"),active);
+};
+v.onerror=()=>{$("movieHelp").textContent="请确认“实机演示”目录与本页放在一起，可单独打开 MP4。"};
+const comparisons=[
+ ["before","after","完整外墙","破坏后","立面出现缺口，墙边可见裸露的断面和碎块。"],
+ ["under","exposed","屋顶完整","形成开口","从下向上看，屋顶破损后，雨水可以从开口落下。"],
+ ["exposed","roof-snow","开口与雨","开口与雪","天气由雨转雪，原来的缺口仍保留，雪花从上方飘入。"],
+ ["after","restored-wall","上一局","新的一局","新局恢复原始墙面和遮挡，旧的破坏不会写回校园地图。"]
+];
+function amount(x){
+  $("amount").value=x;$("divider").style.setProperty("--pos",x+"%");
+  $("amount").setAttribute("aria-valuetext","左图 "+x+"%，右图 "+(100-x)+"%")
+}
+function selectDamage(i){
+  const [a,b,l,r,s]=comparisons[i];
+  setImage("before",a,l);setImage("after",b,r);
+  $("leftLabel").textContent=l;$("rightLabel").textContent=r;$("damageHint").textContent=s;
+  bindPress($("damageSelect"),i);
+}
+switcher("damageSelect",selectDamage);selectDamage(0);amount(47);
+$("amount").oninput=e=>amount(e.target.value);$("center").onclick=()=>amount(50);
+
+const actors=[
+ ["roles","正面","四个兵种","突击、工程、支援、侦察使用不同的携行装备和迷彩图案。"],
+ ["backs","背面","背包与背心","从背后查看背包、头盔、背带和配色。"],
+ ["shoulder","瞄准","抬枪瞄准","武器跟随骨架，双手按各自的枪身和握把姿势定位。"],
+ ["crouch","下蹲","低姿移动","默认按 Ctrl 或 C 蹲下。冲刺时可滑铲。"],
+ ["prone","卧倒","卧倒动作","按 Z 俯卧，人物与持枪姿势一同改变。"],
+ ["move","冲刺","奔跑动作","按住 Shift 冲刺，可用空格跳跃或翻越。"]
+];
+const guns=["湍流 A1","云雀 D4","破晓 A7","飞沫 K2","蜂鸟 S2","游隼 C1","萤火 S8","棱镜 K6","崖岸 L1","湧潮 L5","潮汐 A3","海岬 M2","远岚 M7","银梭 R1","星芒 R9","离岸 C5","浮标 P1","灯塔 P5"];
+const classes=["突击","工程","支援","侦察","共用"];
+const types=["突击步枪","卡宾枪","突击步枪","霰弹枪","冲锋枪","卡宾枪","冲锋枪","霰弹枪","轻机枪","轻机枪","突击步枪","精确射手步枪","精确射手步枪","狙击步枪","狙击步枪","卡宾枪","手枪","手枪"];
+const rides=["磐石","玄甲","飞渡","雨燕"],full=["主战坦克","步兵战车","轮式运输车","直升机"];
+const lens=[["out","外观"],["chase","跟车视角"],["in","第一视角"],["aim","放大视角"]];
+let category=0,gearID=0,viewID=0;
+const count=()=>[actors.length,guns.length,rides.length][category];
+function selectGear(i){
+  gearID=(i+count())%count();
+  let src,name,desc,tip,title;
+  if(category===0){
+    const item=actors[gearID];src=item[0];name=item[2];desc=item[3];tip="实机角色动作";title="人物动作";
+  }else if(category===1){
+    src="gun"+gearID;name=guns[gearID];title=classes[Math.floor(gearID/4)]+"　/　"+types[gearID];
+    desc="十套基础模型与改型。图中展示一组配件，在游戏部署页按 I 可自己旋转和换装。";
+    tip="滚轮缩放　·　R 复位";
+  }else{
+    src="ride"+gearID+"-"+lens[viewID][0];name=rides[gearID]+" · "+full[gearID];title=lens[viewID][1];
+    desc=gearID===3?"空格上升，Ctrl 下降。按 V 可以在机舱内和机身后方切换。":"按 F 上下车，按 V 切换镜头，按 X 换座，右键放大。";
+    tip="选择车辆和视角"
+  }
+  setImage("model",src,name+" · "+title);
+  $("gearNo").textContent=position(gearID,count());$("gearType").textContent=title;
+  $("gearName").textContent=name;$("gearDesc").textContent=desc;$("gearTip").textContent=tip;
+  bindPress($("gearChoices"),gearID);bindPress($("gearExtra"),viewID)
+}
+function selectCategory(i){
+  category=i;viewID=0;
+  const panel=$("gearChoices");
+  panel.classList.toggle("guns",i===1);
+  fill(panel,[actors.map(x=>x[1]),guns,rides][i],selectGear);
+  $("gearExtra").hidden=i!==2;
+  bindPress($("gearSelect"),i);
+  selectGear(0)
+}
+fill($("gearExtra"),lens.map(x=>x[1]),i=>{viewID=i;selectGear(gearID)});
+switcher("gearSelect",selectCategory);selectCategory(0);
+cycle("geardeck",d=>selectGear(gearID+d));
+const menu=[
+ ["options","规则","开局规则","选择征服、突破或团队死斗，再决定战区、名额、时间和天气。"],
+ ["preview","预览","天气预览","在开局规则页按 V。按 A 或 D 看其他机位，动态天气下按空格切到下一个阶段。"],
+ ["deploy","部署","出场位置","选择兵种和可用的出生点。按 I 查看配装，回车部署。"],
+ ["large-map","地图","整张地图","按住 M 看全图。战区改变据点分布，学校建筑和道路保留原位。"],
+ ["scores","比分","对局计分","按住 Tab 查看双方比分和参战情况。"],
+ ["forecast","天气","局内调整","单人或房主通过 F1 调整天气，正在进行的过渡会先完成。"],
+ ["settings","设置","显示与声音","可按硬件选择流畅、均衡或清晰。在设置中调整视野、音量与镜头晃动。"],
+ ["keys","键位","自定义按键","游戏中支持 27 项对局按键调整。点选动作后按新键，Esc 取消，F8 恢复默认。"],
+ ["fight","阵雨","对局中的降雨","这局共有 64 席，实际记录了晴天转雨，远景在雨中变淡。"],
+ ["damp","雨后","雨停之后","对局没有中断。降雨停止，阳光重新透过树梢，路面还保持湿润。"]
+];
+function showMenu(i){
+  const [src,,name,desc]=menu[i];
+  setImage("menu",src,name);
+  $("menuNo").textContent=position(i,menu.length);$("menuName").textContent=name;
+  $("menuDesc").textContent=desc;bindPress($("menuChoices"),i)
+}
+fill($("menuChoices"),menu.map(x=>x[1]),showMenu,true);showMenu(0);
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{
+  const img=b.querySelector("img");
+  $("big").src=img.src;$("big").alt=img.alt;$("detail").textContent=img.alt;$("raw").href=img.src;
+  $("zoom").showModal();
+}));
+$("zoom").querySelector(".close").onclick=()=>$("zoom").close();
+$("zoom").onclick=e=>{if(e.target===$("zoom"))$("zoom").close()};
+</script>
+</body>
+</html>
+

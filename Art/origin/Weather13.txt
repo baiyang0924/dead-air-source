@@ -1,0 +1,88 @@
+﻿关于这个版本
+这是独立制作的非官方校园漫游，供个人在电脑上离线体验。
+建筑外观以公开校园图、校方航拍、实景全景和不同时期的照片为依据。借助 Blender 参数化建模，在 UE5 中进行实时渲染。
+第一食堂前的展板、红棚、货车和图书馆读书节的布置取自照片拍摄时的情景。
+南门气球、林荫道的彩旗和草坪展板参考校方迎新照片。竖幅文字和图案有简化，布置路段与树木位置是估算的。
+楼高、间距、绿化与标识等细节根据照片估算。不同年份的建筑与活动装置可能同时出现，扩建区和校外街区包含推定内容。
+可步行进入部分公共连廊、门厅、10 号楼公共教室、图书馆读书节大厅与阅览空间、第一食堂、悦活餐厅、下沉庭院和体育馆二层球场。泳池可从地图“取景点”进入。楼内通道与室内陈设为示意，其余建筑以外观为主。
+环境音由程序合成。楼顶时钟使用电脑本地时间。光影选项用于观察不同光照下的造型，不代表实时天气或精确太阳位置。
+原始地图瓦片、实景全景和学校照片只用于制作参考，未打进程序。
+
+主要对照资料
+上海中侨职业技术大学校方校园图  https://guoji.shzq.edu.cn/2026/0429/c4713a52979/page.htm
+学校介绍与航拍  https://www.shzq.edu.cn/2022xb/list.htm
+校园生活与路牌  https://www.hisxsapp.com/xxjs/373.html
+三校升校园影集  https://www.hisxsapp.com/xxjs/514.html
+校方链接的校园全景  https://www.720yun.com/t/e2w8e5mgxjsdpaog1x
+图书馆二楼读书节  https://club.shzq.edu.cn/_s33/2026/0421/c4490a52805/page.psp
+图书馆信息共享空间  https://lib.shzq.edu.cn/4452/list.htm
+图书馆  https://lib.shzq.edu.cn/2021/0312/c2679a27261/page.htm
+体育文化节与球场  https://jcb.shzq.edu.cn/2026/0512/c636a53279/page.htm
+南门与体育馆  https://www.shzq.edu.cn/2025/1020/c1863a49616/page.htm
+游泳馆资料与校园照片  https://jxjy.shzq.edu.cn/2025/1030/c4449a49826/page.htm
+体育馆内景  https://www.shzq.edu.cn/2024/0522/c3150a42295/page.htm
+校方校园生活图集与食堂  https://mp.weixin.qq.com/s/4aRe_Fva1CTc69F1S4si3w
+四期工程与景观湖  https://mp.weixin.qq.com/s/GNTiKRcryAQuIaB4OWdkpg
+新学期校园环境  https://mp.weixin.qq.com/s/M10_J7Ri1uRe3nLCMBuVbg
+新生报到的校门航拍  https://mp.weixin.qq.com/s/9zgOYDyAu5ej__yRHgebXA
+运动会、跑道灯和 25 号楼  https://www.shzq.edu.cn/2023/1117/c1862a37693/page.htm
+10、25 号楼的建设信息  https://sghexport.shobserver.com/html/baijiahao/2021/03/23/389304.html
+河道与钟楼  https://m.thepaper.cn/newsDetail_forward_20693602
+校园荷花  https://mp.weixin.qq.com/s/HDloJ_-1f3JM4IsmilCvmw
+校园扩建  https://sghexport.shobserver.com/html/baijiahao/2024/05/25/1332058.html
+春季校园  https://shanghai.eol.cn/shanghainews/202003/t20200328_1718849.shtml
+校园开放日  https://www.eol.cn/shanghai/shanghainews/202304/t20230425_2384208.shtml
+校训石与毕业照  https://www.thepaper.cn/newsDetail_forward_13162643
+封面参考  https://www.shzq.edu.cn/_upload/article/files/c6/a1/5f7a11fe44d8870eebfa64fe5321/35fd7578-78b9-4b4d-bb4c-10a1ea8f6c44.pdf
+公开地图参考 © OpenStreetMap 贡献者（ODbL）https://www.openstreetmap.org/copyright
+影像参考 Esri World Imagery / Maxar 及相关贡献者  https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer
+
+制作与素材
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+菜单字体根据 Noto Sans SC、Noto Serif SC 的 SIL Open Font License 1.1 版本制作，已做字形子集和字重实例化并更名。
+https://github.com/google/fonts/tree/main/ofl/notosanssc
+https://github.com/google/fonts/tree/main/ofl/notoserifsc
+三维模型与动效为本项目制作，部分材质、植被贴图与环境光来自 Poly Haven，采用 CC0 1.0。
+https://polyhaven.com/license
+
+Amal Kumar   https://polyhaven.com/a/brushed_concrete_04
+Amal Kumar   https://polyhaven.com/a/painted_plaster_wall
+Amal Kumar   https://polyhaven.com/a/rock_surface
+Amal Kumar   https://polyhaven.com/a/terrazzo_tiles
+Charlotte Baglioni   https://polyhaven.com/a/brick_pavement_02
+Charlotte Baglioni   https://polyhaven.com/a/concrete_pavement_02
+Charlotte Baglioni   https://polyhaven.com/a/concrete_tile_facade
+Charlotte Baglioni   https://polyhaven.com/a/granite_tile_02
+Charlotte Baglioni   https://polyhaven.com/a/grass_ground
+Charlotte Baglioni   https://polyhaven.com/a/japanese_camphor_bark
+Charlotte Baglioni   https://polyhaven.com/a/leafy_grass
+Charlotte Baglioni   https://polyhaven.com/a/rubberized_track
+Dario Barresi、Charlotte Baglioni   https://polyhaven.com/a/concrete_wall_004
+Dario Barresi、Dimitrios Savva   https://polyhaven.com/a/bark_willow
+Dimitrios Savva   https://polyhaven.com/a/bark_platanus
+Dimitrios Savva   https://polyhaven.com/a/clean_asphalt
+Dimitrios Savva   https://polyhaven.com/a/granite_wall
+Dimitrios Savva   https://polyhaven.com/a/rock_face_04
+Dimitrios Savva   https://polyhaven.com/a/wood_floor
+Dimitrios Savva、Rico Cilliers   https://polyhaven.com/a/weathered_brown_planks
+James Ray Cock、Jenelle van Heerden   https://polyhaven.com/a/flower_gazania
+Jenelle van Heerden   https://polyhaven.com/a/flower_heliophila
+Rico Cilliers   https://polyhaven.com/a/grass_bermuda_01
+Rico Cilliers   https://polyhaven.com/a/shrub_02
+Rico Cilliers   https://polyhaven.com/a/shrub_03
+Rico Cilliers   https://polyhaven.com/a/tree_small_02
+Rob Tuytel   https://polyhaven.com/a/asphalt_02
+Rob Tuytel   https://polyhaven.com/a/brown_mud_leaves_01
+Rob Tuytel   https://polyhaven.com/a/concrete_floor_02
+Rob Tuytel   https://polyhaven.com/a/grey_roof_tiles
+Rob Tuytel   https://polyhaven.com/a/metal_plate_02
+Rob Tuytel   https://polyhaven.com/a/red_brick_03
+Rob Tuytel   https://polyhaven.com/a/red_bricks_04
+Rob Tuytel   https://polyhaven.com/a/rock_04
+Rob Tuytel   https://polyhaven.com/a/white_plaster_02
+Greg Zaal、Jarod Guest   https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+Dimitrios Savva、Jarod Guest   https://polyhaven.com/a/lonely_road_afternoon_puresky
+Greg Zaal、Jarod Guest   https://polyhaven.com/a/qwantani_late_afternoon_puresky
+Greg Zaal   https://polyhaven.com/a/kloofendal_overcast_puresky
+Greg Zaal、Dimitrios Savva、Jarod Guest   https://polyhaven.com/a/belfast_sunset_puresky

@@ -1,0 +1,441 @@
+#include "FieldCanvas.h"
+namespace tideui {
+bool View::Project(tf::V Point,Vec& At){
+    FVector Local=G.Facing.UnrotateVector(shore::Pos(Point)-G.Camera);
+    if(Local.X<16.)return false;
+    auto Focus=X1-800.;
+    double Scale=Focus/(FMath::Tan(FMath::DegreesToRadians(P.Zoom*.5))*Local.X);
+    At={800.+Local.Y*Scale,450.-Local.Z*Scale};
+    return At.X>33&&At.X<1567&&At.Y>108&&At.Y<799;
+}
+void View::Header(){
+    const bool TDM=S.rules.mode==tf::Mode::TeamMatch,Push=S.rules.mode==tf::Mode::Breakthrough;
+    Bar(445,Y0,710,108-Y0,With(Deep,.68f),With(Deep,0),false);
+    Rect(525,22,550,38,With(Deep,.7f));
+    double Max=S.rules.target();
+    for(int Side=0;Side<2;++Side){
+        int I=Me.team^Side;
+        Tint Col=Team(I);
+        double Count=S.score[I];
+        if(Push&&I==1){Count=tf::FLAGS-S.stage;}
+        double Ratio=FMath::Clamp(Count/(Push&&I==1?tf::FLAGS:Max),0.,1.);
+        double Run=Ratio*143;
+        int X=Side?862:595;
+        Rect(X,37,143,6,With(White,.18f));
+        Rect(Side?X+143-Run:X,37,Run,6,Col);
+        Text(Side?1040:559,40,Push&&I==1?Number(int(Count))+TEXT(" 区"):Number(int(Count)),Push&&I==1?19:24,Col,Strong,true,true);
+    }
+    Text(800,40,Minutes(S.rules.duration()-S.time),20,White,Strong,true,true);
+    if(TDM){
+        Rect(741,63,118,25,With(Deep,.78f));Text(800,75,TEXT("目标   ")+Number(int(Max)),14,White,Strong,true);
+    }else for(int K=0;K<tf::FLAGS;++K){
+        const auto& F=S.points[K];
+        int X=800+(K-2)*38;
+        Tint Col=Team(F.owner);
+        if(!F.enabled)Col=With(Col,.59f);
+        Rect(X-16,66,32,26,With(Ink,.78f));
+        Text(X,78,Letter(K),16,Col,Strong,true);
+        Rect(X-16,91,32,2,F.contested()?Flame:Col);
+        if(F.enabled&&FMath::Abs(F.progress)<.99f)Rect(X-16,91,32*FMath::Abs(F.progress),3,Team(F.progress>=0?0:1));
+    }
+    if(S.rules.weather>=tf::Weather::Mixed){
+        const int Y=G.Local()?32:69;
+        Rect(42,Y,156,31,With(Deep,.63f));
+        Text(120,Y+15,FString(S.rules.weather==tf::Weather::Mixed?TEXT("随机"):TEXT("循环"))+TEXT("   /   ")+ZQ::LightName(P.Light),16,Ice,Strong,true);
+    }
+    if(!G.Local()){
+        FString Net=G.Host?FString::Printf(TEXT("房主    /    %d 人"),G.Host->count()):G.Remote->rejoining?TEXT("正在重新连接"):FString::Printf(TEXT("LAN    %d ms"),FMath::Max(0,FMath::RoundToInt32(G.Remote->latencyLine.rtt)));
+        Rect(42,32,156,31,With(Deep,.68f));Text(120,48,Net,16,Ice,Strong,true);
+    }
+}
+void View::Marks(){
+    // Keep the fixed reticle and flight instruments legible even when many
+    // friendly marks occupy the same line of sight.
+    auto Obscured=[&](Vec Point,float Edge=0.f){
+        double X=FMath::Abs(Point.X-800.),Y=FMath::Abs(Point.Y-450.);
+        if(X<26+Edge&&Y<24+Edge)return true;
+        if(Me.vehicle<0)return false;
+        if(X<139+Edge&&FMath::Abs(Point.Y-550)<26+Edge)return true;
+        if(G.Chase)return false;
+        if(X<210+Edge&&FMath::Abs(Point.Y-175)<27+Edge)return true;
+        return FMath::Abs(X-342)<84+Edge&&Y<115+Edge;
+    };
+    for(int K=0;K<tf::FLAGS;++K){
+        auto& F=S.points[K];if(!F.enabled)continue;
+        float Dist=(Me.p-F.p).flat();
+        if(Dist<11&&FMath::Abs(Me.p.y-F.p.y)<6){
+            Rect(680,113,240,40,With(Deep,.82f));
+            const TCHAR* State=F.contested()?TEXT("争夺中"):F.owner==Me.team?TEXT("守住据点"):TEXT("占领中");
+            Text(800,132,Letter(K)+TEXT("   /   ")+State,17,White,Strong,true);
+            Rect(680,153,240,3,With(White,.18f));
+            Rect(680,153,240*FMath::Abs(F.progress),3,Team(F.progress>=0?0:1));
+            continue;
+        }
+        Vec A;
+        if(!Project(F.p+tf::UP*4.4f,A))continue;
+        A.Y=FMath::Clamp(A.Y-49,143.,735.);
+        if(Dist>145&&F.owner==Me.team)continue;
+        if(FMath::Abs(A.X-800)<52&&FMath::Abs(A.Y-450)<52)A.Y=377;
+        if(Obscured(A,28))A.Y=A.Y<260?258.:287.;
+        double R=Dist<87?16.:12.;
+        Tint Col=Team(F.owner);
+        if(G.Zoom>.5&&Dist>20)continue;
+        Disc(A,R+2,With(Deep,.66f));Ring(A,R,1.6,F.contested()?Flame:Col);
+        Text(A.X,A.Y,Letter(K),R+1,Col,Strong,true,true);
+        if(Dist<125)Text(A.X,A.Y+R+14,Number(FMath::RoundToInt(Dist))+TEXT(" m"),13,White,Strong,true,true);
+    }
+    for(const auto& Q:S.players){
+        if(!Q.active||Q.id==Me.id||Q.vehicle>=0||(!Q.down()&&!Q.alive()))continue;
+        bool Ally=Q.team==Me.team;
+        if(!Ally&&(!Q.alive()||Q.tag<=0))continue;
+        float Distance=(Q.p-Me.p).len();
+        bool Mate=Ally&&Q.squad==Me.squad;
+        if(Distance>(Q.down()?43:Mate?82:Ally?34:105))continue;
+        Vec A;
+        if(!Project(Q.p+tf::UP*((Q.down()?.75f:Q.height)+.27f),A))continue;
+        if(Obscured(A,Q.down()?9:4))continue;
+        if(!Mate&&!Q.down()&&!S.world.visible(shore::From(G.Camera),Q.chest(),true))continue;
+        bool Focus=FMath::Abs(A.X-800)<110&&FMath::Abs(A.Y-450)<116;
+        if(Ally&&!Focus&&!Mate&&!Q.down()&&Distance>14)continue;
+        Tint Marker=Mate?Green:Team(Q.team);
+        if(Q.down()){
+            Disc(A,10,With(Deep,.74f));Cross(A.X,A.Y,6,Green,2.9);
+        }else if(Ally){
+            Disc(A,4.8,With(Deep,.75f));Disc(A,3.1,Marker);
+        }else{
+            Diamond(A.X,A.Y,7,With(Deep,.76f));Diamond(A.X,A.Y,4.8,Red);
+        }
+        if(Ally&&Focus&&G.Zoom<.23&&Distance<24){
+            Text(A.X,A.Y-22,G.Name(Q.id),14,Marker,Strong,true,true);
+            Rect(A.X-24,A.Y-10,48,2,With(Deep,.86f));Rect(A.X-24,A.Y-10,.48*Q.hp,2,Marker);
+        }
+    }
+    for(auto& V0:S.vehicles)if(V0.live()&&Me.vehicle!=V0.id&&V0.team==Me.team&&!V0.empty()){
+        Vec A;if((V0.p-Me.p).flat2()>tf::sq(74.f)||!Project(V0.center()+tf::UP*2.2f,A))continue;
+        if(Obscured(A,12))continue;
+        Disc(A,11,With(Deep,.58f));Icon(V0.rotor()?14:13,A.X,A.Y,.67,Blue);
+    }
+    for(auto& Thing:S.devices)if(Thing.owner>=0&&Thing.owner<tf::PLAYERS&&S.players[Thing.owner].team==Me.team){
+        Vec A;if((Thing.p-Me.p).len2()>tf::sq(24.f)||!Project(Thing.p+tf::UP*.56f,A))continue;
+        const TCHAR* Types[]={TEXT("弹药"),TEXT("医疗"),TEXT("感应"),TEXT("炸药")};
+        int I=int(Thing.kind);if(I<4&&!Obscured(A,19))Text(A.X,A.Y,Types[I],15,Green,Strong,true,true);
+    }
+}
+void View::Reticle(){
+    Vec A(800,450);
+    if(Me.vehicle>=0){
+        auto& Car=S.vehicles[Me.vehicle];
+        Instruments(Car);
+        Ring(A,22,1.3,With(White,.62f));
+        Cross(800,450,6,White,1.7);
+        for(int Dir:{-1,1}){
+            Rect(800+Dir*34-8,449,16,2,Paper);
+            Rect(799,450+Dir*32-5,2,10,Paper);
+        }
+        if(Car.controller()==Me.id){
+            auto Center=Car.port(Car.weapon!=0),Aim=Car.bore();
+            auto Ray=S.world.cast(Center,Aim,200.f);
+            Vec Actual;
+            if(Project(Center+Aim*FMath::Max(1.f,Ray.t),Actual)){
+                Ring(Actual,8,2.25,Car.cycle()>0?Flame:Sky);Disc(Actual,2,White);
+            }
+            if(Car.cycle()>0)Arc(A,27,-UE_DOUBLE_PI*.5,UE_DOUBLE_PI*(1.5-2*tf::sat(Car.cycle()/Car.cadence())),2,Sky);
+        }
+    }else if(G.Zoom>=.83f){
+        const bool Scope=Me.kit.scope>=1&&!Me.slot&&!Me.carrying();
+        if(Scope){
+            const bool Long=Me.kit.scope==2;
+            double R=Long?341.:384.;
+            for(int I=0;I<108;++I){
+                double T=I*(UE_DOUBLE_PI*2./108),U=(I+1)*(UE_DOUBLE_PI*2./108);
+                Vec B(FMath::Sin(T),FMath::Cos(T)),D(FMath::Sin(U),FMath::Cos(U));
+                auto Off=With(Ink,Long?.991f:.935f);
+                Tri(A+B*R,A+D*R,A+B*3500.,Off);Tri(A+D*R,A+D*3500.,A+B*3500.,Off);
+            }
+            for(int I=0;I<18;++I)Ring(A,R-I*3.15,3.4,With(Deep,.52f*tf::sq(1-I/18.f)));
+            Ring(A,R,6,Ink);Ring(A,R-4,1.3,Dusk);
+            Ring(A,R-7,1.25,With(Ice,.34f));Ring(A,R+9,3.,With(Dusk,.21f));
+            Arc(A,R-6,-2.53,-1.27,2.4,With(Sky,.4f),40);
+            if(!Long){
+                Ring(A,47,1.5,With(Ink,.78f));
+                for(int D:{-1,1}){
+                    Line(A+Vec(57*D,0),A+Vec(R*D,0),1.6,Ink);
+                    Line(A+Vec(16*D,0),A+Vec(47*D,0),1.25,Ink);
+                    Line(A+Vec(0,16*D),A+Vec(0,47*D),1.25,Ink);
+                }
+                Line(A+Vec(0,57),A+Vec(0,R),1.6,Ink);
+                for(int I=1;I<=5;++I)Line(A+Vec(-7,58+30*I),A+Vec(7,58+30*I),1.2,Ink);
+            }else for(int D:{-1,1}){
+                Line(A+Vec(9*D,0),A+Vec(R*D,0),1.3,Ink);
+                Line(A+Vec(0,D*9),A+Vec(0,R*D),1.3,Ink);
+                for(int I=1;I<=8;++I){
+                    double Ht=I%4==0?8:4;
+                    Line(A+Vec(24*I*D,Ht),A+Vec(24*I*D,-Ht),1.1,Ink);
+                    Line(A+Vec(Ht,24*I*D),A+Vec(-Ht,24*I*D),1.1,Ink);
+                }
+            }
+        }
+        if(Me.launcher()){Ring(A,23,1.6,Ice);Cross(800,450,8,Ink,1.6);}
+        Disc(A,3.65,With(Deep,.66f));Disc(A,2.45,C(0xFF482B));Disc(A,1.15,White);
+    }else if(!Me.load&&Me.slide<=0&&Me.vel.flat()<6.8f){
+        double Radius=Me.carrying()?11.:5.+Me.vel.flat()*1.18+Me.spec().spread*244.+G.Firing*10.;
+        if(!Me.grounded)Radius*=1.5;
+        for(auto Q:{Vec(0,-1),Vec(0,1),Vec(-1,0),Vec(1,0)}){
+            Line(A+Q*Radius,A+Q*(Radius+7.5),3.7,With(Ink,.58f));
+            Line(A+Q*Radius,A+Q*(Radius+7.5),1.65,White);
+        }
+        Disc(A,1.2,White);
+    }
+    if(Me.load>0){
+        double F=tf::sat(1-Me.load/Me.kit.reloadTime(Me.slot));
+        Arc(A,19,-1.57,-1.57+F*6.28,2.5,Ice,40);
+        Text(800,495,TEXT("换弹"),15,White,Strong,true,true);
+    }
+    float Elapsed=G.Clock-G.FragAt;
+    if(Me.hitFlash>.001f||G.Clock-G.HitAt<.21f||Elapsed<.38f){
+        bool Kill=Elapsed<.38f;
+        Tint Hit=Kill?Red:Paper;
+        for(int X:{1,-1})for(int Y:{1,-1}){
+            Vec Dir(X,Y);
+            Line(A+Dir*7,A+Dir*14,4,With(Ink,.56f));
+            Line(A+Dir*7,A+Dir*14,2,Hit);
+        }
+    }
+}
+void View::Radar(){
+    const bool Zoomed=G.Zoom>.82f;
+    if(Zoomed)return;
+    constexpr int X=48,Y=648;
+    Rect(X-4,Y-4,248,207,With(Deep,.85f));
+    Chart(X,Y,240,166,2,1);
+    float Angle=FMath::Fmod(G.Cmd.yaw/tf::DEG+1080.f,360.f);
+    static const TCHAR* Cardinal[]={TEXT("北"),TEXT("东北"),TEXT("东"),TEXT("东南"),TEXT("南"),TEXT("西南"),TEXT("西"),TEXT("西北")};
+    Text(X+10,Y+182,FString::Printf(TEXT("%s    %03d°"),Cardinal[FMath::RoundToInt(Angle/45.f)%8],FMath::RoundToInt(Angle)),15,White,Strong);
+    Text(X+144,Y+182,tf::mapText(S.rules.map),15,Ash,Strong);
+    Keycap(X+187,Y+182,51,G.KeyName(EKeys::M),Ash,19);
+}
+void View::Kit(){
+    const bool InCar=Me.vehicle>=0;
+    bool Scoped=G.Zoom>.82f;
+    int Ammo=Me.ammo[Me.slot],Reserve=Me.reserve[Me.slot];
+    float Hp=Me.hp,MaxHp=100;
+    FString Caption=AimName(Me);
+    const TCHAR* Styles[]={TEXT("自动"),TEXT("单发"),TEXT("点射")};
+    FString Status=Styles[Me.style%3];
+    const tf::Vehicle* Car=InCar?&S.vehicles[Me.vehicle]:nullptr;
+    if(InCar){
+        Caption=tf::driveText(Car->kind);Ammo=Car->stock();Reserve=Car->weapon?Car->beltCapacity():Car->shellCapacity();
+        Hp=Car->hp;MaxHp=Car->maxHp();
+        Status=Car->weapon?TEXT("机枪"):Car->rotor()?TEXT("火箭"):Car->kind==tf::Drive::Carrier?TEXT("榴弹"):TEXT("主炮");
+    }else if(Me.carrying()){
+        Ammo=Me.launcher()?Me.special:Me.grenades;Reserve=0;
+        Status=Me.queuedUse?FString(TEXT("准备")):G.KeyName(EKeys::LeftMouseButton);
+    }
+    double X=1281,Y=733;
+    if(!Scoped){
+        Bar(X-36,Y-56,X1-X+36,245,With(Deep,.045f),With(Deep,.73f));
+        Text(X,Y-20,Caption,21,White,Strong,false,true);
+        Text(X,Y+24,Number(Ammo),49,Ammo==0?Red:White,Strong,false,true);
+        if(!Me.carrying())Text(X+94,Y+33,FString(TEXT("/  "))+Number(Reserve),23,Paper,Regular,false,true);
+        Text(X+210,Y+32,Status,16,Ice,Strong,false,true);
+        if(InCar){
+            static const TCHAR* Place[]={TEXT("驾驶席"),TEXT("炮塔席"),TEXT("乘员席")};
+            Text(X,Y+76,Car->rotor()&&Me.seat==1?TEXT("武器席"):Place[Me.seat],16,White,Strong,false,true);
+            Text(X+114,Y+76,Number(FMath::RoundToInt(Car->vel.len()*3.6f))+TEXT(" km/h"),16,Paper,Strong,false,true);
+            Text(X,Y+108,FString::Printf(TEXT("%s 下车    %s 换座    %s 视角"),*G.KeyName(EKeys::F),*G.KeyName(EKeys::X),*G.KeyName(EKeys::V)),15,Paper,Regular,false,true);
+        }else{
+            FString A=FString::Printf(TEXT("%s   手雷  %d     %s   %s  %d"),*G.KeyName(EKeys::G),Me.grenades,*G.KeyName(EKeys::Three),shore::Gear[Me.kit.role],Me.special);
+            Text(X,Y+72,A,15,Paper,Strong,false,true);
+            FString Tool=G.KeyName(EKeys::Four)+TEXT("    ")+shore::Tool[Me.kit.role];
+            if(Me.toolCD>0)Tool+=FString::Printf(TEXT("  %.1f s"),Me.toolCD);
+            Text(X,Y+106,Tool,15,Me.toolCD>0?Ash:Ice,Strong,false,true);
+            Text(X+199,Y+106,tf::roleText(Me.kit.role),16,Paper,Strong,false,true);
+        }
+    }
+    double L=Scoped?51:321;
+    Rect(L,787,208,60,With(Deep,.66f));
+    Icon(InCar?13:8,L+24,808,.76,Hp<=MaxHp*.3f?Red:Paper);
+    Text(L+45,808,Number(FMath::CeilToInt(Hp)),23,White,Strong);
+    if(Me.shield>0)Text(L+129,808,TEXT("保护中"),15,Ice,Strong);
+    else if(Me.healGlow>0)Text(L+129,808,TEXT("恢复中"),15,Green,Strong);
+    Rect(L+16,829,177,5,With(Ash,.34f));Rect(L+16,829,177*tf::sat(Hp/MaxHp),5,Hp<=MaxHp*.3f?Red:White);
+    if(Scoped)Text(1514,819,Number(Ammo),26,White,Strong,true,true);
+    if(Car&&Car->canRestock(S.world.bases[Me.team])){
+        Text(800,635,Car->service>0?TEXT("正在补给"):FString::Printf(TEXT("按住 %s 补给载具"),*G.KeyName(EKeys::R)),18,White,Strong,true,true);
+        Rect(721,657,158,4,With(Deep,.66f));Rect(721,657,158*tf::sat(Car->service/5.f),4,Sky);
+    }
+    if(!Car&&!Scoped){
+        int Rescue=S.closestDown(Me),Ride=S.nearestRide(Me);
+        FString Hint;
+        if(Rescue>=0)Hint=TEXT("救援   ")+G.Name(Rescue);
+        else if(Ride>=0)Hint=FString(TEXT("进入   "))+tf::driveText(S.vehicles[Ride].kind);
+        if(!Hint.IsEmpty()){
+            Rect(613,618,374,48,With(Deep,.77f));Keycap(631,642,66,G.KeyName(EKeys::F),Sky);
+            Text(718,642,Hint,18,White,Strong);
+        }else if(Me.carrying()&&Me.recovery<=0){
+            Text(800,651,Me.raiseTime>0?TEXT("正在取出装备"):FString::Printf(TEXT("%s 使用      %s / %s 取消"),*G.KeyName(EKeys::LeftMouseButton),*G.KeyName(EKeys::One),*G.KeyName(EKeys::Two)),17,Paper,Strong,true,true);
+        }else if(!Me.load&&Ammo<=FMath::Max(1,Me.kit.capacity(Me.slot)/5)){
+            Text(800,584,Reserve>0?G.KeyName(EKeys::R)+TEXT("   换弹"):TEXT("弹药耗尽"),17,Flame,Strong,true,true);
+        }
+    }
+}
+void View::Battle(){
+    if(G.Table){Score(false);return;}
+    if(G.BigMap){
+        Fill(With(Deep,.86f));
+        Chart(275,73,1050,750,1,0);
+        Text(800,862,FString::Printf(TEXT("松开 %s 返回    /    蓝色为我方，绿色为小队，红色为对方"),*G.KeyName(EKeys::M)),17,Paper,Strong,true);return;
+    }
+    if(G.Hide&&Me.alive()){
+        if(G.Zoom>=.83f&&Me.vehicle<0&&Me.kit.scope>=1&&!Me.slot&&!Me.carrying())Reticle();
+        return;
+    }
+    if(Me.hp<35||G.Clock-G.HurtAt<.72f){
+        float Mask=Me.alive()?FMath::Clamp((35-Me.hp)*.013f,.07f,.44f):.5f;
+        Bar(X0,Y0,X1-X0,155,C(0x710D08,Mask),With(Red,0),false);
+        Bar(X0,Y1-183,X1-X0,183,With(Red,0),C(0x710D08,Mask),false);
+        if(G.Clock-G.HurtAt<1.26f&&Me.alive()){
+            float D=tf::angleDelta(G.Cmd.yaw,Me.tookAngle)-1.571f;
+            Arc({800,450},111,D-.31,D+.31,5,Red);
+        }
+    }
+    Header();
+    if(!Me.alive()){
+        Rect(494,665,612,134,With(Deep,.86f));
+        Text(800,710,FString::Printf(TEXT("等待救援    %.1f s"),FMath::Max(0.f,Me.dead-tf::RESPAWN_WAIT)),30,White,Strong,true);
+        Text(800,761,FString::Printf(TEXT("按 %s 放弃救援，进入部署倒计时"),*G.KeyName(EKeys::SpaceBar)),18,Ash,Regular,true);
+        return;
+    }
+    Marks();Reticle();Radar();Kit();
+    int Count=0;
+    for(const auto& E:S.kills){
+        if(Count>=4||S.time-E.time>4.8f||G.Zoom>.52f)break;
+        int Y=58+Count++*26;
+        Rect(1237,Y-12,317,24,With(Deep,.52f));
+        const TCHAR* What=E.weapon>=0&&E.weapon<tf::GUNS?tf::arsenal[E.weapon].name:E.weapon==18?TEXT("手雷"):E.weapon==19?TEXT("炸药"):E.weapon==20?TEXT("发射器"):TEXT("载具");
+        Text(1295,Y,G.Name(E.from).Left(6),14,E.from>=0?Team(S.players[E.from].team):Ash,Strong,true,true);
+        Text(1397,Y,What,14,Paper,Regular,true,true);
+        Text(1490,Y,G.Name(E.to).Left(6),14,Team(S.players[E.to].team),Strong,true,true);
+    }
+    int J=0;
+    for(const auto& E:G.Alerts){
+        Text(800,722+J*26,E.Text+(E.Points>0?TEXT("     +")+Number(E.Points):FString()),17,Ice,Strong,true,true);++J;
+    }
+    if(G.Clock-G.LastSpawn<4.2f&&Me.stats.deaths==0&&G.Zoom<.4f){
+        Rect(48,590,283,37,With(Deep,.73f));
+        Text(190,608,FString::Printf(TEXT("ESC 菜单    %s 地图    %s 交互"),*G.KeyName(EKeys::M),*G.KeyName(EKeys::F)),15,White,Strong,true);
+    }
+}
+void View::Score(bool Result){
+    Fill(With(Deep,.92f));
+    bool Drawn=S.winner==2;
+    auto Title=Result?(Drawn?TEXT("平局"):Me.team==S.winner?TEXT("胜利"):TEXT("惜败")):TEXT("计分板");
+    Text(77,64,Title,36,White,Strong);Brand(1431,49,1.25,Signal);
+    Text(800,65,FString::Printf(TEXT("%s    /    %s    /    %s"),tf::modeText(S.rules.mode),tf::mapText(S.rules.map),*Minutes(Result?S.time:S.rules.duration()-S.time)),20,Paper,Strong,true);
+    for(int Side=0;Side<2;++Side){
+        int Id=Me.team^Side;
+        int X=Side?822:75;
+        auto Col=Team(Id);
+        Rect(X,117,696,39,With(Col,.135f));Rect(X,117,4,39,Col);
+        Text(X+18,137,shore::TeamNames[Id],21,Col,Strong);
+        Text(X+603,137,Number(S.score[Id]),24,Col,Strong);
+        int Offs[]={20,287,361,427,499,582,658};
+        const TCHAR* Heads[]={TEXT("队员"),TEXT("分数"),TEXT("击败"),TEXT("阵亡"),TEXT("协助"),TEXT("救援"),TEXT("占领")};
+        for(int I=0;I<7;++I)Text(X+Offs[I],180,Heads[I],14,Ash,Strong,I!=0);
+        TArray<int> Members;
+        for(auto& Q:S.players)if(Q.active&&Q.team==Id)Members.Add(Q.id);
+        Members.Sort([&](int A,int B){return S.players[A].stats.points>S.players[B].stats.points;});
+        double Ht=FMath::Min(31.,585./FMath::Max(1,Members.Num()));
+        for(int I=0;I<Members.Num();++I){
+            auto& Q=S.players[Members[I]];auto& K=Q.stats;
+            double Y=210+I*Ht;
+            if(Q.id==Me.id)Rect(X,Y-Ht*.5,696,Ht,With(Sky,.23f));
+            else if(I%2==0)Rect(X,Y-Ht*.5,696,Ht,With(Paper,.045f));
+            auto Colour=Q.id==Me.id?Sky:Q.human?White:Ash;
+            Text(X+18,Y,G.Name(Q.id).Left(12),FMath::Min(17.,Ht*.76),Colour,Strong);
+            int Values[]={K.points,K.kills,K.deaths,K.assists,K.revives,K.caps};
+            for(int J=1;J<7;++J)Text(X+Offs[J],Y,Number(Values[J-1]),FMath::Min(17.,Ht*.76),Colour,Regular,true);
+        }
+    }
+    if(Result){
+        Btn(shore::GoHome,761,810,337,58,TEXT("返回主菜单"));
+        Btn(shore::Again,1117,810,399,58,G.Remote?TEXT("等待房主开始"):TEXT("再来一局"),false,true,22,!G.Remote);
+        Text(80,840,FString::Printf(TEXT("%d 分    /    %d 次击败    /    %d 次占领"),Me.stats.points,Me.stats.kills,Me.stats.caps),18,Paper);
+    }else Text(800,846,TEXT("松开 TAB 返回"),17,Ash,Strong,true);
+}
+}
+
+
+
+void tideui::View::Instruments(const tf::Vehicle& Ride){
+    bool Crew=Ride.controller()!=Me.id;
+    const bool Flight=Ride.rotor();
+    float Alt=FMath::Max(0.f,Ride.p.y-S.world.ground(Ride.p));
+    const float Axis=FMath::Fmod(G.Cmd.yaw/tf::DEG+3600.f,360.f);
+    const float Fwd=tf::angleDelta(G.Cmd.yaw,Ride.yaw)/tf::DEG;
+    auto Phosphor=Flight?C(0xC4FFD5):C(0xBBF5F8);
+    auto PaperDark=With(Deep,.58f);
+    if(!G.Chase){
+        const int Y=175;
+        Rect(599,Y-25,402,48,With(Deep,.36f));
+        for(int Step=-7;Step<=7;++Step){
+            int Ang=FMath::RoundToInt(Axis/5.f)*5+Step*5;
+            double X=800+(Ang-Axis)*5.88;
+            if(X<605||X>995)continue;
+            bool Major=(Ang%15==0);
+            Rect(X-1,Y+(Major?-1:4),1.5,Major?13:7,Phosphor);
+            if(Major&&FMath::Abs(X-800.)>45)Text(X,Y-12,Number((Ang+360)%360),13,Phosphor,Strong,true,true);
+        }
+        if(FMath::Abs(Fwd)<32){
+            double X=800+5.88*Fwd;
+            Tri({X-5.,Y+20.},{X,Y+12.},{X+5.,Y+20.},Flame);
+        }
+        Rect(763,Y-26,74,33,With(Deep,.87f));Box(763,Y-26,74,33,Phosphor);
+        Text(800,Y-9,FString::Printf(TEXT("%03d°"),FMath::RoundToInt(Axis)%360),18,Phosphor,Strong,true);
+        Line({800,Y+8.},{800,Y+19.},2.,Phosphor);
+        auto Meter=[&](int Sign,const FString& Name,float Value,float Max,const TCHAR* Unit){
+            const double X=800+Sign*358;
+            Rect(X-54,427,108,46,PaperDark);
+            Box(X-54,427,108,46,With(Phosphor,.8f),1.4);
+            Text(X,405,Name,15,Phosphor,Strong,true,true);
+            Text(X,450,Number(FMath::RoundToInt(Value))+Unit,18,Phosphor,Strong,true,true);
+            double L=X-63*Sign;
+            for(int J=-8;J<=8;++J){
+                double Ht=450-14*J;
+                Rect(L-(Sign<0?(J%4?7:15):0),Ht-.8,J%4?7:15,1.6,With(Phosphor,.77f));
+            }
+            double Ht=562-224*tf::sat(Value/Max);
+            Tri({L+Sign*2.,Ht},{L+Sign*12.,Ht+6},{L+Sign*12.,Ht-6},Phosphor);
+        };
+        Meter(-1,TEXT("速度"),Ride.vel.len()*3.6f,Flight?120.f:Ride.kind==tf::Drive::Crawler?55.f:88.f,TEXT(" km/h"));
+        if(Flight)Meter(1,TEXT("离地高度"),Alt,54.f,TEXT(" m"));
+        else Meter(1,TEXT("车体耐久"),100.f*Ride.hp/Ride.maxHp(),100,TEXT(" %"));
+        if(Flight){
+            double HorizonY=FMath::Clamp(450.+G.Facing.Pitch*8,315.,570.);
+            for(int D:{-1,1}){
+                double Slope=FMath::Tan(Ride.roll)*D;
+                Line({800+D*105.,HorizonY+Slope*105},{800+D*200.,HorizonY+Slope*200},1.65,With(Phosphor,.7f));
+                Line({800+D*199.,HorizonY+Slope*199},{800+D*199.,HorizonY+Slope*199+9},1.65,Phosphor);
+            }
+        }
+    }
+    FString Tag;
+    if(Crew)Tag=Me.seat==2?FString::Printf(TEXT("乘员席    /    %s 换座"),*G.KeyName(EKeys::X)):TEXT("武器席控制中");
+    else if(Ride.mount<1)Tag=TEXT("武器受损");
+    else if(Ride.stock()<=0)Tag=TEXT("弹药耗尽    /    返回基地补给");
+    else if(Ride.cycle()>.13f&&!Ride.weapon)Tag=FString::Printf(TEXT("装填    %.1f s"),Ride.cycle());
+    else if(!G.Chase)Tag=Ride.weapon?TEXT("02    /    机枪"):Flight?TEXT("01    /    火箭"):Ride.kind==tf::Drive::Carrier?TEXT("01    /    榴弹"):TEXT("01    /    主炮");
+    if(!Tag.IsEmpty()){
+        const double Y=G.Chase?546.:554.;
+        Rect(669,Y-16,262,32,With(Deep,.52f));
+        Text(800,Y,Tag,16,Crew?Paper:Ride.stock()?Phosphor:Flame,Strong,true,true);
+    }
+    if(Flight&&G.Chase){
+        Rect(683,778,234,41,PaperDark);
+        Text(800,798,FString::Printf(TEXT("离地    %d m    /    %+.1f m/s"),FMath::RoundToInt(Alt),Ride.vel.y),16,Phosphor,Strong,true);
+    }
+    if(Flight&&Me.seat==0&&Alt<1.5f&&Ride.vel.len()<1.25f&&G.Zoom<.4f){
+        Rect(613,681,374,37,PaperDark);
+        Text(800,699,FString::Printf(TEXT("%s 上升      /      %s 下降      /      移动键飞行"),*G.KeyName(EKeys::SpaceBar),*G.KeyName(EKeys::LeftControl)),16,Paper,Strong,true);
+    }
+}
