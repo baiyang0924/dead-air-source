@@ -100,6 +100,16 @@ int main(){
  Address adr{cfg.bind,host->io.port};Browser browser;browser.scan({adr},false);
  for(int i=0;i<90&&browser.rows.empty();i++){browser.tick();host->poll();std::this_thread::sleep_for(std::chrono::milliseconds(2));}
  check(!browser.rows.empty()&&browser.rows[0].compatible,"discovery");
+ // The new flag layout and world stream are incompatible with 2.1.1.
+ // A stale connection must fail before a player slot is allocated.
+ remote->protocol=PROTOCOL-1;
+ check(remote->connect({adr,0},"PriorVersion"),"old protocol probe");
+ for(int i=0;i<180&&remote->active;i++){
+  host->poll();remote->poll();std::this_thread::sleep_for(std::chrono::milliseconds(2));
+ }
+ check(!remote->active&&remote->fail==Version&&host->count()==1,"mismatched client rejected without taking a seat");
+ remote->disconnect();remote->protocol=PROTOCOL;
+ printf("Protocol mismatch rejected, seat free for current client\n");
  a->deploy(0,{});a->players[0].p=position(394,199,.13f);
  // Include changes above 65535 and a join after destruction.
  for(int i:w.lattice[38].ids)if(w.parts[i].c.y>24&&w.parts[i].c.y<27)w.impact(i,w.parts[i].c,900,2);

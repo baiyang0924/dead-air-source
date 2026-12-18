@@ -1,4 +1,4 @@
-# 失频地带  DEAD AIR　/　中侨校区 · 2.1.1 源码
+# 失频地带  DEAD AIR　/　中侨校区 · 2.2.0 源码
 
 作者 [baiyang0924](https://github.com/baiyang0924)　·　[公开下载页](https://github.com/baiyang0924/dead-air)　·　[免费声明](Docs/免费声明.txt)
 

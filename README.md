@@ -1,18 +1,24 @@
 # 失频地带　DEAD AIR　/　中侨校区
 
-**Windows x64 · 单人和局域网 · 简体中文 · 2.1.1**
+**Windows x64 · 单人和局域网 · 简体中文 · 2.2.0**
 
 制作 [baiyang0924](https://github.com/baiyang0924)　｜　[免费声明](Docs/免费声明.txt)　｜　[公开发布页](https://github.com/baiyang0924/dead-air)
 
 此仓库保存私有游戏工程与开发资料。游戏免费游玩，请勿购买或转售。若已付费，请联系卖家或交易平台退款。
 
-[Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-2.1.1-Windows.zip)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
+[Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.2.0/Dead-Air-2.2.0-Windows.zip)　｜　[2.2.0 实机更新](https://github.com/baiyang0924/dead-air/releases/download/v2.2.0/Dead-Air-2.2.0-Gameplay-4K.mp4)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
 
 [代码入口](SOURCE.md)　｜　[新首页](宣传片/失频地带-主菜单.png)　｜　[横屏封面](宣传片/失频地带-横屏封面.png)
 
 打开首页后可以使用鼠标、滚轮或 W / S 和方向键选择项目。钟楼前的角色、武器和光影由游戏实时渲染。项目目录和程序内部代号沿用 TidefrontZQ，原有昵称及按键配置保留。
 
 从主菜单连按三次回车进入默认的 32 对 32 征服局。只想先看学校，可以打开包内的“校园漫游.cmd”。已有的中侨漫游工程和旧版 Tidefront 各自保留。源码包只含可构建的项目，第一次运行前请按[构建与复测](Docs/构建与复测.md)生成客户端。
+
+## 2.2.0 对局更新
+
+征服开启全校区九点布局，按住 M 可查看 A 至 I 的状态。弹道、爆炸、受损物件和倒地提示已更新。地面载具可以直接撞开树木、路牌和围栏。AI 队员会分配据点，车辆重新可用时也会再次上车。未获救的 AI 将在倒地后 15 至 18 秒重新部署。
+
+局域网需要房主和所有加入者使用相同的 2.2.0 客户端。详见[测试记录](Docs/测试报告.md)。
 
 ## 选天气
 

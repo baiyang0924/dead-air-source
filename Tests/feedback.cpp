@@ -95,6 +95,34 @@ static void deployment(Sim& s){
  check((a.p-before).len()<2&&a.hp<30&&a.ammo[0]==1&&spawned==s.metrics.spawned,"unstick without free respawn");
  printf("Rescue range, cooldown and local reroute OK\n");
 }
+static void vehiclePriority(Sim& s){
+ int checks=0;
+ for(int team=0;team<2;team++)for(int index:{0,3})for(int map=0;map<3;map++){
+  Rules r;r.capacity=16;r.mode=Mode::Conquest;r.map=map;
+  s.start(r,-1);
+  auto& person=s.players[team];auto& bot=s.players[team+2];
+  auto& other=s.players[team+4];auto& car=s.vehicles[team*6+index];
+  for(auto& item:s.vehicles)if(item.id!=car.id)item.valid=false;
+  person.human=true;person.p=car.p+X*35.f;
+  car.vacant=8.9f;
+  check(s.findRide(bot,true)<0,"human's opening choice");
+  car.vacant=9.1f;
+  check(s.findRide(bot,true)==car.id,"expired grace period");
+  person.p=car.p+X*6.f;
+  check(s.findRide(bot,true)<0,"keep clear when a teammate approaches");
+  person.p=car.p+X*35.f;
+  auto& claim=s.brains[other.id];
+  claim.ride=car.id;claim.rideUntil=s.time+1.f;
+  check(s.findRide(bot,true)<0,"avoid duplicate reservations");
+  claim.rideUntil=s.time;
+  check(s.findRide(bot,true)==car.id,"expired reservation released");
+  person.p=car.p+X*2.f;
+  check(s.enter(person.id,car.id,0),"player boards");
+  check(s.findRide(bot,true)<0&&car.occup[0]==person.id,"do not interrupt human driver");
+  checks++;
+ }
+ printf("%d player priority and crew reservation scenarios OK\n",checks);
+}
 static void returnToService(Sim& s){
  Rules r;r.capacity=16;r.mode=Mode::Conquest;s.start(r,-1);
  for(auto& a:s.players)a.active=a.id==14;
@@ -140,6 +168,6 @@ int main(){
  loadWorld();
  auto sim=std::make_unique<Sim>();auto& s=*sim;
  Rules r;r.bots=false;s.start(r,0);s.deploy(0,{});
- street(s);deployment(s);returnToService(s);capture(s);
+ street(s);deployment(s);vehiclePriority(s);returnToService(s);capture(s);
  puts("PASS");
 }

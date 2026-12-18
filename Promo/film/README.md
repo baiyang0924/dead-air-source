@@ -50,3 +50,16 @@ python Promo/film/byline.py
 ```
 
 程序会重绘最后 110 帧，加上 baiyang0924 署名和免费声明。前 2,050 帧和原 AAC 音轨采用直接复制，封装后逐包比对时间及 SHA-256，再完整解码。复核截图与成片校验值存放在 Runs/trailer-byline。
+
+## 2.2.0 对局更新实机
+
+单独的 33 秒短片，3840 × 2160，60 fps，BT.709。原《归队》预告仍保留。画面来自 Windows 打包版的白天及月夜对局测试，按模拟帧记录，预设操作与 AI 队员配合。短片中保留游戏原始视角和界面，在左上加入镜头说明，片尾注明作者、免费声明及演示方式。声音来自与画面同步的游戏立体声混音，剪辑点作淡入淡出，成片限制峰值。录制帧率与实际游玩性能独立。
+
+在项目根目录执行下列命令。需要 PowerShell 7、Python 3、NumPy、带 libass 和 h264_nvenc 的 FFmpeg、ffprobe 及可用的 NVIDIA 硬件编码器。两次录制的原始文件共约 119 GiB，建议预留 135 GiB。每次新录制请使用新的 Tag。
+
+```powershell
+pwsh -File .\Promo\film\capture_update.ps1 -Build Refit -Tag take220 -Width 3840
+```
+
+- 用 `-Take Day` 或 `-Take Dark` 可以分开录制并编码。两段用同一 Tag，最后用 `-Take Finish` 合并、核对帧数并完整解码。
+- 录制入口为 `FieldFeedback.cpp` 和 `FieldSpot.cpp`，分镜、片尾与导出在 `Promo/film/update.py`。原始声画保存在 `Runs/User_<Tag>Day/Saved/FieldQA/<Tag>Day` 和对应的 Dark 目录，成片在 `Runs/<Tag>/gameplay.mp4`。
