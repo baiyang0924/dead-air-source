@@ -7,6 +7,11 @@ void FFieldScene::FractureEdges(){
     using namespace atlas;
     auto& World=S.world;
     if(Gaps.IsEmpty()&&SmallFragments==0)return;
+    if(World.white.used()&&World.swept>12000){
+        // There are no intact hole borders on a fully cleared facade.
+        if(SmallFragments){for(auto* C:Chunks)if(C)C->ClearInstances();SmallFragments=0;}
+        return;
+    }
     const tf::V Eye=shore::From(G.Camera);
     if(Time<NextChips||(GapCount==Gaps.Num()&&RestCount==World.nResting&&(Eye-GapCenter).len2()<36))return;
     NextChips=Time+.145f;
@@ -119,4 +124,3 @@ void FFieldScene::FractureEdges(){
         }
     }
 }
-

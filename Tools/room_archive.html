@@ -30,10 +30,15 @@ article{padding:46px 0 24px;border-bottom:1px solid #c9cbbf}
 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6em;margin:24px 0}dt{font-size:14px;letter-spacing:.02em}dd{margin-top:8px;font-size:15px}.timeline{display:grid;gap:12px;grid-template-columns:repeat(5,1fr);margin:0 0 11px;font-size:14px}
 .timeline div{border-top:3px solid #45696c;padding:9px 0}.timeline small{display:block;margin:2px 0 8px}summary{font-size:13px;cursor:pointer;margin:16px 0}
 pre{white-space:pre-wrap;font:12px/1.6 Consolas}footer{padding:24px 0 38px;font-size:13px}
-dialog{border:0;background:#102024;color:white;max-width:94vw;padding:10px;margin:auto}dialog::backdrop{background:#0b161deb}dialog img{display:block;max-height:80vh;max-width:90vw;width:100%;object-fit:contain}dialog div{padding:12px;font-size:14px}dialog button{color:white}
+dialog{border:0;background:#102024;color:white;max-width:94vw;padding:10px;margin:auto}dialog::backdrop{background:#0b161deb}#imageArea{display:block;overflow:auto;width:min(88vw,133vh);max-height:75vh;overscroll-behavior:contain}
+dialog img{display:block;width:100%;height:auto;cursor:zoom-in}
+#imageArea.detail img{width:auto;max-width:none;cursor:zoom-out}
+dialog div{padding:12px 0 3px;font-size:14px;flex-wrap:wrap;gap:7px}dialog button{color:white;white-space:nowrap}
+dialog button:hover,dialog button[aria-pressed=true]{color:#ffca99}
+#legend{font-variant-numeric:tabular-nums}#actual{border:1px solid #8b9b96;padding:4px 9px;border-radius:4px}
 @media(max-width:910px){
   .intro{align-items:start;flex-direction:column;gap:12px}.intro p{font-size:14px}
-  #viewer{grid-template-columns:1fr}aside{padding:13px 18px 16px}aside small{display:none}nav{grid-template-columns:repeat(4,1fr)}nav button{font-size:14px;gap:6px}nav button[aria-pressed=true]:after{display:none}
+  #viewer{grid-template-columns:1fr}aside{padding:13px 18px 16px}aside small{display:none}nav{grid-template-columns:repeat(5,1fr)}nav button{font-size:14px;gap:6px}nav button[aria-pressed=true]:after{display:none}
   aside p{margin:10px 0 0}#stage{height:clamp(380px,59vh,630px)}
   dl{grid-template-columns:1fr;gap:18px}.timeline{grid-template-columns:repeat(2,1fr)}
   #viewer:fullscreen{display:flex;flex-direction:column}#viewer:fullscreen #stage{flex:1}
@@ -47,7 +52,7 @@ dialog{border:0;background:#102024;color:white;max-width:94vw;padding:10px;margi
   #stage small{letter-spacing:0}#stage{height:405px}
 }
 </style>
-<header><b>DEAD AIR</b><span>失频地带　 /　 校园建模档案</span><span class="index">2.4.0　　INTERIOR　01</span></header>
+<header><b>DEAD AIR</b><span>失频地带　 /　 校园建模档案</span><span class="index">2.5.0　　INTERIOR　01</span></header>
 <main>
 <div class="intro spread">
 <div><span class="kicker">44　 /　 SMART RESIDENCE</span><h1>智慧宿舍</h1></div>
@@ -60,7 +65,7 @@ dialog{border:0;background:#102024;color:white;max-width:94vw;padding:10px;margi
 <small>拖动旋转　·　滚轮缩放　·　右键拖动平移</small>
 </div>
 <aside>
-<small>VIEWPOINTS　 /　 08</small>
+<small>VIEWPOINTS　 /　 10</small>
 <nav aria-label="选择视角">
 <button data-pose="0" data-note="沿走廊进门，左手是四格衣柜。旋转模型可以分别查看两侧床桌。"><i>01</i>整体剖视</button>
 <button data-pose="1" data-note="左侧为衣柜，右侧为独立卫浴。图中尺度根据原片透视和游戏楼体估算。"><i>02</i>平面布局</button>
@@ -70,12 +75,14 @@ dialog{border:0;background:#102024;color:white;max-width:94vw;padding:10px;margi
 <button data-pose="5" data-note="已隐藏上铺便于查看书桌、隔板、插座和转椅。电脑屏幕与个人物品均为重绘。"><i>06</i>桌面细节</button>
 <button data-pose="6" data-note="阳台左边是叠放的洗烘机、开放格和小冰箱，上方有晾衣杆。"><i>07</i>洗烘与冷藏</button>
 <button data-pose="7" data-note="阳台右边另设洗手池和分格壁柜，和卫浴内的洗漱台分开。"><i>08</i>阳台水池</button>
+<button data-pose="8" data-note="桌垫上是 61 键紧凑键盘。F 和 J 键有触摸定位凸条，空格键下面保留深色底槽。"><i>09</i>桌面键盘</button>
+<button data-pose="9" data-note="书架上的书名与排版为游戏内虚构设计。可拖动检查封面侧边、书脊与隔板。"><i>10</i>书脊与隔板</button>
 </nav>
 <p id="description" aria-live="polite"></p>
 </aside>
 <div class="caption"><span>户型示意　 /　 同型楼在游戏中按原模型比例适配</span><a download="智慧宿舍.glb" href="智慧宿舍.glb">保存独立 GLB　↘</a></div>
 </section>
-<article><div class="spread"><div><span class="kicker">01　 /　 GAME CAPTURE</span><h2>从门口到阳台</h2></div><span>点击画面放大，方向键切换</span></div><div class="gallery"><!-- GALLERY --></div></article>
+<article><div class="spread"><div><span class="kicker">01　 /　 GAME CAPTURE</span><h2>从门口到阳台</h2></div><span>点开看图，再点看原尺寸，方向键切换</span></div><div class="gallery"><!-- GALLERY --></div></article>
 <article><span class="kicker">02　 /　 MODEL NOTES</span><h2>还原依据</h2>
 <dl>
 <div><dt>楼型范围</dt><dd>依照作者确认的 44 号楼同型规则，核对校园原有外墙、窗格和屋顶模块。只接入 41、43、44、45、46 号楼。保留楼体原位置、朝向和比例。</dd></div>
@@ -92,7 +99,7 @@ dialog{border:0;background:#102024;color:white;max-width:94vw;padding:10px;margi
 <footer><span>游戏制作　baiyang0924　　免费游玩，请勿购买或转售</span><span>个人非官方作品　·　作者留档</span></footer>
 <details><summary>三维查看器开源许可</summary><pre><!-- THREE --></pre></details>
 </main>
-<dialog id="dialog"><img id="enlarged" alt="引擎实机画面"><div><button id="previous">← 上一张</button><span id="legend"></span><button id="next">下一张 →</button><button id="close">关闭 ×</button></div></dialog>
+<dialog id="dialog" aria-labelledby="legend"><span id="imageArea"><img id="enlarged" alt="引擎实机画面"></span><div><button id="previous">← 上一张</button><span id="legend"></span><button id="next">下一张 →</button><button id="actual" aria-pressed="false">原尺寸</button><button id="close">关闭 ×</button></div></dialog>
 <script id="mesh" type="application/octet-stream"><!-- MODEL --></script>
 <script><!-- VIEWER --></script>
 </html>

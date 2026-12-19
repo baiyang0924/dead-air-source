@@ -69,7 +69,6 @@ struct FTitleStage {
     void Frame(FFieldGame& G,APlayerController& PC,float DT){
         const bool Cut=!Active;
         if(Cut)Open(G);
-        const float Time=G.Clock-G.StartPage;
         tf::Player Man{};
         Man.active=Man.grounded=Man.ready=true;
         Man.id=G.S->localId==63?62:63;
@@ -77,14 +76,13 @@ struct FTitleStage {
         Man.kit.main=0;Man.kit.scope=1;Man.kit.grip=1;Man.kit.muzzle=1;
         Man.p=shore::From(APromenadePawn::Site(-4.89,65.98,0));
         Man.p.y=G.S->world.ground(Man.p);
-        Man.yaw=(-147.8f+2.f*FMath::Sin(Time*.67f))*tf::DEG;
-        Man.pitch=-.016f+.023f*FMath::Sin(Time*.83f+.4f);
-        // Slide across the lawn, retaining the clock tower on the inner
-        // third. Widen the lens on ultrawide screens to retain headroom.
+        Man.yaw=-147.8f*tf::DEG;
+        Man.pitch=-.016f;
+        // Hold this pose across menu changes and retain ultrawide headroom.
         int32 W=0,H=0;PC.GetViewportSize(W,H);
         const double Factor=H>0?FMath::Max(1.,double(W)*9./(H*16.)):1.;
         const float Angle=float(FMath::RadiansToDegrees(2.*FMath::Atan(.465*Factor)));
-        const FVector Eye(-5.+.044*FMath::Sin(Time*.32),64.+.044*FMath::Sin(Time*.2),Man.p.y+1.105+.01*FMath::Sin(Time*.71));
+        const FVector Eye(-5.,64.,Man.p.y+1.105);
         G.P.FrameCamera(Eye,FVector(-37.75,202.,29.42),Angle,Cut);
         G.Camera=G.P.GetActorLocation();G.Facing=G.P.Aim;
         const FVector Feet=shore::Pos(Man.p);
@@ -113,4 +111,3 @@ struct FTitleStage {
         return true;
     }
 };
-

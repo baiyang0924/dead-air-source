@@ -7,6 +7,8 @@ void World::reset(){
   parts[j].state={1,0,0};
  }
  std::fill(resting.begin(),resting.end(),0);nResting=nSecondary=0;supportCheck=0;detached.clear();
+ white.start=-1;razed=swept=0;
+ for(auto& r:ruins)r.clear();
  for(auto& l:lattice){l.damage=0;l.dirty=-1;}std::fill(queued.begin(),queued.end(),U8(0));
  doorChecks.clear();pits.clear();changes.clear();falling.clear();effects.clear();toCheck.clear();
  nBlast=nBreak=nCollapse=nDoor=0;revision++;terrainRev++;
@@ -32,7 +34,8 @@ float World::ground(float x,float z)const{
 }
 bool World::blocked(Box b,int except,int* what,bool rigidOnly)const{
  int x0=cellX(b.lo().x),x1=cellX(b.hi().x),z0=cellZ(b.lo().z),z1=cellZ(b.hi().z);
- for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)for(int id:grid[z*GX+x]){
+ const auto& buckets=b.hi().y<=WALK_CEILING?walkGrid:grid;
+ for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)for(int id:buckets[z*GX+x]){
   auto& p=parts[id];
   if(!b.overlap(p)||id==except||!p.solid()||!moveObstruction(p.kind))continue;
   if(rigidOnly&&fixture(id))continue;
@@ -49,7 +52,8 @@ bool World::blocked(Box b,int except,int* what,bool rigidOnly)const{
 bool World::blocked(const Footprint& hull,int except,int* what,bool rigidOnly)const{
  auto b=hull.bounds();
  int x0=cellX(b.lo().x),x1=cellX(b.hi().x),z0=cellZ(b.lo().z),z1=cellZ(b.hi().z);
- for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)for(int id:grid[z*GX+x]){
+ const auto& buckets=b.hi().y<=WALK_CEILING?walkGrid:grid;
+ for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)for(int id:buckets[z*GX+x]){
   auto& p=parts[id];
   if(!b.overlap(p)||id==except||!p.solid()||!moveObstruction(p.kind))continue;
   if(rigidOnly&&fixture(id))continue;
@@ -197,6 +201,17 @@ void World::state(int id,CellState s,bool local){
  }
 }
 void World::apply(Change c){
+ if(c.id==CURTAIN){
+  if(!white.used()&&c.state.missing<=60u*3600u)setFinale(int(c.state.missing),false);
+  return;
+ }
+ if(c.id==SWEEP){
+  const U64 data=c.state.missing;
+  const int id=int(data&255),step=int((data>>8)&255),duration=int((data>>16)&255);
+  if(!scenic(id)||step<1||step>Ruin::BANDS||duration<60||(data>>24)>60u*3600u+600u)return;
+  stageRuin(id,int(data>>24),duration);
+  advanceRuin(id,step,false);return;
+ }
  if(c.id==-1)return;
  else if(c.id==-2)settle(c.state.missing,false);
  else if(c.id>=0&&c.id<int(parts.size()))state(c.id,c.state,false);

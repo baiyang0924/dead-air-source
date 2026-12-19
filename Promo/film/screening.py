@@ -157,21 +157,60 @@ $('copy').onclick=async()=>{
 choose(location.hash==='#echo'?1:0);
 </script></body></html>"""
 
+def select_edition(version):
+    global PAGE,SPECS,THEATRE,COPY,PACK,NAMES
+    if version=='240':return
+    from bell_edit import NAMES as names
+    NAMES={**names,'replay':'三机位回放'}
+    THEATRE='2.5.0-放映厅.html'
+    COPY='2.5.0-发布文案.txt'
+    PACK=ROOT/'Release/失频地带-中侨校区-2.5.0-宣传片.zip'
+    SPECS=[
+        dict(title='白昼',episode='01',fps=30,duration=86,sub='钟楼与楼群倒塌',quote='帮我录个声音。',
+             desc='一次对话，两场对局。先看钟面从塔身上脱落，再跟随「白昼」穿过云层。含强光及爆响，建议先调低音量。',
+             marks=[[0,'录音请求'],[7.5,'钟面'],[12.7,'空中支援'],[21.2,'投放'],[27.2,'塔身'],[34.7,'余烬'],
+                    [42.73,'白昼'],[47.53,'下落'],[50.96,'闪光'],[56.93,'楼群'],[67.16,'云团'],[79.53,'回放']]),
+        dict(title='试音',episode='02',fps=60,duration=50,sub='人物、装备与室内',quote='连这个，也听得见？',
+             desc='耳机接通了。跟着北辰的视线，从护目镜和手套看到书桌旁，再用一串键盘声试试话筒。',
+             marks=[[0,'接通'],[5.3,'队员'],[8.42,'装备'],[16.2,'停步'],[18.62,'开镜'],[25.37,'智慧宿舍'],
+                    [31.44,'敲击'],[38.6,'键盘'],[44.26,'回答']]),
+        dict(title='三机位回放',episode='03',fps=60,duration=36,sub='建筑破坏与游戏原声',quote='同一秒，三个角度。',
+             desc='三个机位按游戏帧对齐，原速播放。左侧为主画面，右侧显示另外两个角度。保留主画面的游戏原声。含强光及爆响。',
+             marks=[[0,'钟楼'],[3.35,'首响'],[5.06,'钟面'],[9.09,'连楼'],[14,'白昼'],[17.7,'闪光'],
+                    [21.9,'外墙'],[23.65,'窗框'],[27.3,'云团'],[32.1,'余烟']])]
+    PAGE=PAGE.replace('2.4.0','2.5.0').replace('#echo','#monitor').replace('classList.toggle(\'echo\'','classList.toggle(\'monitor\'')
+    PAGE=PAGE.replace("choose(location.hash==='#monitor'?1:0);","choose(location.hash==='#replay'?2:location.hash==='#monitor'?1:0);")
+    PAGE=PAGE.replace("filename(film,'对白.srt')", "filename(film,i===2?'声响.srt':'对白.srt')")
+    PAGE=PAGE.replace('个人制作的虚构游戏，非校方作品。含 AI 合成配音。','非校方虚构游戏。《白昼》和《试音》含 AI 合成配音。')
+    PAGE=PAGE.replace('body.echo','body.monitor').replace('#f9c378','#ff905e').replace('#ff8555','#84e6da').replace('#230f09','#092222')
+
+def second_cover():
+    if THEATRE=='2.5.0-放映厅.html':
+        p=OUT/'失频地带-白昼-暮色备选封面.png'
+        if p.is_file() and not p.is_symlink():return p.name
+    return None
+
 def page():
     mark=(ROOT/'Promo/film/title-cn.svg').read_text('utf-8')
     cards=(OUT/COPY).read_text('utf-8-sig').strip()
-    text=re.split(r'^0[12] 《[^\n]*\n',cards,flags=re.M)
-    assert len(text)==3
+    text=re.split(r'^0[123] 《[^\n]*\n',cards,flags=re.M)
+    assert len(text)==len(SPECS)+1
     for data,segment in zip(SPECS,text[1:]):
         data['post']=segment.strip()
         assert data['title'] in segment and 'baiyang0924' in segment and '免费' in segment
-    (OUT/THEATRE).write_text(PAGE.replace('$WORDMARK',mark).replace('$FILMS',
+    template=PAGE
+    if second_cover():
+        template=template.replace('<a download id="srt">字幕</a>',
+            f'<a download id="dusk" href="{second_cover()}" hidden>暮色封面</a><a download id="srt">字幕</a>')
+        template=template.replace("$('detail').open=false;", "$('dusk').hidden=i!==0; $('detail').open=false;")
+    (OUT/THEATRE).write_text(template.replace('$WORDMARK',mark).replace('$FILMS',
         json.dumps(SPECS,ensure_ascii=False).replace('<',r'\u003c'))+'\n',encoding='utf8',newline='\n')
     print(OUT/THEATRE,flush=True)
 
 def pack():
     files=[THEATRE,COPY,'CREDITS.txt']+['失频地带-'+n+'-'+s for n in NAMES.values()
-        for s in ('4K.mp4','720p预览.mp4','对白.srt','横屏封面.png')]
+        for s in ('4K.mp4','720p预览.mp4','声响.srt' if n=='三机位回放' else '对白.srt','横屏封面.png')]
+    if second_cover():files.append(second_cover())
     entries={}
     def digest(f):return hashlib.file_digest(f,'sha256').hexdigest()
     for name in files:
@@ -193,6 +232,8 @@ def pack():
 if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('--pack',action='store_true')
+    parser.add_argument('--edition',choices=('240','250'),default='240')
     args=parser.parse_args()
+    select_edition(args.edition)
     page()
     if args.pack:pack()

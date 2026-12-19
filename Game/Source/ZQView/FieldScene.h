@@ -154,9 +154,12 @@ struct FFieldScene {
     tf::Sim& S;
     TMap<FString,UStaticMesh*> Library;
     USkeletalMesh* Ranger=nullptr;
+    USkeletalMesh* Warden=nullptr;
     TArray<shore::Clip> Clips;
     TArray<int32> Parents;
     FQuat Grips[66];
+    FQuat RestingIndex[4];
+    FQuat Earpiece[21];
     void BuildHands();
     UTexture2D* Plan=nullptr;
     TMap<FString,shore::Firearm> Specs;
@@ -234,6 +237,12 @@ struct FFieldScene {
     void RenderTrails(float DT);
     void Burst(tf::V Point,tf::V Speed,float Life,float Width,int Type);
     TArray<shore::Fragment> Fragments;
+    TSharedPtr<struct FFinaleStage> Finale;
+    void InitFinale();
+    void ClearFinale();
+    void RenderFinale(float DT);
+    bool VolumeVisible()const;
+    int StagePieces()const;
     struct BurnMark {
         UDecalComponent* Shape=nullptr;
         UMaterialInstanceDynamic* Mat=nullptr;
@@ -318,6 +327,3 @@ struct FFieldScene {
     void Eject(tf::V At,tf::V Velocity,int Type,float Size,float Duration);
     float Exposure()const;
 };
-
-
-

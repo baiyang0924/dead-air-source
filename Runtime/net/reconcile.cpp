@@ -5,7 +5,7 @@ static void readPose(Data& d,Player& p){
  p.equipped=Equipment(bits&7);p.queuedUse=bits&8;p.releaseFirst=bits&16;
  p.remoteOut=bits&64;p.remoteReady=bits&128;
  p.raiseTime=d.byte()*.01f;float action=d.byte()*.01f;p.recovery=bits&32?action:0;p.commitTime=bits&32?0:action;p.lean=clamp((d.byte()-128)/125.f,-1.f,1.f);
- if((bits&7)>int(Equipment::Designator))d.good=false;
+ if((bits&7)>int(Equipment::Finale))d.good=false;
 }
 void Remote::own(Data& d,U32 tick){
  U32 probe=d.u32(),inputAck=d.u32(),press=d.u32(),action=d.u32(),end=d.u32();
@@ -38,7 +38,7 @@ void Remote::own(Data& d,U32 tick){
   auto& f=passes[side];locks[side]=int(d.u32());f.owner=d.byte()-1;
   if(locks[side]<0||locks[side]>int(tick)+SUPPORT_TEAM)return;
   if(f.active()){
-   f.start=int(d.u32());f.center=d.posRead();f.yaw=d.angle();f.released=d.u32();f.spent=d.u32();f.pattern=U8(d.byte());
+   f.start=int(d.u32());f.center=d.posRead();f.yaw=d.angle();f.released=d.u64();f.spent=d.u64();f.pattern=U8(d.byte());
    if(!Sortie::validPattern(f.pattern))return;
    if(f.owner>=PLAYERS||f.owner%2!=side||f.start<0||f.start>int(tick)||int(tick)-f.start>=Sortie::END||
       (f.spent&~f.released)||f.released>>Sortie::COUNT)return;

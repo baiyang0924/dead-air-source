@@ -20,6 +20,7 @@ void FFieldGame::Tick(APlayerController& PC,float DT){
     Frames=FMath::Lerp(Frames,1.f/DT,1.f-FMath::Exp(-DT*3));
     if(!NoInput)Input(PC,DT);
     if(QA)Check(DT);
+    if(Chapter){FTitleStage::Tick(*this,PC,DT);ChapterFrame(PC,DT);return;}
     if(Rooms)Rooms->tick();
     Paused=InGame&&Local()&&Page!=Pg::Live&&Page!=Pg::Outfit;
     if(!Paused&&(InGame||Remote)){
@@ -80,6 +81,12 @@ void FFieldGame::Tick(APlayerController& PC,float DT){
         if(SpawnAt>=0&&S->availableSpawn(Self,SpawnAt)!=SpawnAt)SpawnAt=-1;
     }
     View(PC,Paused?0:DT);
+    if(ObservePass&&S->world.white.visible(S->tick)&&!Paused&&Page==Pg::Live){
+        ObserveWeight=1.f;WhiteCamera(PC);
+    }else if(WhiteAngle>=0&&(!QA||!FilmEye)){
+        WhiteAngle=-1;
+        if(PC.PlayerCameraManager)PC.PlayerCameraManager->SetGameCameraCutThisFrame();
+    }
     if(Spot&&MakingMovie)FilmCamera(PC);
     if(QA&&(AirTest()))AirCamera(PC);
     if(QA&&Proof==TEXT("roof")&&Me().alive()){
@@ -100,7 +107,8 @@ void FFieldGame::View(APlayerController& PC,float DT){
     if(Paused||Page==Pg::Results)return;
     const bool Driving=Q.vehicle>=0;
     const auto& Pass=S->flights[Q.team];
-    if(!Q.alive()||Driving||Pass.owner!=Q.id){ObservePass=false;ObserveWeight=0;}
+    const bool White=S->world.white.visible(S->tick);
+    if(!Q.alive()||Driving||(!White&&Pass.owner!=Q.id)){ObservePass=false;ObserveWeight=0;}
     ObserveWeight=tf::approach(ObserveWeight,ObservePass?1.f:0.f,DT*(ObservePass?2.75f:4.25f));
     const bool WantAim=Q.alive()&&(Driving?Cmd.held(tf::Zoom):Q.aim&&Q.raiseTime<=0);
     Zoom=tf::approach(Zoom,WantAim?1.f:0.f,DT*(WantAim?6.6f:9.2f));
@@ -164,7 +172,7 @@ void FFieldGame::View(APlayerController& PC,float DT){
         Angle=FMath::Lerp(Fov+FMath::Clamp((Speed-5.2f)*1.6f,0.f,4.25f),Target,Z);
         FP=FMath::Lerp(78.f,Q.designating()?73.f:Q.launcher()?65.f:Q.slot?64.f:Q.kit.scope==0?58.f:47.f,Z);
     }
-    if(ObserveWeight>0&&Pass.active()){
+    if(ObserveWeight>0&&Pass.active()&&!White){
         // Keep the operator's eyes on the ground. The held look key only
         // turns their head; releasing it restores the player's own aim.
         float Age=FMath::Clamp(Scene->Flights[Q.team].Cursor+DT*60.f,float(S->tick-Pass.start)-1,float(S->tick-Pass.start)+3);

@@ -109,3 +109,41 @@ python Promo/film/room_cover.py rooms240
 - 成片、字幕和封面在 `宣传片` 文件夹。不要把私人参考影片、未发布材料或生成模型混入公开发行包。
 
 用 `python Promo/film/screening.py --pack` 在本地生成放映页和影片专用压缩包。发布前请先执行两个 `review`。压缩包包含 4K 版、预览、封面、对白、文案和署名，打开“2.4.0-放映厅.html”即可放映。复制文案仅写入本机剪贴板，未授权或不受支持时会选中文案。
+
+## 2.5.0　《白昼》《试音》和三机位回放
+
+| 片名 | 内容 | 成片 |
+| --- | --- | --- |
+| 《白昼》 | 一段录钟声的请求，把钟楼与白昼两场独立演示连起来。包含预设操作、游戏引擎剧情、跟拍、半速回放和片尾的录音 | 86 秒，3840 × 2160，30 fps |
+| 《试音》 | 护目镜、面罩、手套、步枪与瞄具的近景，松开移动键及瞄准的操作对比，再回到智慧宿舍试话筒 | 50 秒，3840 × 2160，60 fps |
+| 《三机位回放》 | 两段三机位实机，按模拟帧同步。原速、主画面游戏原声，另附声响字幕 | 36 秒，3840 × 2160，60 fps |
+
+在完整私有仓库按前节准备依赖。使用 2.5.0 的 Windows 客户端，构建目录名称可替换。每次录制使用新的 Tag。单个最长镜头暂存约 56.5 GiB 原始帧，建议给原始帧、中间片和交付件合计预留 90 GiB。客户端按固定 60 Hz 步长运行，耗时取决于机器，成片帧率不代表游戏实时帧率。
+
+~~~powershell
+$takes = 'peal+chime+eave+daybreak+ash+fallout+dispatch+portrait+stilllife+study+steady+evening'
+pwsh -NoProfile -File Promo/film/capture_rooms.ps1 -Build Dawn -Tag rush25 -Takes $takes -Width 3840 -Python python -Continuity
+python Promo/film/bell_score.py
+python Promo/film/bell_mix.py rush25
+python Promo/film/residence_cut.py bell rush25
+python Promo/film/residence_cut.py monitor rush25
+python Promo/film/bell_cover.py rush25
+python Promo/film/replay.py rush25
+python Promo/film/screening.py --edition 250 --pack
+~~~
+
+- 三个钟楼机位共用同一套黄昏光照，白昼三个机位都在雨后。对白、剪辑点和每段原始帧号见 bell_edit.py。EDL 使用从 1 开始的原始帧号。半速镜头用 60 Hz 原帧在 30 fps 上播放。每个切点的游戏声按相同边界切分和重采样。
+- bell_score.py 使用本地 VSCO CE 清单内的采样与程序音色。bell_mix.py 把对白、钟声、键盘、低频冲击、碎块和录制到的客户端原声按轨混合，按两次响度测量生成 48 kHz 立体声母带。在不具备录制素材时可用 dry 参数试听其余声部。声轨位于 Runs/sound250。
+- bell_type.py 生成画面字幕、章名、波形和片尾署名，另导出 SRT。residence_cut.py 按片名选择版本。可以用 cut=7,8 重做两段，随后执行 join web review 重新合并、转码并完整解码校验。交付版为 BT.709、H.264 4:2:0 与双声道 AAC，三段预览均为 720p 30 帧。
+- replay.py 按相同预设操作分别录制的模拟帧号合成三路画面。钟楼取第 452 至 1,291 帧，白昼取第 331 至 1,650 帧。画面中的计时与波形从各章起点重新计算。游戏声来自左侧主机位，只做开头与结尾的淡入淡出和响度处理。
+- dispatch 在 `-Continuity` 下使用 `-FieldProfile` 反打机位，能看清手掌与耳机的接触。常规验收从正面拍同一段动作。两种拍法都检查实际落地、手部动作和复位，portrait 还会在五个机位核对脚踝与握姿。
+- 私有建模档案的五个实机近景使用 stilllife 的第 181、361、541、721、901 帧。以原尺寸分别输出为 cut00_0181.png、cut01_0361.png、cut02_0541.png、cut03_0721.png、cut04_0901.png。向 Tools/room_archive_site.py 依次传入 residence 截图目录与这五张图的目录。第二个目录也能直接用 stilllife 自动测试所得的截图目录。
+- 放映厅支持本地播放、分章跳转、原片与预览切换、复制发布文案及手动选择。影片包只放原片、预览、字幕、封面、文案、制作名单、放映页和校验清单。对外发行只取经检查的成片和面向玩家的资料。室内近景完全来自游戏模型。
+
+暮色备选封面采用游戏内黄昏光照。用发行版运行 `Tools/proof.ps1 amber25 fallout 3840 2160 -Game <客户端路径>`，不传 `-FieldContinuity`。执行 `python Promo/film/dusk.py Runs/User_amber25/Saved/FieldQA/amber25`，使用第 990 帧渲染备选标题。最后再打包放映厅，检测到备选图时会在《白昼》右侧增加“暮色封面”下载。
+
+### 两版实机对比
+
+私有工程另附[离线实机对比](../../宣传片/2.5.0-实机对比.html)。十一组截图都来自已安装的 Windows 客户端录像，含旧版 2.4.0 和新版 2.5.0。前两组沿用各版钟楼原有的机位，并排查看。其余九组使用相同的镜头路径和原始帧号，可以拖动分界线。人物的动作和补光随版本变化。放大按钮会同时放大两张图。
+
+两版的 4K 60 帧素材都准备好后，在工程根目录运行 `python Promo/film/compare.py rooms240 rush25`。两个参数依次表示 Runs 下的旧版和新版目录。脚本读取 peal、dispatch 和 study，检查分辨率与帧率，再提取 WebP 原尺寸帧。缓存按素材目录名区分。对比页可单独离线打开，不纳入游戏和放映包。

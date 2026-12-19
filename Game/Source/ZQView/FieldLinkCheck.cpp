@@ -6,7 +6,7 @@
 void FFieldGame::LinkCheck(){
     using Pg=shore::Page;
     double Now=FPlatformTime::Seconds()-QAStart;
-    if(Now>96.){
+    if(Now>138.){
         Record(TEXT("timed-out"),true);QAStage=99;return;
     }
     if(QATime<25)return;
@@ -79,23 +79,36 @@ void FFieldGame::LinkCheck(){
             }
             break;
         case 8:
-            if(P.Light==9&&S->rules.pace==2&&Time>3){Step(TEXT("resumed-weather"));S->end(0);}
+            if(P.Light==9&&S->rules.pace==2&&Time>3){Step(TEXT("resumed-weather"));Cmd.pressed=tf::CallFinale;}
             break;
         case 9:
-            if(Page==Pg::Results&&Time>2.3){Step(TEXT("host-results"));Select(shore::Again);}
+            if(Me().finale()&&!Me().raiseTime&&Time>.91&&!S->world.white.used()){
+                if(!(Cmd.buttons&tf::Fire))Cmd.pressed=tf::Trigger;
+                Cmd.buttons=tf::Fire;
+            }
+            if(S->world.white.used()){Cmd.buttons=0;ObservePass=true;}
+            if(S->world.razed==47&&S->tick-S->world.white.start>=1100&&Scene->VolumeVisible()){
+                Step(TEXT("whiteout"));
+            }
             break;
         case 10:
-            if(Time>2.5&&Page==Pg::Outfit&&Host->count()==2){Step(TEXT("new-deployment"));Respawn();}
+            if(Time>3.2){ObservePass=false;S->end(0);QAWhen=Now;++QAStage;}
             break;
         case 11:
-            if(Time>1.&&Me().alive()&&S->players[1].alive())Step(TEXT("restarted"));
+            if(Page==Pg::Results&&Time>2.3){Step(TEXT("host-results"));Select(shore::Again);}
             break;
         case 12:
+            if(Time>2.5&&Page==Pg::Outfit&&Host->count()==2){Step(TEXT("new-deployment"));Respawn();}
+            break;
+        case 13:
+            if(Time>1.&&Me().alive()&&S->players[1].alive())Step(TEXT("restarted"));
+            break;
+        case 14:
             if(Time>3.){Leave();QAStage=99;}break;
         }
         return;
     }
-    if(QAStage>=3&&QAStage<12&&!Remote){
+    if(QAStage>=3&&QAStage<14&&!Remote){
         Record(TEXT("lost-connection"),true);QAStage=99;return;
     }
     switch(QAStage){
@@ -135,17 +148,22 @@ void FFieldGame::LinkCheck(){
         if(P.Light==9&&S->rules.pace==2&&S->rules.weather==tf::Weather::Mixed&&Time>2.50)Step(TEXT("resumed-weather"));
         break;
     case 9:
-        if(Page==Pg::Results)Step(TEXT("peer-results"));
+        if(S->world.white.used())ObservePass=true;
+        if(S->world.razed==47&&S->tick-S->world.white.start>=1100&&Scene->VolumeVisible()){
+            Step(TEXT("whiteout"));
+        }
         break;
     case 10:
-        if(Page==Pg::Outfit&&P.Light==0&&Scene->Holes==0){Step(TEXT("new-deployment"));Respawn();}
-        break;
-    case 11:
-        if(Time>1.&&Me().alive()&&S->players[0].alive())Step(TEXT("restarted"));
+        if(Page==Pg::Results){ObservePass=false;Step(TEXT("peer-results"));++QAStage;}
         break;
     case 12:
+        if(Page==Pg::Outfit&&P.Light==0&&Scene->Holes==0){Step(TEXT("new-deployment"));Respawn();}
+        break;
+    case 13:
+        if(Time>1.&&Me().alive()&&S->players[0].alive())Step(TEXT("restarted"));
+        break;
+    case 14:
         if(!Remote&&Page==Pg::Rooms){Step(TEXT("closed"));QAStage=99;}
         break;
     }
 }
-

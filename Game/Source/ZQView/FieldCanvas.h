@@ -21,7 +21,7 @@ namespace tideui {
     static Tint With(Tint T,float A){T.A*=FMath::Clamp(A,0.f,1.f);return T;}
 
     inline const Tint Signal=C(0xFF6329),Ivory=C(0xF9F4E9),Night=C(0x0B121A);
-    inline constexpr int TitleKeys[]={shore::Local,shore::Create,shore::Find,shore::Options,shore::Guide,shore::About,shore::Exit,shore::VisitSuite};
+    inline constexpr int TitleKeys[]={shore::Local,shore::Create,shore::Find,shore::Options,shore::Guide,shore::About,shore::Exit,shore::VisitSuite,shore::Theatre};
     inline const Tint Paper=C(0xEAF1F1),White=C(0xF7FCFC),Ink=C(0x081419),Sea=C(0x0D212D),Deep=C(0x061218),Panel=C(0x112733),
         Sky=C(0x63E4E2),Ice=C(0xB7F5F4),Ash=C(0xA4B9C1),Dusk=C(0x69808A),Rule=C(0xC7E7EF,.22f),
         Flame=C(0xFF8F57),Red=C(0xFF745C),Green=C(0xAFF28E),Blue=C(0x53DCFE);
@@ -45,6 +45,7 @@ namespace tideui {
         if(Q.launcher())return TEXT("肩扛火箭筒");
         if(Q.satchel())return TEXT("遥控炸药");
         if(Q.detonator())return TEXT("遥控起爆器");
+        if(Q.finale())return TEXT("白昼   /   终幕装置");
         if(Q.designating())return TEXT("空中支援标记器");
         if(Q.carrying())return TEXT("破片手雷");
         return Q.spec().name;

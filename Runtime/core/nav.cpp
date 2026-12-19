@@ -42,6 +42,8 @@ float Nav::clearance(V p,float radius)const{
  return top;
 }
 void Nav::rebuild(const World& w){
+ for(int i:work)mark[i]=0;
+ work.clear();
  if(roof.empty()){
   // Conservative upper envelope. Flying clear of the intact skyline stays
   // safe after demolition and avoids scanning every floor in flight.
@@ -59,10 +61,15 @@ void Nav::rebuild(const World& w){
 }
 void Nav::update(const World& w){
  if(consumed>w.changes.size()){rebuild(w);return;}
- work.clear();
  for(;consumed<w.changes.size();consumed++){
   auto& c=w.changes[consumed];V p,h;
-  if(c.id<0){
+  if(c.id==World::CURTAIN)continue;
+  if(c.id==World::SWEEP){
+   const int n=int(c.state.missing&255);
+   if(!w.scenic(n)||int((c.state.missing>>8)&255)!=Ruin::BANDS)continue;
+   auto box=w.buildings[n].footprint();
+   p=box.c;h=box.h;
+  }else if(c.id<0){
    U64 b=c.state.missing;p={(int(b&32767)-16384)/32.f,0,(int((b>>15)&32767)-16384)/32.f};
    h.x=h.z=c.id==-1?U16(b>>32)*.0145f:2.14f;
   }else{
@@ -74,8 +81,13 @@ void Nav::update(const World& w){
    int i=z*NX+x;if(!mark[i]){work.push_back(i);mark[i]=1;}
   }
  }
- for(int i:work){mark[i]=0;fill(w,i);}
+ // Sweep large nav edits over successive ticks. Direct gameplay collision
+ // is already current, so a path is never permitted to ignore a live wall.
  if(!work.empty())version++;
+ int budget=672;
+ while(budget-->0&&!work.empty()){
+  int i=work.back();work.pop_back();mark[i]=0;fill(w,i);
+ }
 }
 bool Nav::open(int i,bool car)const{
  return i>=0&&i<N&&(car?(!(cost[i]&128)&&i%NX>3&&i%NX<NX-4&&i>3*NX&&i<N-3*NX):!solid[i]);

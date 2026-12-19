@@ -4,7 +4,7 @@
 #include <chrono>
 #include <span>
 namespace tf::net {
-constexpr U32 MAGIC=0x32514654u,PROTOCOL=0x0200001a;
+constexpr U32 MAGIC=0x32514654u,PROTOCOL=0x0200001b;
 constexpr int MAX_NICK=40,MAX_ROOM_NAME=64;
 inline size_t textBytes(std::string_view value,size_t cap){
  size_t n=min(value.size(),cap);

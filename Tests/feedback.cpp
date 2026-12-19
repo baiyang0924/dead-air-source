@@ -163,11 +163,34 @@ static void capture(Sim& s){
  check(flip>1200&&flip<1400&&enemy.stats.caps==1,"neutralization and full flip");
  printf("1-player capture %.2fs, flip %.2fs, equal numbers contested\n",n*STEP,flip*STEP);
 }
+static void holdPosition(Sim& s){
+ Rules rules;rules.bots=false;s.start(rules,0);s.deploy(0,{});
+ auto& p=s.players[0];auto& input=s.input[0];
+ for(auto& v:s.vehicles)v.valid=false;
+ input={};input.yaw=.238f;input.pitch=.151f;
+ p.mods=Shield;
+ p.p=s.world.stand(position(0,65));p.grounded=true;p.vel={};
+ for(int i=0;i<150;i++)s.update();
+ V origin=p.p;
+ check(p.human&&p.alive()&&p.grounded,"idle setup");
+ for(int i=0;i<720;++i){
+  s.update();
+  check((p.p-origin).len2()<1.e-8f&&p.vel.flat2()<1.e-9f,"uncommanded movement");
+  check(std::abs(p.yaw-.238f)<1.e-5f&&std::abs(p.pitch-.151f)<1.e-5f,"uncommanded aim");
+ }
+ p.vel=forward(input.yaw)*7.9f;
+ int n=0;
+ while(n<18&&p.vel.flat2()>1.e-8f){s.update();n++;}
+ printf("Idle 720 frames, settle %d steps, travel %.4f, residual %.6f\n",n,(p.p-origin).flat(),p.vel.flat());
+ check(n<=5&&(p.p-origin).flat()<.249f&&p.vel.flat2()<1.e-8f,"release settles");
+ check(!s.metrics.shots,"no input no shooting");
+ printf("12s idle no drift, release settles in %d steps, travel %.3f PASS\n",n,(p.p-origin).flat());
+}
 int main(){
  setvbuf(stdout,nullptr,_IONBF,0);
  loadWorld();
  auto sim=std::make_unique<Sim>();auto& s=*sim;
  Rules r;r.bots=false;s.start(r,0);s.deploy(0,{});
- street(s);deployment(s);vehiclePriority(s);returnToService(s);capture(s);
+ street(s);deployment(s);vehiclePriority(s);returnToService(s);capture(s);holdPosition(s);
  puts("PASS");
 }

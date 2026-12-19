@@ -244,6 +244,9 @@ def master(film,folder):
     acc=music+foley+native*db(-4.4*key)[:,None]
     final=fade(np.tanh((voice+acc)*1.09),.055,.42)
     write(film+'_full',final)
+    finish_master(out,film,len(voice))
+
+def finish_master(out,film,samples):
     # Measure first. The final AAC stream is checked separately after mux.
     name=out/(film+'_full.wav')
     aim='loudnorm=I=-15.1:LRA=10:TP=-1.85'
@@ -254,9 +257,9 @@ def master(film,folder):
                    'measured_LRA='+stats['input_lra'],'measured_thresh='+stats['input_thresh'],
                    'offset='+stats['target_offset'],'linear=true'))
     target=out/(film+'_master.wav')
-    sp.run(cmd+['-loglevel','error','-af',aim+':'+opts+',aresample=48000,apad,atrim=end_sample='+str(len(voice)),
+    sp.run(cmd+['-loglevel','error','-af',aim+':'+opts+',aresample=48000,apad,atrim=end_sample='+str(samples),
                 '-ar','48000','-c:a','pcm_s24le',str(target)],check=True)
-    assert len(read(target))==len(voice)
+    assert len(read(target))==samples
     print(target,stats)
 
 if __name__=='__main__':

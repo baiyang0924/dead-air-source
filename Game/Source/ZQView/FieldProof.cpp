@@ -25,6 +25,9 @@ void FFieldGame::Record(const FString& Mark,bool Screenshot){
     Line+=FString::Printf(TEXT(" water=%.3f pool=%.3f ice=%.3f fragments=%d\n"),Scene->WaterWeight,Scene->PoolsWeight,Scene->SnowWeight,Scene->SmallFragments);
     Line.RemoveFromEnd(TEXT("\n"));
     Line+=FString::Printf(TEXT(" shelter=%d modeSky=%d pace=%d epoch=%d\n"),Scene->RoofEdits,int(S->rules.weather),S->rules.pace,S->rules.forecastStart);
+    Line.RemoveFromEnd(TEXT("\n"));
+    Line+=FString::Printf(TEXT(" sets=%d swept=%d white=%d volume=%d stagePieces=%d\n"),S->world.razed,S->world.swept,
+        S->world.white.start,Scene->VolumeVisible()?1:0,Scene->StagePieces());
     if(Host||Remote||Proof==TEXT("roof")){
         Line.RemoveFromEnd(TEXT("\n"));
         Line+=FString::Printf(TEXT(" roofsum=%08x\n"),FCrc::MemCrc32(Scene->Roof.GetData(),Scene->Roof.Num()));
@@ -153,6 +156,7 @@ void FFieldGame::Check(float DT){
         return;
     }
     if(QATime==50)Record(TEXT("01-title"),true);
+    if(QATime==53&&Chapter)Leave();
     if(QATime==60){Select(shore::Local);Setup.bots=false;NumSlot=1;}
     if(QATime==84)Record(TEXT("02-options"),true);
     if(QATime==92){Kit={};Start();}
@@ -197,5 +201,3 @@ void FFieldGame::Check(float DT){
     if(QATime==616){Leave();S->world.reset();}
     if(QATime==632)Finish();
 }
-
-

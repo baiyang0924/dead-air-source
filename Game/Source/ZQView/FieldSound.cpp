@@ -38,7 +38,25 @@ struct FFieldSound {
     };
     Turbine Fly,Jet,DropTone;
     float Radio=0;
+    struct Bed {
+        TArray<uint8> Stereo;
+        int Start=-1,Cursor=0,Epoch=-1;
+        void Add(float* Out,int Count,int EpochNo,int Frame,int Origin,float Level,float Pan){
+            const int Length=Stereo.Num()/4,Target=int(int64(Frame-Origin)*32000/60);
+            if(Origin<0||Frame<Origin||Target>=Length)return;
+            if(Start!=Origin||EpochNo!=Epoch||FMath::Abs(Cursor-Target)>3200){
+                Cursor=FMath::Max(0,Target);Start=Origin;Epoch=EpochNo;
+            }
+            const auto* PCM=reinterpret_cast<const int16*>(Stereo.GetData());
+            for(int I=0;I<Count&&Cursor<Length;++I,++Cursor){
+                Out[I*2]+=float(PCM[2*Cursor])*Level*(1.f-Pan*.43f);
+                Out[I*2+1]+=float(PCM[2*Cursor+1])*Level*(1.f+Pan*.43f);
+            }
+        }
+    } White,Stone;
     void Read(){
+        if(!FFileHelper::LoadFileToArray(White.Stereo,*shore::Data(TEXT("white.stereo")))||White.Stereo.Num()!=4*32000*27)Missing.Add(TEXT("white"));
+        if(!FFileHelper::LoadFileToArray(Stone.Stereo,*shore::Data(TEXT("rift.stereo")))||Stone.Stereo.Num()!=4*32000*11)Missing.Add(TEXT("rift"));
         TArray<uint8> File;
         if(!FFileHelper::LoadFileToArray(File,*shore::Data(TEXT("sound.pcm"))))return;
         FMemoryReader Reader(File);uint32 Magic,N;
@@ -306,6 +324,27 @@ void FFieldGame::Mix(int16* Buffer,int Count){
             tf::smooth(.19f,.21f,T)*(1-tf::smooth(.30f,.33f,T));
         float Tone=Envelope*FMath::Sin(tf::TAU*T*(T>.16f?660.f:984.f));
         Stereo[2*I]+=Tone*1860.f;Stereo[2*I+1]+=Tone*1860.f;
+    }
+    if(InGame&&!Paused&&S->phase==tf::Phase::Playing){
+        const auto& W=S->world;
+        if(W.white.used()&&S->tick-W.white.start<27*60){
+            A.White.Add(Stereo,Count,S->roundId,S->tick,W.white.start,1.09f,0);
+        }
+        float Best=0,Side=0;int Begin=-1;
+        for(int I=1;I<int(W.ruins.size());++I){
+            const auto& R=W.ruins[I];
+            if(R.start<0||S->tick<R.start||S->tick-R.start>11*60)continue;
+            if(W.white.used()&&R.start>=W.white.start+tf::Whiteout::IMPACT)continue;
+            auto Diff=W.buildings[I].center-Ear;
+            float Level=1.17f/(1+Diff.len2()/tf::sq(189.f));
+            if(Level<=Best)continue;
+            Best=Level;Side=float(shore::Dir(Diff.unit())|Right);Begin=R.start;
+            // Both architectural halves share one fracture recording. Keep
+            // the cursor continuous during a pan across the two shadows.
+            if((I==10||I==11)&&W.ruins[21-I].start>=0&&FMath::Abs(W.ruins[21-I].start-R.start)<60)
+                Begin=FMath::Min(Begin,W.ruins[21-I].start);
+        }
+        if(Begin>=0)A.Stone.Add(Stereo,Count,S->roundId,S->tick,Begin,Best,Side);
     }
     const float Gain=P.Volume*.092f;
     for(int I=0;I<Count;++I){

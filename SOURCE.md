@@ -1,4 +1,4 @@
-# 失频地带  DEAD AIR　/　中侨校区 · 2.4.0 源码
+# 失频地带  DEAD AIR　/　中侨校区 · 2.5.0 源码
 
 作者 [baiyang0924](https://github.com/baiyang0924)　·　[公开下载页](https://github.com/baiyang0924/dead-air)　·　[免费声明](Docs/免费声明.txt)
 
@@ -25,6 +25,9 @@ pwsh -NoProfile -File .\Tools\publish.ps1 Build -Rebuild
 
 | 工作 | 入口 |
 | --- | --- |
+| 白昼、钟楼与演示 | `Runtime/core/curtain.cpp`　·　`Game/Source/ZQView/FieldFinale.cpp`　·　`Game/Source/ZQView/FieldTheatre.cpp` |
+| 人物、装备与室内细节 | `Tools/hero.py`　·　`Tools/room_print.py`　·　`Tools/residence.py` |
+| 烟火、建筑碎片与音效 | `Tools/curtain.py`　·　`Tools/breakaway.py`　·　`Tools/white_sound.py` |
 | 选择或修改随机天气 | `Runtime/core/climate.hpp`　·　`Runtime/core/sim.hpp` |
 | 智慧宿舍、楼梯和房间 | `Tools/residence.py`　·　`Tools/suite.py`　·　`Runtime/core/residence.hpp`　·　`Game/Source/ZQView/ResidenceScene.cpp` |
 | 漫游入口与门状态验证 | `Tools/walk_suite.ps1`　·　`Tests/residence.cpp`　·　`Tests/airlink.cpp` |
@@ -38,4 +41,3 @@ pwsh -NoProfile -File .\Tools\publish.ps1 Build -Rebuild
 | 功能与联机复测 | `Tools/test.ps1`　·　`Tools/accept.ps1`　·　`Tools/shortcuts.ps1` |
 
 校园文件保持原样，校验基线见 [campus.sha256](Docs/campus.sha256)。原始建模的范围与推定内容见 [Weather13 说明](Art/origin/Weather13.txt)。素材来源分别列在 `CREDITS.txt`、`Art/origin`、`Art/LICENSE.txt` 和字体许可文件内。打包时脚本会将适用的许可和使用说明放到客户端旁。
-

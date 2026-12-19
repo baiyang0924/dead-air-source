@@ -1,18 +1,28 @@
 # 失频地带　DEAD AIR　/　中侨校区
 
-**Windows x64 · 单人和局域网 · 简体中文 · 2.4.0**
+**Windows x64 · 单人和局域网 · 简体中文 · 2.5.0**
 
 制作 [baiyang0924](https://github.com/baiyang0924)　｜　[免费声明](Docs/免费声明.txt)　｜　[公开发布页](https://github.com/baiyang0924/dead-air)
 
 此仓库保存私有游戏工程与开发资料。游戏免费游玩，请勿购买或转售。若已付费，请联系卖家或交易平台退款。
 
-[Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Windows.zip)　｜　[《回寝》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Home-4K.mp4)　｜　[《余响》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Echo-4K.mp4)　｜　[2.3.0 更新短片《抬头》](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/Dead-Air-2.3.0-Gameplay-4K.mp4)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
+[Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Windows.zip)　｜　[《白昼》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Bell-4K.mp4)　｜　[《试音》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Monitor-4K.mp4)　｜　[三机位回放 4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Replay-4K.mp4)　｜　[《回寝》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Home-4K.mp4)　｜　[《余响》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Echo-4K.mp4)　｜　[2.3.0 更新短片《抬头》](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/Dead-Air-2.3.0-Gameplay-4K.mp4)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
 
-[代码入口](SOURCE.md)　｜　[新首页](宣传片/失频地带-2.4.0-主菜单.png)　｜　[横屏封面](宣传片/失频地带-横屏封面.png)
+[代码入口](SOURCE.md)　｜　[新首页](宣传片/失频地带-2.5.0-主菜单.png)　｜　[横屏封面](宣传片/失频地带-横屏封面.png)
 
 打开首页后可以使用鼠标、滚轮或 W / S 和方向键选择项目。钟楼前的角色、武器和光影由游戏实时渲染。项目目录和程序内部代号沿用 TidefrontZQ，原有昵称及按键配置保留。
 
 从主菜单连按三次回车进入默认的 32 对 32 征服局。只想先看学校，可以打开包内的“校园漫游.cmd”。已有的中侨漫游工程和旧版 Tidefront 各自保留。源码包只含可构建的项目，第一次运行前请按[构建与复测](Docs/构建与复测.md)生成客户端。
+
+## 2.5.0　白昼
+
+**首页按 F7** 或双击“破坏演示.cmd”。先看钟楼，再看白昼。按 1 / 2 从对应章节开始，空格暂停，Tab 切机位，H 隐藏提示，Esc 返回首页。演示在本机运行，含强光和突发爆响。
+
+- 步行按 **5**，看到“建筑集中”后左键确认。支援共 14 批，每批 4 枚。命中标记楼体后逐段倒塌。钟楼与相接的图文信息楼会联动。AI 支援保留局部破坏。
+- 单人玩家或房主按 **6** 取出终端，待就绪后按住左键约 **1.45 秒**。提前松手取消。每局仅一次，一枚虚构的白昼装置落向中央楼顶，47 组校内建筑由近及远倒塌。步行时按住 **V** 跟看，松手恢复。道路、桥梁、迎新旗和彩带、校外背景保留。新局自动还原。
+- 近景队员更换头盔、护目镜、面罩、手套和领口，步枪和瞄具补充材质细节。停步和开镜后视角保持稳定。智慧宿舍补上书脊、键帽、织物与洗衣机面板等近景细节。
+
+[《白昼》横屏封面](宣传片/失频地带-白昼-横屏封面.png)　｜　[《白昼》暮色备选封面](宣传片/失频地带-白昼-暮色备选封面.png)　｜　[《试音》横屏封面](宣传片/失频地带-试音-横屏封面.png)　｜　[三机位回放横屏封面](宣传片/失频地带-三机位回放-横屏封面.png)　｜　[三条发布文案](宣传片/2.5.0-发布文案.txt)　｜　[实机对比](宣传片/2.5.0-实机对比.html)　｜　[复测记录](Docs/测试报告.md)
 
 ## 2.4.0　智慧宿舍
 
@@ -26,14 +36,14 @@
 
 ## 2.3.0 空中支援
 
-- **5** 取出标记器，**Q / E** 转动航线，左键确认。按住 **V** 从地面跟看轰炸机和 14 对弹体。落点取决于飞行中先碰到的地形、载具和建筑。个人冷却 85 秒，同队冷却 22 秒。
+- **5** 取出标记器，**Q / E** 转动航线，左键确认。按住 **V** 从地面跟看轰炸机和 14 批共 56 枚弹体。落点取决于飞行中先碰到的地形、载具和建筑。个人冷却 85 秒，同队冷却 22 秒。
 - **突击兵按 3**，左键扔出炸药。看到起爆器并连接后，再点一次左键起爆。**工程兵按 3** 扛起火箭筒，右键瞄准，单击发射。取出期间提前按住不会射击。
 - 从部署图直接选驾驶席。每方常设十辆载具，包含三款直升机和两架垂直起降歼击机。单机和房主可按 **F1** 追加。歼击机按 **W** 垂直起飞和加速，**S** 减速悬停，**空格 / Ctrl** 升降。
 - AI 会在空位出现后重新选车，绕行临时路障，减少窄路上反复倒车的情况。32 席及以上的对局启用 AI 补位后，AI 也会呼叫空中支援。
 
 征服开启全校区九点布局，按住 M 可查看 A 至 I 的状态。弹道、爆炸、受损物件和倒地提示已更新。地面载具可以直接撞开树木、路牌和围栏。AI 队员会分配据点，车辆重新可用时也会再次上车。未获救的 AI 将在倒地后 15 至 18 秒重新部署。
 
-局域网需要房主和所有加入者使用相同的 2.4.0 客户端。详见[测试记录](Docs/测试报告.md)。
+局域网需要房主和所有加入者使用相同的 2.5.0 客户端。详见[测试记录](Docs/测试报告.md)。
 
 [短片制作](Promo/film/README.md)　｜　[《抬头》对白](宣传片/失频地带-抬头-对白.srt)　｜　[4K 横屏封面](宣传片/失频地带-抬头-横屏封面.png)　｜　[发布文案](宣传片/2.3.0-发布文案.txt)
 
@@ -73,11 +83,6 @@
 
 历史画廊、原始素材、可执行版本与压缩包保留在开发机。克隆后先按构建说明生成客户端。
 
-[2.4.0 发行文件校验值](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/SHA256SUMS.txt)涵盖 Windows 包、两部 4K 原片和两个 720p 预览。独立解压的私有源码包共 2,100 个文件，地图校验、对局核心重新编译、`Tools/test.ps1` 和 `airlink.exe dual` 全部通过。源码包的 SHA-256 为 `faf40837fc0c12177b8de4508c113bf5a7a3573167545fec85a548d2613b3c5e`。
+[2.5.0 发行文件校验值](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/SHA256SUMS.txt)涵盖 Windows 包、两部 4K 原片和两个 720p 预览。私有归档只保留在开发环境，源码包与客户端包分开存放。
 
-在制作机或已解压的影片包里打开 [2.4.0 放映厅](宣传片/2.4.0-放映厅.html)，可在本地切换原片与预览、逐章播放、保存封面和复制文案。Git 中没有大体积的 MP4，重新生成方法见[影片说明](Promo/film/README.md)。
-
-[2.3.0 发行文件校验值](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/SHA256SUMS.txt)涵盖 Windows 包、4K 正片和 720p 预览。私有源码压缩包另存，构建提交为 `e4a6ce2`。2,057 个文件均与该提交一致，解压后重新编译的对局核心通过 `Tools/test.ps1` 及两架轰炸机同时投放的同机多端联机测试 `airlink.exe dual`。源码压缩包的 SHA-256 为 `a0a97d51e15384be2b4b1a644f4699979d6b56ba2138d6b782be2ffdf0ff6218`。
-
-[拍摄与后期](Promo/film/README.md)　｜　[测试报告](Docs/测试报告.md)　｜　[构建与复测](Docs/构建与复测.md)　｜　[校园文件清单](Docs/campus.sha256)
-
+在制作机或解压影片包后打开 [2.5.0 放映厅](宣传片/2.5.0-放映厅.html)，可以在本地切换原片与预览、逐章播放、保存封面和复制发布文案。大体积的成片保存在发行页，重新生成方法见[影片说明](Promo/film/README.md)。

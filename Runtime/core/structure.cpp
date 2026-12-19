@@ -66,6 +66,7 @@ void World::checkSupports(int id){
     doorChecks.push_back(k);
   });
  }
+ if(ruins[q.building].start>=0)return;
  auto& l=lattice[q.building];
  if(l.dirty<0)l.dirty=.165f;
  l.damage++;
@@ -73,7 +74,7 @@ void World::checkSupports(int id){
 void World::collapse(float dt){
  for(int i=1;i<int(lattice.size());i++){
   auto& l=lattice[i];
-  if(l.dirty<0)continue;
+  if(l.dirty<0||ruins[i].start>=0)continue;
   l.dirty-=dt;if(l.dirty>0)continue;
   l.dirty=-1;rebuildSupport(i,false);
  }

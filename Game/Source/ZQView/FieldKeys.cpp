@@ -13,7 +13,8 @@ namespace {
             {EKeys::F,TEXT("救援、开关门或上下车")},{EKeys::X,TEXT("换座，炮塔席优先操控")},{EKeys::V,TEXT("驾驶视角或按住观察空援")},
             {EKeys::Q,TEXT("左探头或左转轰炸线")},{EKeys::E,TEXT("右探头或右转轰炸线")},{EKeys::MiddleMouseButton,TEXT("标记目标")},
             {EKeys::M,TEXT("按住查看全图")},{EKeys::Tab,TEXT("按住查看计分板")},{EKeys::H,TEXT("隐藏或显示界面")},
-            {EKeys::Five,TEXT("取出空中支援标记器")}
+            {EKeys::Five,TEXT("取出空中支援标记器")},
+            {EKeys::Six,TEXT("白昼终端   ·   单人或房主")}
         };
         return Layout;
     }
@@ -69,6 +70,12 @@ bool FFieldGame::ReadKeys(const FString& Data){
         if(List.Num()==27)for(const auto& Candidate:AllowedKeys())
             if(!List.Contains(Candidate.ToString())){List.Add(Candidate.ToString());break;}
     }
+    if(List.Num()==28){
+        for(const auto& Candidate:{EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero})
+            if(!List.Contains(Candidate.ToString())){List.Add(Candidate.ToString());break;}
+        if(List.Num()==28)for(const auto& Candidate:AllowedKeys())
+            if(!List.Contains(Candidate.ToString())){List.Add(Candidate.ToString());break;}
+    }
     if(List.Num()!=FieldControls().Num())return false;
     TMap<FKey,FKey> Tmp;
     for(int I=0;I<List.Num();++I){
@@ -101,8 +108,8 @@ void tideui::View::Help(){
         const int X=68+502*Col;
         Text(X,196,Columns[Col],25,White,Strong);
         Rect(X,227,454,1,Rule);
-        for(int Row=0;Row<(Col==1?10:9);++Row){
-            const int I=Row==9?27:Col*9+Row,Y=255+49*Row;
+        for(int Row=0;Row<(Col==0?9:10);++Row){
+            const int I=Row==9?26+Col:Col*9+Row,Y=255+49*Row;
             auto& Key=FieldControls()[I];
             const bool Hot=Hit(shore::Assign+I,X,Y-23,454,46);
             const bool Altered=Key.Default!=G.KeyFor(Key.Default);

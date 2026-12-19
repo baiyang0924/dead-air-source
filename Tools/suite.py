@@ -1,5 +1,6 @@
 """Four desks under four lofts, ensuite, loggia. +Y points to the loggia."""
 from home_shell import *
+import room_print as rp
 import random
 # Room-local coordinates. The face of the door is y=0, floor is z=0.
 A=WIDTH-.059
@@ -217,12 +218,12 @@ def laptop(g,x,detail,style):
         if detail:
             with g.at((0,.018,.039),(-5,0,0)):
                 g.box((0,-.064,0),(.111,.061,.002),'grey')
-                for j in range(5):
-                    for k in range(14):
-                        if j==0 and 4<=k<10:continue
-                        g.box((-.151+.023*k,-.008+.024*j,.001),(.02,.018,.003),'black')
-                g.box((0,-.008,.001),(.118,.018,.003),'black')
+                rp.keyboard(g,(0,-.008,.00027),True)
                 g.box((.146,-.066,.002),(.025,.022,.003),'blue')
+                rp.decal(g,(.146,-.066,.00372),(.021,.018),X,Y,'04',rp.paper,'#236BA8')
+                for n in (-1,1):
+                    g.box((0,-.064+.03*n,.001),(.112,.001,.001),'rim')
+                    g.box((.055*n,-.064,.001),(.001,.061,.001),'rim')
 
 def study(g,style,x,s,detail):
     rng=random.Random(132+style)
@@ -230,7 +231,7 @@ def study(g,style,x,s,detail):
         # A continuous curved laminate and a radiused, unbroken leading edge.
         u=np.linspace(-.779,.779,35)
         front=-.624-.105*(u/.755)**2
-        upper=np.stack([x+u,front,u*0+.776],axis=-1)
+        upper=np.stack([x+u,front,u*0+.785],axis=-1)
         lower=upper-.05*Z
         back=upper.copy();back[:,1]=0
         for dz in [0.,.05]:
@@ -278,40 +279,41 @@ def study(g,style,x,s,detail):
         g.box((x,-.206,1.682),(.398,.191,.202),'fabric',.014)
         g.box((x,-.306,1.692),(.122,.009,.042),'milk')
         g.box((x,-.313,1.692),(.06,.009,.011),'slate')
-        g.box((x,-.492,.789),(.669,.291,.008),'mat')
+        g.box((x,-.4865,.789),(.669,.28,.008),'mat')
         g.box((x-.14,-.525,.804),(.336,.137,.021),'enamel',.004)
         g.cushion((x+.153,-.536,.816),(.062,.113,.037),'milk',.65,n=12)
         bottle(g,(x-.543,-.42,.78),.24,'teal' if style%2 else 'ink',False)
     else:
+        rp.shelf(g,x,s)
         if style in (1,3):laptop(g,x+.33,True,style)
         if style==2:
             with g.at((x+.15,-.244,1.01)):desktop(g,.451,.244,style,True)
         if style==1:
-            with g.at((x+.405,-.599,.791),(0,0,12)):
+            with g.at((x+.493,-.586,.791),(0,0,-9)):
                 g.box((0,0,0),(.076,.142,.012),'seal',.005)
                 for j in range(4):
                     for i in range(3):
                         g.box((-.022+i*.022,-.049+.021*j,.008),(.017,.015,.005),'slate' if i<2 else 'peach')
+                        rp.decal(g,(-.022+i*.022,-.049+.021*j,.01073),(.011,.012),X,Y,str((j*3+i+1)%10),rp.paper,rp.black if i<2 else '#EA8969')
                 g.box((0,.043,.006),(.067,.034,.002),'mesh')
-            g.cushion((x+.536,-.617,.804),(.061,.048,.041),'enamel',.6,n=12)
-            g.box((x+.536,-.638,.806),(.028,.001,.002),'grey')
-            g.tube([(x+.15,-.489,.809),(x+.079,-.365,.79),(x+.075,-.274,.789),(x+.166,-.193,.81),
-                    (x+.214,-.166,.803),(x+.231,-.23,.812)],.0028,'frame',6)
+                rp.decal(g,(0,.043,.00736),(.058,.023),X,Y,'2026',rp.black,'#B0C6AA')
+            g.cushion((x+.598,-.596,.8055),(.061,.048,.041),'enamel',.6,n=12)
+            g.box((x+.598,-.617,.8075),(.028,.001,.002),'grey')
+            # Keep the wireless mouse clear of the stand.
             for i,k in enumerate(['milk','teal','linen','warm']):
                 g.box((x-.47,-.146,1.23+i*.025),(.343,.201,.024),k,rot=(0,0,rng.uniform(-7,7)))
             g.rod((x-.395,-.156,1.329),(x-.395,-.156,1.405),.046,'navy',13)
             g.rod((x-.395,-.156,1.405),(x-.395,-.156,1.425),.035,'alloy',13)
-        for j in range(5):
-            for i in range(12):
-                if j==0 and i in [4,5,6,7]:continue
-                key='aqua' if i in (0,11) or (j,i) in [(0,9),(1,10),(1,9)] else 'frame'
-                g.box((x-.279+.025*i,-.574+.023*j,.816),(.021,.02,.008),key)
-        g.box((x-.14,-.574,.816),(.098,.02,.008),'mint')
+        rp.keyboard(g,(x-.14,-.574,.81463))
         for i in range(3):
             g.box((x-.094+.097*i,-.095,.885),(.067,.012,.069),'frame')
             for a in [-1,1]:g.box((x-.094+.097*i+.012*a,-.103,.89),(.005,.004,.013),'ink')
-        g.tube([(x+.27,-.316,.817),(x+.36,-.179,.814),(x+.187,-.162,.795),
-                (x+.046,-.124,.82),(x,-.116,.87)],.003,'white',5)
+        # Strain relief on the wall charger, with its lead running behind the screen.
+        g.tube([(x+.003,-.148,.876),(x+.007,-.155,.868),(x+.015,-.159,.847),
+                (x+.025,-.161,.821),(x+.047,-.162,.802),(x+.069,-.16,.792),
+                (x+.10,-.153,.788),(x+.147,-.147,.788),(x+.194,-.149,.788),
+                (x+.228,-.157,.792),(x+.246,-.18,.802),(x+.261,-.217,.805),
+                (x+.274,-.253,.812),(x+.277,-.288,.814)],.003,'white',8)
         g.rod((x-.112,-.158,1.221),(x-.112,-.158,1.316),.041,'basin',14)
         g.ring((x-.149,-.161,1.27),Y,.026,.005,'basin',14)
         g.rod((x-.112,-.158,1.315),(x-.112,-.158,1.318),.034,'coffee',14)
@@ -370,6 +372,7 @@ def loft(g,sign,index,detail):
             g.solid((-s*.775,-1.046,.977),(.478,.273,1.941),0,4)
             g.solid((-.182*s,-.862,.547),(.459,.436,1.058),0,6)
         else:
+            rp.bed_trim(g,s,style)
             for u in [-.912,-.574,-.189,.189,.574,.912]:
                 g.box((u,-.461,1.857),(.029,.893,.038),'frame',.006)
                 for z in [1.857,1.922]:g.rod((u,-.998,z),(u,-1.006,z),.009,'nickel',7)
@@ -422,6 +425,7 @@ def washer(g):
             g.box((x+.374,yy-.219,z+.593+t*.011),(.002,.054,.003),'slate')
         g.box((x+.36,yy-.151,z+.771),(.017,.121,.028),'black')
         g.box((x+.372,yy-.148,z+.777),(.009,.027,.009),'led')
+        rp.washer_trim(g,x,yy,z)
     g.box((-A+.68,y-.287,2.08),(.058,.642,.527),'washgrey',.014)
     g.solid((-A+.329,y,1.205),(.707,D-L-.07,2.41),0,4)
     for k,col in enumerate(('rose','aqua','mint')):
@@ -530,7 +534,10 @@ def smart_door():
             g.rod((PASS-.102,y*2.31,1.291),(PASS-.102,y*2.4,1.291),.017,'washgrey',15)
             for j in range(3):
                 for i in range(3):
-                    g.box((PASS-.124+.022*i,-.068,1.236-.026*j),(.006,.003,.009),'led',.001)
+                    rp.decal(g,(PASS-.124+.022*i,-.070,1.236-.026*j),(.012,.016),X,Z,str(1+i+j*3),rp.lamp,rp.black,lit=True)
+            rp.decal(g,(PASS-.102,-.070,1.159),(.012,.016),X,Z,'0',rp.lamp,rp.black,lit=True)
+            g.ring((PASS-.102,-.07,1.291),Y,.016,.0015,'nickel',24)
+            for i in [-1,1]:g.rod((PASS-.102+.034*i,-.043,1.013),(PASS-.102+.034*i,-.061,1.013),.003,'nickel',8)
             g.box((PASS-.102,-.068,1.137),(.033,.003,.006),'led')
     for z in [.294,1.087,1.95]:
         g.rod((.008,0,z-.045),(.008,0,z+.045),.013,'nickel')

@@ -1,7 +1,7 @@
 // The insert uses one packed surface for all opaque finishes. Texcoord1
 // carries gloss/metal, texcoord2 identifies the grain and the light level.
 // The alpha channel stores ambient visibility, baked in room space.
-static UMaterial* HomeFinish(UTexture* Grain,UTexture* White,bool Clear,bool Mirror=false){
+static UMaterial* HomeFinish(UTexture* Grain,UTexture* Print,UTexture* White,bool Clear,bool Mirror=false){
     UMaterial* M=NewSurface(Mirror?TEXT("M_HomeMirror"):Clear?TEXT("M_HomeGlass"):TEXT("M_Home"));
     M->TwoSided=true;
     auto* D=M->GetEditorOnlyData();
@@ -47,12 +47,28 @@ static UMaterial* HomeFinish(UTexture* Grain,UTexture* White,bool Clear,bool Mir
         auto* Finish=G.New<UMaterialExpressionTextureCoordinate>(-2800,-610);Finish->CoordinateIndex=1;
         auto* Sheet=G.New<UMaterialExpressionTextureCoordinate>(-2700,-880);Sheet->CoordinateIndex=2;
         auto* Texture=G.Pic(TEXT("Grain"),Grain,SAMPLERTYPE_Masks,-2300,-1050,UV);
+        auto* Labels=G.Pic(TEXT("Lettering"),Print,SAMPLERTYPE_Color,-2110,-1720,UV);
+        auto* Groove=G.New<UMaterialExpressionTextureObjectParameter>(-1770,-428);
+        Groove->ParameterName=TEXT("Fibre");Groove->Texture=Grain;Groove->SamplerType=SAMPLERTYPE_Masks;
+        // Object-space UV derivatives keep the wood pores and the weave
+        // stable on grazing angles. Fine detail vanishes naturally with mips.
+        D->Normal.Connect(0,G.Code(TEXT("Pores and finish"),TEXT(R"(
+            float kind=floor(code.x+.5);
+            if(kind<.5||kind>7.5)return float3(0.,0.,1.);
+            float2 texel=float2(1./2048.,0.);
+            float4 dx=Texture2DSample(fibre,fibreSampler,st+texel.xy)-Texture2DSample(fibre,fibreSampler,st-texel.xy);
+            float4 dy=Texture2DSample(fibre,fibreSampler,st+texel.yx)-Texture2DSample(fibre,fibreSampler,st-texel.yx);
+            float4 w=kind==1.?float4(.36,0.,0.,0.):kind==2.?float4(0.,.22,0.,0.):
+                (kind==3.||kind==7.)?float4(0.,0.,.55,.1):
+                kind==6.?float4(0.,.053,0.,.041):float4(0.,0.,0.,.13);
+            return normalize(float3(-dot(w,dx),dot(w,dy),1.));
+        )"),CMOT_Float3,-900,-570,{{TEXT("code"),Sheet},{TEXT("fibre"),Groove},{TEXT("st"),UV}}));
         auto* Detail=G.Code(TEXT("Timber, stone, textile, plaster and glaze"),TEXT(
             "float k=floor(f.x+.5);float2 p=uv;\n"
             "float m=0.;\n"
-            "if(k==1.)m=(d.r-.5)*.74;\n"
+            "if(k==1.)m=(d.r-.5)*.87;\n"
             "else if(k==2.)m=(d.g-.5)*.69;\n"
-            "else if(k==3.)m=(d.b-.5)*.48;\n"
+            "else if(k==3.)m=(d.b-.5)*.59;\n"
             "else if(k==4.)m=(d.a-.5)*.25;\n"
             "else if(k==5.)m=pow(saturate(1.-21.*abs(sin(p.x*6.28+sin(p.y*4.+d.a*1.2)*1.1+d.g*.65))),2.)*.83+(d.a-.5)*.7;\n"
             "else if(k==6.)m=(d.g-.5)*.19+(d.a-.5)*.19;\n"
@@ -63,8 +79,9 @@ static UMaterial* HomeFinish(UTexture* Grain,UTexture* White,bool Clear,bool Mir
         auto* AO=G.Mul(Colour,G.Value(1.f,-2140,-1500),-1930,-1480,4);
         auto* Albedo=G.Code(TEXT("Local occlusion and fibre"),TEXT(
             "float3 rgb=pow(max(float3(.015,.015,.015),c),2.20);\n"
-            "return saturate(rgb*(1.+detail)*(.43+.57*ao));"),CMOT_Float3,-1330,-1265,
-            {{TEXT("c"),Colour},{TEXT("ao"),AO},{TEXT("detail"),Detail}});
+            "if(id.x>8.5)rgb=words.rgb;\n"
+            "return saturate(rgb*(1.+detail)*(.34+.66*ao));"),CMOT_Float3,-1330,-1265,
+            {{TEXT("c"),Colour},{TEXT("ao"),AO},{TEXT("detail"),Detail},{TEXT("id"),Sheet},{TEXT("words"),Labels}});
         D->BaseColor.Connect(0,Albedo);
         D->AmbientOcclusion.Connect(0,AO);
         D->Roughness.Connect(0,G.Code(TEXT("Finish"),TEXT("return clamp(r.x-m*.25,.045,.97);"),CMOT_Float1,-940,-895,
@@ -85,12 +102,13 @@ void BakeResidence(){
     if(!FFileHelper::LoadFileToString(Text,*(Root()/TEXT("bake/residence.json")))||
        !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Spec))UE_LOG(LogTemp,Fatal,TEXT("Run Tools/residence.py first"));
     auto* Grain=Picture(TEXT("Textures/T_Residence"),Root()/TEXT("bake/T_Residence.png"),TEXT("PBR"));
+    auto* Print=Picture(TEXT("Textures/T_HomePrint"),Root()/TEXT("bake/T_HomePrint.png"),TEXT("D"));
     auto* White=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Field/T_Intact.T_Intact"));
     if(!White)UE_LOG(LogTemp,Fatal,TEXT("Missing fallback damage state"));
     MatMap Mats;
-    Mats.Add(TEXT("Surface"),HomeFinish(Grain,White,false));
-    Mats.Add(TEXT("Pane"),HomeFinish(Grain,White,true));
-    Mats.Add(TEXT("Mirror"),HomeFinish(Grain,White,false,true));
+    Mats.Add(TEXT("Surface"),HomeFinish(Grain,Print,White,false));
+    Mats.Add(TEXT("Pane"),HomeFinish(Grain,Print,White,true));
+    Mats.Add(TEXT("Mirror"),HomeFinish(Grain,Print,White,false,true));
     for(auto& Entry:Spec->GetObjectField(TEXT("models"))->Values){
         const FString Key(*Entry.Key);
         auto Model=Entry.Value->AsObject();

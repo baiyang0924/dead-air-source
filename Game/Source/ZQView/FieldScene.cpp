@@ -73,6 +73,7 @@ void FFieldScene::Init(){
         }
     }
     Ranger=Asset<USkeletalMesh>(TEXT("Models/"),TEXT("SK_Ranger"));
+    Warden=Asset<USkeletalMesh>(TEXT("Models/"),TEXT("SK_Warden"));
     LoadClips();
     Plan=Asset<UTexture2D>(TEXT("Textures/"),TEXT("T_Campus"));
     for(int K=0;K<3;++K)Sprites[K]=Asset<UTexture2D>(TEXT("Textures/"),FString::Printf(TEXT("T_FX%d"),K));
@@ -80,7 +81,7 @@ void FFieldScene::Init(){
     Dust=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Sprite"));
     Additive=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Fire"));
     Quad=Keep(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane")));
-    InitMask();InitWeather();InitShelter();InitFixtures();InitTrails();
+    InitMask();InitWeather();InitShelter();InitFixtures();InitTrails();InitFinale();
     P.Residence=MakeShared<FResidenceScene>(P);
     if(!P.Residence->Init(&S.world,Damage))Missing.Add(TEXT("Residence"));
     UE_LOG(LogTemp,Display,TEXT("Tidefront scene loaded %d static models, %d motions, %d missing."),Library.Num(),Clips.Num(),Missing.Num());
@@ -104,7 +105,7 @@ void FFieldScene::Reset(){
     for(auto& F:Fragments){if(F.Shape)F.Shape->SetVisibility(false);F.Life=0;}
     for(auto& F:FX){if(F.Plane)F.Plane->SetVisibility(false);F.Life=0;}
     for(auto& F:Sparks){if(F.Light)F.Light->SetVisibility(false);F.Life=0;}
-    ResetTrails();ResetAir();ClearScorch();ResetFixtures();ResetMask();
+    ResetTrails();ResetAir();ClearScorch();ClearFinale();ResetFixtures();ResetMask();
     if(P.Residence)P.Residence->Reset();
 }
 void FFieldScene::FrameUpdate(float DT){
@@ -112,10 +113,15 @@ void FFieldScene::FrameUpdate(float DT){
     UpdateMask();MoveFixtures(DT);
     if(P.Residence)P.Residence->Update(DT,G.Camera);
     if(G.ShowKit||DisplayKey>=0)Inspection();
-    if(!DT)return;
+    if(!DT){
+        // A paused screening still permits changing the observer. Reproject
+        // the volume against the new depth buffer at the same world tick.
+        if(G.Chapter)RenderFinale(0.f);
+        return;
+    }
     for(const auto& Q:S.players)Animate(Soldiers[Q.id],Q,DT);
     for(int I=0;I<tf::MAX_VEH;++I)Drive(Rides[I],S.vehicles[I],DT);
-    Weapon(DT);AirSupport(DT);
+    Weapon(DT);AirSupport(DT);RenderFinale(DT);
     Effects(DT);RenderTrails(DT);
 }
 void FFieldScene::Drive(shore::Motor& Motor,const tf::Vehicle& V,float DT){

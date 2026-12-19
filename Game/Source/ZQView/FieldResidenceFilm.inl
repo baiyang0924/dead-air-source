@@ -40,6 +40,25 @@ constexpr FRoomShot Dispatch[]={
     {240,{.512f,4.64f,1.575f},{.212f,4.718f,1.429f},{-.037f,3.679f,1.588f},{.012f,3.632f,1.521f},47,56},
     {180,{-.51f,2.259f,1.422f},{-.095f,2.412f,1.612f},{0,5.413f,1.68f},{0,5.88f,1.61f},70,78}
 };
+// Optional reverse angle for checking the hand against the headset.
+constexpr FRoomShot MicAngle={240,{-.653f,4.201f,1.512f},{-.385f,4.319f,1.684f},
+    {-.124f,3.829f,1.616f},{-.097f,3.793f,1.627f},53,46};
+// Lens moves use the live component pivot, so the close shots use the same
+// meshes, attachments, hands and materials as an ordinary nearby player.
+constexpr FRoomShot Portrait[]={
+    {210,{.248f,-.601f,.143f},{.063f,-.508f,.147f},{.207f,0,.062f},{.042f,0,.064f},40,39},
+    {180,{.229f,.462f,.137f},{.47f,.467f,.097f},{.053f,0,.074f},{.053f,0,.079f},37,35},
+    {210,{.743f,-.294f,.23f},{.491f,-.476f,.158f},{.281f,0,.056f},{.128f,0,.043f},49,48},
+    {210,{-.748f,4.237f,1.724f},{-.317f,4.435f,1.595f},{-.109f,3.741f,1.64f},{-.028f,3.763f,1.627f},47,41},
+    {210,{.639f,4.341f,1.312f},{.342f,4.316f,1.691f},{-.013f,3.747f,1.304f},{-.032f,3.686f,1.61f},44,39}
+};
+constexpr FRoomShot StillLife[]={
+    {180,{-.812f,5.472f,1.081f},{-.827f,5.236f,1.053f},{-1.213f,5.322f,.814f},{-1.283f,5.271f,.821f},45,41},
+    {180,{-.851f,5.723f,1.409f},{-1.014f,6.021f,1.31f},{-1.49f,5.92f,1.321f},{-1.49f,5.926f,1.345f},48,43},
+    {180,{-.836f,6.188f,1.084f},{-.817f,5.879f,.906f},{-1.175f,5.844f,.81f},{-1.345f,5.783f,.901f},44,55},
+    {180,{-.433f,6.984f,1.593f},{-.48f,7.252f,1.761f},{-1.032f,7.124f,1.61f},{-1.027f,7.143f,1.675f},54,59},
+    {180,{-.204f,-.716f,1.37f},{-.212f,-.546f,1.182f},{-.074f,-.073f,1.198f},{-.068f,-.064f,1.22f},52,50}
+};
 struct FSuiteTrack {
     const FRoomShot* Shot=nullptr;
     int Frame=0,Index=0;
@@ -49,6 +68,8 @@ struct FSuiteTrack {
         if(Mode==TEXT("entry"))Table=MakeArrayView(HallTour);
         else if(Mode==TEXT("study"))Table=MakeArrayView(StudyTour);
         else if(Mode==TEXT("evening"))Table=MakeArrayView(Evening);
+        else if(Mode==TEXT("portrait"))Table=MakeArrayView(Portrait);
+        else if(Mode==TEXT("stilllife"))Table=MakeArrayView(StillLife);
         else Table=MakeArrayView(Dispatch);
         Frame=Game.QATime-91;
         for(auto& Row:Table){
@@ -57,6 +78,48 @@ struct FSuiteTrack {
         }
     }
 };
+}
+static void CheckPortrait(FFieldGame& G){
+    const auto& Actor=G.Scene->Soldiers[1];
+    auto* Body=Actor.Body;
+    auto* Rifle=Actor.Firearm[0];
+    const bool Ready=Body&&Body->IsVisible()&&Body->GetSkinnedAsset()==G.Scene->Warden
+        &&Rifle&&Rifle->IsVisible()&&Body->BoneSpaceTransforms.Num()==66&&G.Scene->Parents.Num()==66;
+    G.Expect(Ready,TEXT("close portrait mesh and rifle visible"));
+    if(!Ready)return;
+    auto Point=[&](int Index){
+        FVector V=FVector::ZeroVector;
+        for(int I=Index;I>=0;I=G.Scene->Parents[I])V=Body->BoneSpaceTransforms[I].TransformPosition(V);
+        return V;
+    };
+    auto IndexJoint=[&](int I){
+        return Rifle->GetComponentTransform().InverseTransformPosition(Body->GetComponentTransform().TransformPosition(Point(I)));
+    };
+    const FVector End=IndexJoint(30),Mid=IndexJoint(29),A=Point(58),B=Point(63);
+    const auto& Subject=G.S->players[1];
+    G.Expect(Subject.grounded&&Subject.vel.flat()<.001f&&Actor.Pose==16&&Actor.AimWeight<.001f,
+        TEXT("grounded presenter remains idle"));
+    G.Expect(End.Y>2.0&&Mid.Y>2.0&&End.X>Mid.X+1.5,
+        TEXT("resting finger stays on the outside of the receiver"));
+    G.Expect(FMath::Abs(A.Z-B.Z)<.7&&FMath::Abs(A.Z-11.6)<.6&&FMath::Abs(B.Z-11.9)<.6
+        &&FMath::Abs(A.X-B.X)<38.,TEXT("balanced stationary boot contacts"));
+    G.Record(FString::Printf(TEXT("pose %d index %.3f %.3f %.3f ankles %.3f %.3f"),
+        Actor.Pose,End.X,End.Y,End.Z,A.Z,B.Z));
+}
+static void CheckMic(FFieldGame& G,bool Listening){
+    auto& Subject=G.Scene->Soldiers[1];
+    auto* C=Subject.Body;
+    if(!C||!C->IsVisible()){G.Expect(false,TEXT("radio performer visible"));return;}
+    auto Head=C->GetBoneTransform(6);
+    const auto Fingers=Head.InverseTransformPosition(C->GetBoneTransform(44).GetLocation());
+    const auto Elbow=C->GetBoneTransform(34).GetLocation()-Head.GetLocation();
+    G.Expect(G.S->players[1].grounded&&Subject.Pose==16,TEXT("radio actor grounded"));
+    if(Listening){
+        G.Expect(FVector::Distance(Fingers,FVector(1.2,-14.1,4.1))<4.3&&Elbow.Z<-9.,
+            TEXT("open glove on left cup, elbow below head"));
+    }else G.Expect(Fingers.Z<-13.,TEXT("glove returns to grip"));
+    G.Record(FString::Printf(TEXT("headset %d local %.3f %.3f %.3f elbow %.3f"),
+        int(Listening),Fingers.X,Fingers.Y,Fingers.Z,Elbow.Z));
 }
 static void SuiteCheck(FFieldGame& G){
     FSuiteTrack Shot(G);
@@ -73,22 +136,25 @@ static void SuiteCheck(FFieldGame& G){
         G.Expect(G.S->world.nDoor==1,TEXT("physical door opened"));
     }
     if(G.Proof==TEXT("entry")&&N==1111)G.Expect(G.S->world.nDoor==2,TEXT("closed behind camera"));
-    if(G.Proof==TEXT("dispatch")){
+    if(G.Proof==TEXT("dispatch")||G.Proof==TEXT("portrait")){
         auto& A=G.S->players[1];
         if(N==18){
             A.active=A.ready=A.human=true;A.team=1;A.hp=100;A.height=1.78f;
             A.kit.role=0;A.kit.main=0;A.shield=0;
+            // Spawn once and let the mover find the actual room floor. Forcing
+            // the offset every frame kept renewing the airborne pose.
+            A.p=R.point(-.09f,3.63f,.03f);A.vel={};A.grounded=false;
         }
-        float T=N-91.f;
+        float T=G.Proof==TEXT("portrait")?0.f:N-91.f;
         auto On=[&](float X,float Y){return tf::smooth(X,Y,T);};
-        G.FilmRadio=On(61,109)*(1.f-On(360,401))+On(551,618)*(1.f-On(792,837));
-        auto Tap=[&](float Start){return On(Start,Start+4)*(1.f-On(Start+4,Start+11));};
-        G.FilmRadio-=.118f*(Tap(675)+Tap(699));
-        G.FilmHead=6.f-12.f*On(115,168)+9*On(242,312)-11*On(641,700);
-        A.p=R.point(-.09f,3.63f,.03f);A.vel={};A.grounded=true;
-        A.yaw=G.S->input[1].yaw=.313f-.257f*On(116,263)+.36f*On(703,911);
-        A.pitch=G.S->input[1].pitch=-.08f+.18f*On(188,297)-.22f*On(662,771);
+        // One deliberate radio cue. Hold the stance across the edit.
+        G.FilmRadio=On(76,136)*(1.f-On(355,415));
+        G.FilmHead=-3.24f*On(97,163)*(1.f-On(360,418));
+        A.yaw=G.S->input[1].yaw=.157f;
+        A.pitch=G.S->input[1].pitch=-.018f-.041f*On(282,297)*(1.f-On(299,322));
     }
+    if(G.Proof==TEXT("portrait")&&Shot.Frame==Shot.Shot->Length/2)CheckPortrait(G);
+    if(G.Proof==TEXT("dispatch")&&(N==105||N==285||N==391||N==586))CheckMic(G,N==285||N==391);
     auto Frame=Shot.Frame;
     if(Frame==14||Frame==Shot.Shot->Length/2||Frame==Shot.Shot->Length-8)
         G.Record(FString::Printf(TEXT("cut%02d_%04d"),Shot.Index,N),true);
@@ -97,37 +163,44 @@ static void SuiteCamera(FFieldGame& G,APlayerController& PC){
     FSuiteTrack Shot(G);
     if(!Shot.Shot)return;
     if(Shot.Frame==0&&PC.PlayerCameraManager)PC.PlayerCameraManager->SetGameCameraCutThisFrame();
-    auto& Path=*Shot.Shot;
+    const bool Profile=G.Proof==TEXT("dispatch")&&Shot.Index==1&&FParse::Param(FCommandLine::Get(),TEXT("FieldProfile"));
+    auto& Path=Profile?MicAngle:*Shot.Shot;
     float U=tf::sat(float(Shot.Frame)/Path.Length);
     float T=tf::mix(U,shore::Ease(U),.354f);
     const auto Room=FResidenceScene::ModelRoom();
     auto At=[&](tf::V A,tf::V B){auto Q=tf::mix(A,B,T);return shore::Pos(Room.point(Q.x,Q.y,Q.z));};
     G.Camera=At(Path.From,Path.To);
-    const FVector Target=At(Path.LookA,Path.LookB);
+    FVector Target=At(Path.LookA,Path.LookB);
+    const bool Macro=G.Proof==TEXT("portrait")&&Shot.Index<3;
+    if(Macro){
+        auto* Gun=G.Scene->Soldiers[1].Firearm[0];
+        if(Gun&&Gun->IsVisible()){
+            auto FromGun=[&](tf::V A,tf::V B){
+                const auto V=tf::mix(A,B,T);
+                return Gun->GetComponentTransform().TransformPosition(100.*FVector(V.x,V.y,V.z));
+            };
+            G.Camera=FromGun(Path.From,Path.To);
+            Target=FromGun(Path.LookA,Path.LookB);
+        }
+    }
     G.Facing=(Target-G.Camera).Rotation();
-    const bool Radio=G.Proof==TEXT("dispatch");
-    const bool Close=(G.Proof==TEXT("entry")&&(Shot.Index==3||Shot.Index==5||Shot.Index==6))
-                      ||(G.Proof==TEXT("study")&&(Shot.Index==1||Shot.Index==2));
+    const bool Radio=G.Proof==TEXT("dispatch")||G.Proof==TEXT("portrait");
     auto& PP=G.P.Lens->PostProcessSettings;
     PP.bOverride_BloomIntensity=true;PP.BloomIntensity=Radio?.325f:.26f;
     PP.bOverride_VignetteIntensity=true;PP.VignetteIntensity=Radio?.47f:.27f;
-    PP.bOverride_MotionBlurAmount=true;PP.MotionBlurAmount=Radio?.34f:.22f;
-    PP.bOverride_MotionBlurMax=true;PP.MotionBlurMax=1.34f;
+    PP.bOverride_MotionBlurAmount=true;PP.MotionBlurAmount=0.f;
+    PP.bOverride_MotionBlurMax=true;PP.MotionBlurMax=0.f;
     PP.bOverride_MotionBlurTargetFPS=true;PP.MotionBlurTargetFPS=60;
-    PP.bOverride_DepthOfFieldEnabled=true;PP.DepthOfFieldEnabled=Radio||Close;
-    PP.bOverride_DepthOfFieldFstop=PP.bOverride_DepthOfFieldFocalDistance=Radio||Close;
+    PP.bOverride_DepthOfFieldEnabled=true;PP.DepthOfFieldEnabled=Radio;
+    PP.bOverride_DepthOfFieldFstop=PP.bOverride_DepthOfFieldFocalDistance=Radio;
     PP.bOverride_DepthOfFieldSensorWidth=true;PP.DepthOfFieldSensorWidth=36.f;
-    PP.DepthOfFieldFstop=Radio?2.52f:3.5f;
+    PP.DepthOfFieldFstop=Macro?10.f:Radio?7.1f:11.f;
     PP.DepthOfFieldFocalDistance=float((Target-G.Camera).Size());
     G.P.Lens->PostProcessBlendWeight=1.f;
     if(Radio){
-        float Seconds=float(G.QATime)/60.f;
-        G.Facing.Pitch+=.138f*FMath::Sin(Seconds*3.67f)+.032f*FMath::Sin(Seconds*9.72f);
-        G.Facing.Yaw+=.109f*FMath::Cos(Seconds*5.82f);
-        G.Facing.Roll=.55f*FMath::Sin(Seconds*2.47f);
         PP.bOverride_ColorSaturation=true;PP.ColorSaturation=FVector4(1.,1.,1.,.87);
         FVector Actor=shore::Pos(G.S->players[1].p);
-        PP.DepthOfFieldFocalDistance=float(FVector::DotProduct(Actor+FVector(0,-8,159)-G.Camera,G.Facing.Vector()))-5.f;
+        if(!Profile&&!Macro&&G.Proof!=TEXT("portrait"))PP.DepthOfFieldFocalDistance=float(FVector::DotProduct(Actor+FVector(0,-8,159)-G.Camera,G.Facing.Vector()))-5.f;
         auto& Body=G.Scene->Soldiers[1];
         if(Body.Body)Body.Body->SetLightingChannels(true,true,false);
         if(Body.Pack)Body.Pack->SetLightingChannels(true,true,false);
@@ -146,7 +219,7 @@ static void SuiteCamera(FFieldGame& G,APlayerController& PC){
                 Key->SetAttenuationRadius(375.f);
             }
             Key->SetWorldLocation(Actor+Offsets[I]);
-            Key->SetIntensity((I?12200.f:26500.f)*Scale);
+            Key->SetIntensity((I?24400.f:34000.f)*Scale);
             Key->SetVisibility(true);
         }
     }

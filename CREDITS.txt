@@ -117,6 +117,8 @@ https://github.com/cktang88/3d-fps#credits--licences
 
 05   声音和视觉效果
 
+    “白昼”的体积云柱、火焰、裂解材质、低频冲击与楼体断裂音轨为本作生成。局内移动的外墙、钟面与屋顶取自上述校区模型，并沿用原表面材质。
+    近景人物沿用所列角色的骨架与贴图，重新处理衣料、护目镜、头盔、面罩、装备和表面细节。书名、面板、终端和铭牌均为游戏内虚构设计。
     Unity Labs  ·  Explosion01, WispySmoke02, Flame03  ·  CC0
     https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks
     经上述 3d-fps 汇编转码，游戏使用序列图制作粒子效果。

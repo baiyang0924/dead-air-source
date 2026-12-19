@@ -10,6 +10,9 @@
 // Off-screen only. Drive production commands and inspect the actual frame
 // components. AirCamera changes the observer, never the delivery timeline.
 void FFieldGame::AirCheck(){
+    if(Proof==TEXT("steady")){SteadyCheck();return;}
+    if(Proof==TEXT("gallery")){ChapterCheck();return;}
+    if(WhiteTest()){WhiteCheck();return;}
     if(ClockTest()){ClockCheck();return;}
     if(HomeTest()){HomeCheck();return;}
     using namespace shore;
@@ -99,7 +102,7 @@ void FFieldGame::AirCheck(){
         if(N==682)Take(TEXT("09-sweep"));
         if(N==724)Take(TEXT("10-pass"));
         if(N==804){
-            Expect(S->metrics.landed==28&&S->metrics.shots==0,TEXT("no firing while tracking"));
+            Expect(S->metrics.landed==tf::Sortie::COUNT&&S->metrics.shots==0,TEXT("no firing while tracking"));
             Take(TEXT("11-plumes"));
         }
         if(N==850){
@@ -312,6 +315,8 @@ void FFieldGame::AirCheck(){
 }
 
 void FFieldGame::AirCamera(APlayerController& PC){
+    if(Proof==TEXT("steady")||Proof==TEXT("gallery"))return;
+    if(WhiteTest()){if(FilmEye)WhiteCamera(PC,Proof==TEXT("fallout")?1:Proof==TEXT("ash")?2:0);return;}
     if(ClockTest()){ClockCamera(PC);return;}
     if(HomeTest()){HomeCamera(PC);return;}
     if(!InGame||!Me().alive())return;

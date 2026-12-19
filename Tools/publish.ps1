@@ -12,6 +12,11 @@ if($LASTEXITCODE){exit $LASTEXITCODE}
 if($All -or $Bake){
     if($All){ & ./Tools/ue.ps1 FieldArt }else{ & ./Tools/ue.ps1 Actors }
     if($LASTEXITCODE){exit $LASTEXITCODE}
+    # The variant materials and close meshes override shared base assets.
+    foreach($pass in 'Hero','Curtain','Breakaway','Residence'){
+        & ./Tools/ue.ps1 $pass
+        if($LASTEXITCODE){exit $LASTEXITCODE}
+    }
     $spec=Get-Content Art/bake/field.json -Raw | ConvertFrom-Json -AsHashtable
     # Only retire obsolete, generated actor textures and instances. Never cross
     # into the original campus material library or the map.
@@ -30,4 +35,3 @@ if($All -or $Bake){
 if($LASTEXITCODE){exit $LASTEXITCODE}
 if(!(Test-Path "Release/$ID/Windows/TidefrontZQ.exe")){throw "Missing packaged game"}
 if(Test-Path ./Tools/bundle.ps1){ & ./Tools/bundle.ps1 $ID }
-

@@ -8,11 +8,12 @@
 // input queue as the player and measure actual first-surface collisions.
 void FFieldGame::ClockCheck(){
     const int N=QATime;
-    const bool High=Proof!=TEXT("eave"),Watch=Proof==TEXT("chime");
+    const bool SamePass=FParse::Param(FCommandLine::Get(),TEXT("FieldContinuity"));
+    const bool High=SamePass||Proof!=TEXT("eave"),Watch=Proof==TEXT("chime");
     if(N==15){
         Select(shore::Local);NumSlot=4;Setup.bots=false;Setup.map=0;
         Setup.mode=tf::Mode::Conquest;
-        Setup.weather=Watch?tf::Weather::Afternoon:High?tf::Weather::Sunset:tf::Weather::AfterRain;
+        Setup.weather=SamePass?tf::Weather::Sunset:Watch?tf::Weather::Afternoon:High?tf::Weather::Sunset:tf::Weather::AfterRain;
         Kit={};Start();Respawn();
     }
     if(N<18)return;
@@ -45,25 +46,29 @@ void FFieldGame::ClockCheck(){
         Expect(Visible>=20&&Scene->Flights[Q.team].Hull->IsVisible(),TEXT("real bomber and payloads"));
         Expect(Scene->WakeLines.Mesh&&Scene->WakeLines.Mesh->IsVisible(),TEXT("descending trails"));
     }
-    for(int Frame:{62,276,387,461,535,571,592,609,622,630,638,649,664,680,698,717,756,819,891,955}){
+    for(int Frame:{62,276,387,461,535,571,592,609,622,630,638,649,664,680,698,717,738,756,782,819,853,891,955,1037,1156,1230,1326}){
         if(N==Frame)Record(FString::Printf(TEXT("f%04d"),N),true);
     }
-    if(N==972){
+    if(N==1350){
         auto& R=S->metrics;
         Record(FString::Printf(TEXT("first contacts %d of %d on marked object, %d on all structures, changes %d"),
             R.impactGroup[Label],R.landed,R.buildingImpacts,int(S->world.changes.size())));
-        Expect(R.impactGroup[Label]>=14&&R.buildingImpacts>=R.impactGroup[Label],TEXT("first contact on building"));
-        Expect(R.landed==28&&R.payloads==28&&R.buildingPasses==1,TEXT("single complete compact pass"));
+        Expect(R.impactGroup[Label]>0&&R.buildingImpacts>=R.impactGroup[Label],TEXT("first contact on building"));
+        Expect(R.landed==tf::Sortie::COUNT&&R.payloads==56&&R.buildingPasses==1,TEXT("single complete wide pass"));
+        Expect(S->world.ruins[10].gone()&&S->world.ruins[11].gone()&&S->world.razed==2,TEXT("complete building fall"));
         Expect(S->world.changes.size()>200&&!R.badPosition&&Scene->Missing.IsEmpty()&&SoundHealthy(),TEXT("changed structure"));
         FilmEye=Hide=false;Leave();QAStage=99;
     }
 }
 void FFieldGame::ClockCamera(APlayerController& PC){
     if(!InGame||!Me().alive()||!FilmEye)return;
-    const int N=QATime;
+    const int N=Chapter?S->tick+15:QATime;
     auto& F=S->flights[Me().team];
-    const bool Close=Proof==TEXT("peal"),Wide=Proof==TEXT("chime");
+    const bool MixClose=N<245||(N>=596&&N<819);
+    const bool Close=Chapter?(TakeAngle<0?MixClose:TakeAngle==0||(TakeAngle==1&&N<245)):Proof==TEXT("peal");
+    const bool Wide=Chapter?!Close&&TakeAngle<2:Proof==TEXT("chime");
     const auto Base=S->world.buildings[Wide||Close?10:11].center;
+    const auto Across=S->world.buildings[11].center-Base;
     const auto Along=tf::forward(F.yaw),Side=tf::right(F.yaw),U=tf::UP;
     auto Set=[&](tf::V Eye,tf::V Look,float FovAngle,float Bank=0){
         Camera=shore::Pos(Eye);Facing=(shore::Pos(Look)-Camera).Rotation();Facing.Roll=Bank;
@@ -71,7 +76,9 @@ void FFieldGame::ClockCamera(APlayerController& PC){
         P.Zoom=FovAngle;P.Lens->SetFieldOfView(FovAngle);
     };
     auto Cut=[&](int Start,int End){
-        if(N==Start&&PC.PlayerCameraManager)PC.PlayerCameraManager->SetGameCameraCutThisFrame();
+        const int Code=100+Start+(Close?2000:Wide?4000:6000);
+        if(WhiteAngle!=Code&&PC.PlayerCameraManager)PC.PlayerCameraManager->SetGameCameraCutThisFrame();
+        WhiteAngle=Code;
         return tf::sat(float(N-Start)/(End-Start));
     };
     const auto Ship=F.ship(float(S->tick-F.start));
@@ -86,8 +93,9 @@ void FFieldGame::ClockCamera(APlayerController& PC){
             float T=Cut(446,596);
             Set(Ship-Along*42.f-Side*(7+21*T)+U*(6+18*T),Ship+Along*4.f-U*(2+7*T),54.f+T*5,-6.f+8.f*T);
         }else{
-            float T=Cut(596,972);
-            Set(Base+tf::V{-48.f-21*T,47.f-14*T,-52.f-23*T},Base+U*(56.f-11*tf::smooth(692,938,float(N))),49.f+9*T,-2.f+T*3.f);
+            float T=Cut(596,1350);
+            float Fall=tf::smooth(635,922,float(N));
+            Set(Base+tf::V{-38.f+26*T,58.f-12*Fall,-56.f-8*T},Base+U*(55.2f-49.2f*Fall)+Across*(.31f*Fall),47.f+20*Fall+3*T,-2.f+T*4.f);
         }
     }else if(Wide){
         if(N<427){
@@ -100,8 +108,9 @@ void FFieldGame::ClockCamera(APlayerController& PC){
             float T=Cut(552,613);
             Set(Ship-Along*(11+T*11.f)-Side*(16+14*T)-U*(10+8*T),Ship-Along*(4.f+7.f*T)-U*(1.9f+15*T*T),68-5*T,5-11*T);
         }else{
-            float T=Cut(613,972);
-            Set(Base+tf::V{68.f+16*T,89.f-34*T,-41.f-26*T},Base+U*(55-10*tf::smooth(707,948,float(N))),54-5*T,3-4*T);
+            float T=Cut(613,1350);
+            float Fall=tf::smooth(669,983,float(N));
+            Set(Base+tf::V{120.f-24*T,74.f-20*T,-81.f-56*T},Base+U*(32.f-25*Fall)+Across*(.38f+.53f*Fall),64-9*T,1.1f-1.5f*T);
         }
     }else{
         if(N<294){
@@ -114,8 +123,8 @@ void FFieldGame::ClockCamera(APlayerController& PC){
             float T=Cut(550,653);
             Set(Ship-Along*(26+T*19.f)-Side*(16+T*23.f)+U*(8-56*T),Ship-Along*(2.f+13*T)-U*(3+38*T*T),66,3-T*9);
         }else{
-            float T=Cut(653,972);
-            Set(F.center+tf::V{31.f+21*T,33.f-17*T,-32.f-21*T},F.center+U*(4+2*T),56,3-4*T);
+            float T=Cut(653,1350);
+            Set(Base+tf::V{37.f+36*T,89.f-23*T,-120.f-28*T},Base+U*(16-10*T),64,2-3*T);
         }
     }
 }

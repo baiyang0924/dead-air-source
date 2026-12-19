@@ -181,6 +181,24 @@ void FFieldScene::RenderTrails(float DT){
             }
         }
     }
+    const auto& Cue=S.world.white;
+    const float CueFrame=S.tick-Cue.start;
+    if(Cue.visible(S.tick)&&CueFrame>tf::Whiteout::RELEASE&&CueFrame<tf::Whiteout::IMPACT){
+        auto Tip=Cue.prop(CueFrame);
+        float Tau=tf::min(115.f,CueFrame-tf::Whiteout::RELEASE);
+        auto Rear=Tip+(Cue.prop(CueFrame-1)-Tip).unit()*2.68f;
+        if(CueFrame>tf::Whiteout::RELEASE+7){
+            Head(Pos(Rear),107.f,FColor(255,126,32,240));
+            Head(Pos(Rear),57.f,FColor(255,248,205,233));
+        }
+        for(int I=0;I<12;I++){
+            float A=I/12.f,B=(I+1)/12.f;
+            auto Start=I==0?Rear:Cue.prop(CueFrame-Tau*A);
+            auto End=Cue.prop(CueFrame-Tau*B);
+            Stroke(WakeLines,Pos(Start),Pos(End),122+431*A,122+431*B,FColor(255,235,192,Byte((1-A)*.7f)),FColor(238,211,172,Byte((1-B)*.7f)),Time*3+11*A,Time*3+11*B);
+            if(I==0)Stroke(LightLines,Pos(Start),Pos(End),91,41,FColor(255,188,70,220),FColor(255,60,14,0),1,0);
+        }
+    }
     for(const auto& V:S.vehicles)if(V.live()&&V.jet()&&!V.empty()){
         const auto& Motor=Rides[V.id];
         if(Motor.Pieces.IsEmpty()||!Motor.Pieces[0]->IsVisible())continue;

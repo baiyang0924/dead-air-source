@@ -26,7 +26,7 @@ static void overlappingPasses(Sim& s){
   check(s.requestPass(s.players[0],at,turn)&&s.requestPass(s.players[1],at,turn+PI*.5f),"both teams can call");
   check(!s.requestPass(s.players[2],at,0),"team order reserved");
   check(s.flights[0].altitude()!=s.flights[1].altitude(),"separate aircraft levels");
-  U32 released[2]{},spent[2]{};
+  U64 released[2]{},spent[2]{};
   for(int tick=1;tick<SUPPORT_TEAM;tick++){
    s.update();s.world.effects.clear();
    if(tick>=Sortie::END)continue;
@@ -37,7 +37,7 @@ static void overlappingPasses(Sim& s){
     released[side]=f.released;spent[side]=f.spent;
    }
   }
-  for(int side=0;side<2;side++)check(spent[side]==((1u<<Sortie::COUNT)-1)&&!s.flights[side].active(),"both passes complete");
+  for(int side=0;side<2;side++)check(spent[side]==((U64(1)<<Sortie::COUNT)-1)&&!s.flights[side].active(),"both passes complete");
   check(s.metrics.payloads==2*Sortie::COUNT&&s.metrics.landed==s.metrics.payloads,"no duplicate impacts");
   check(s.supportWait(s.players[2])==1&&!s.requestPass(s.players[2],at,0),"one tick early");
   s.update();
@@ -105,7 +105,7 @@ int main(){
   if(order.active())for(int j=0;j<Sortie::COUNT;j++)if(order.falling(j)){
    float frame=float(s.tick-order.start);
    auto pos=order.bomb(j,frame);
-   check(pos.finite()&&std::abs(dot(pos-order.center,right(order.yaw)))<4,"under flight path");
+   check(pos.finite()&&std::abs(dot(pos-order.center,right(order.yaw)))<order.halfWidth(),"under flight path");
    if(int(frame)==order.dropAt(j))check((pos-order.ship(frame)-order.rack(j)).len2()<.01f,"separation at modeled rack");
   }
   for(auto& e:s.world.effects)if(e.type==Blast){
@@ -113,7 +113,7 @@ int main(){
    float along=dot(e.p-target.center,forward(target.yaw));
    if(impacts==1)first=along;
    last=along;
-   check(std::abs(dot(e.p-target.center,right(target.yaw)))<4&&std::abs(along)<60,"all impacts inside line");
+   check(std::abs(dot(e.p-target.center,right(target.yaw)))<order.halfWidth()&&std::abs(along)<60,"all impacts inside line");
   }
  }
  printf("Air pass %d payloads, %d impacts over %.1f game units\n",s.metrics.payloads,impacts,last-first);

@@ -117,6 +117,8 @@ https://github.com/cktang88/3d-fps#credits--licences
 
 05   声音和视觉效果
 
+    “白昼”的体积云柱、火焰、裂解材质、低频冲击与楼体断裂音轨为本作生成。局内移动的外墙、钟面与屋顶取自上述校区模型，并沿用原表面材质。
+    近景人物沿用所列角色的骨架与贴图，重新处理衣料、护目镜、头盔、面罩、装备和表面细节。书名、面板、终端和铭牌均为游戏内虚构设计。
     Unity Labs  ·  Explosion01, WispySmoke02, Flame03  ·  CC0
     https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks
     经上述 3d-fps 汇编转码，游戏使用序列图制作粒子效果。
@@ -135,4 +137,15 @@ https://github.com/cktang88/3d-fps#credits--licences
     《回寝》使用游戏中的智慧宿舍场景，未采用实拍画面或原声。
     中文对白使用 Qwen3-TTS 1.7B CustomVoice 的 Serena 与 Uncle_Fu 预设声音。
     配乐为两支短片单独制作，使用合成音色及 Versilian Studios 的 VSCO 2 Community Edition 采样。
+    VSCO 2 Community Edition   ·   CC0 1.0   ·   https://github.com/sgossner/VSCO-2-CE
+
+07   2.5.0 短片《白昼》《试音》及《三机位回放》
+
+    游戏制作  baiyang0924    /    免费游玩，请勿购买或转售。
+    两支短片均从本版 Windows 游戏客户端录制。人物为游戏虚构角色。
+    《白昼》含两次独立对局的实机画面、预设操作、引擎剧情、跟拍及部分半速回放。
+    《试音》含游戏内的角色、第一人称、装备和室内近景。未使用宿舍原视频与原声。
+    《三机位回放》使用同一版本、同一预设操作的分机位录制，每章按模拟帧同步。声音取自主画面的客户端录音，未加配音或配乐。
+    配音使用 Qwen3-TTS 1.7B CustomVoice 的 Serena 与 Uncle_Fu 合成预设声音。
+    配乐单独制作，使用合成音色和 Versilian Studios 的 VSCO 2 Community Edition 采样。
     VSCO 2 Community Edition   ·   CC0 1.0   ·   https://github.com/sgossner/VSCO-2-CE

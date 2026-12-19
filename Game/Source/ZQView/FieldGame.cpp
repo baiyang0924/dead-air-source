@@ -101,6 +101,7 @@ bool FFieldGame::Init(){
         if(FParse::Param(Args,TEXT("LocalPlay"))){Start();}
         if(FParse::Param(Args,TEXT("LocalNetwork"))){Select(shore::Find);}
         if(FParse::Param(Args,TEXT("CreateLan"))){Select(shore::Create);}
+        if(FParse::Param(Args,TEXT("Screening"))&&Page==Pg::Home)RunChapter(1);
     }
     MakingMovie=QA&&(Proof==TEXT("season")||Proof==TEXT("reel")||Proof==TEXT("spot"));
     FeedbackRoll=QA&&FParse::Param(Args,TEXT("FieldRoll"))&&
@@ -124,6 +125,7 @@ void FFieldGame::Reset(){
     Accum=Zoom=Stride=Pace=Bob=Dip=Rumble=Firing=0;
     LastPoints=DeathCount=0;LastHp=100;Seat=-1;SpawnAt=-1;ModsTarget=0;
     IncomingAt=LastAction=LastSpawn=ReloadAt=HurtAt=HitAt=FragAt=BlastAt=-10;
+    WhiteAngle=-1;InputSuspended=false;
     Cmd={};MatchAlive=false;Chase=true;ObservePass=false;ObserveWeight=0;Alerts.Reset();
     Scene->Reset();
 }
@@ -168,6 +170,7 @@ void FFieldGame::StartRound(){
     SetPage(Pg::Outfit);
 }
 void FFieldGame::Leave(){
+    Chapter=0;Frozen=false;FilmEye=false;Paused=false;TakeAngle=-1;
     if(Remote)Remote->disconnect();
     if(Host)Host->shutdown();
     Rooms.Reset();Remote.Reset();Host.Reset();

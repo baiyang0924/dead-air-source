@@ -39,7 +39,7 @@ void View::Support(){
             Diamond(At.X,At.Y,3.7,Col);
         }
         if(Plan.pattern){
-            for(int I=0;I<Sortie::COUNT;I+=2){
+            for(int I=0;I<Sortie::COUNT;++I){
                 Vec Point;
                 if(Project(Surface(Plan.bomb(I,Plan.dropAt(I)+Plan.fallTime())),Point)){
                     Rect(Point.X-1.6,Point.Y-1.6,3.2,3.2,Col);
@@ -81,7 +81,33 @@ void View::Support(){
         Rect(668,Middle-17,264,34,With(Deep,.85f));Rect(668,Middle-17,3,34,Tone);
         Text(800,Middle,Title,17,Tone,Strong,true);
     }
+    const auto& Cue=S.world.white;
+    if(Cue.visible(S.tick)&&!G.ObservePass){
+        const int Frame=S.tick-Cue.start;
+        const float Wait=(tf::Whiteout::IMPACT-Frame)*tf::STEP;
+        const FString Label=Wait>0?FString::Printf(TEXT("白昼    /    %.1f s"),Wait):
+            FString::Printf(TEXT("白昼    /    倒塌  %02d"),S.world.razed);
+        double Y=(Me.vehicle>=0&&!G.Chase?230.:134.)+Row*39.;
+        const bool Watch=Me.vehicle<0&&Me.alive();
+        double W=Watch?423.:231.;
+        Rect(800-W*.5,Y-17,W,35,With(Deep,.87f));
+        Rect(800-W*.5,Y-17,4,35,Flame);
+        Text(800,Y,Label+(Watch?TEXT("        按住  ")+G.KeyName(EKeys::V)+TEXT("  进入全景"):FString()),17,Paper,Strong,true);
+    }
     if(!Me.carrying()||Me.vehicle>=0||G.ObserveWeight>.3f)return;
+    if(Me.finale()){
+        if(Me.recovery>0)return;
+        const bool Lift=Me.raiseTime>0,Hold=Me.commitTime>0;
+        const auto C=Hold?Flame:Ice;
+        const float Progress=Lift?1.f-Me.raiseTime/Me.raiseDuration():Hold?1.f-Me.commitTime/Me.commitDuration():0.f;
+        FString Hint=Lift?TEXT("正在连接终端"):Me.releaseFirst?TEXT("请先松开按键"):Hold?TEXT("松开即可取消"):
+            TEXT("按住  ")+G.KeyName(EKeys::LeftMouseButton)+TEXT("  确认      /      ")+G.KeyName(EKeys::One)+TEXT("  收起");
+        Rect(545,555,510,92,With(Deep,.9f));Rect(545,555,4,92,C);
+        Text(800,580,TEXT("白昼    /    全场建筑坍塌    ·    本局仅一次"),19,Paper,Strong,true);
+        Text(800,619,Hint,17,C,Strong,true);
+        Rect(545,644,510*tf::sat(Progress),3,C);
+        return;
+    }
     const FString Fire=G.KeyName(EKeys::LeftMouseButton);
     Tint Col=Paper;
     FString Hint;

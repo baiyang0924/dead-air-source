@@ -258,7 +258,7 @@ void Sim::modify(int scope,U16 flags,int speed){
 void Sim::update(){
  if(phase!=Phase::Playing)return;
  tick++;time=tick*STEP;
- if((tick%8)==0&&nav.consumed!=world.changes.size()){
+ if(!nav.work.empty()||((tick%8)==0&&nav.consumed!=world.changes.size())){
   nav.update(world);metrics.navUpdates++;
  }
  for(auto& p:players)if(p.active){
@@ -298,7 +298,7 @@ void Sim::update(){
   }
  }
  for(auto& v:vehicles)if(v.valid)updateVehicle(v);
- stepShots();stepPacks();airStep();
+ stepShots();stepPacks();airStep();world.stageStep(tick);
  int previous=world.nResting;
  world.mobileHulls.clear();
  if(!world.detached.empty()||!world.falling.empty()){

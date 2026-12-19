@@ -22,7 +22,7 @@ void FFieldScene::Weapon(float DT){
         HandKey=-1;return;
     }
     const bool Grenade=Q.equipped==tf::Equipment::Grenade;
-    const bool Rocket=Q.launcher(),Device=Q.detonator()||Q.designating();
+    const bool Rocket=Q.launcher(),Device=Q.detonator()||Q.console();
     const bool OneHand=Q.throwable()||Device;
     const bool Spare=Rocket&&(Q.special>0||Q.effect(tf::Endless));
     bool Regular=!Q.carrying(),Rifle=Regular&&!Q.slot;
@@ -43,7 +43,7 @@ void FFieldScene::Weapon(float DT){
         Reload=Run=Recoil=0;AimLag=FVector::ZeroVector;Previous=G.Facing;
         FString Item=Grenade?FString(TEXT("W_Grenade")):Rocket?FString(TEXT("W_Launcher")):
             Q.satchel()?FString(TEXT("W_Satchel")):Q.detonator()?FString(TEXT("W_Trigger")):
-            Q.designating()?FString(TEXT("W_Pointer")):Firearms[Gun][0];
+            Q.console()?FString(TEXT("W_Pointer")):Firearms[Gun][0];
         SetMesh(Hands[0],Item,true);
         SetMesh(Hands[1],OneHand?FString():Prefix+(Support==2?TEXT("_Handle"):Support==1?TEXT("_Rest"):TEXT("_Left")),true);
         SetMesh(Hands[2],Prefix+TEXT("_Right"),true);
@@ -55,7 +55,7 @@ void FFieldScene::Weapon(float DT){
             SetMesh(Hands[1],TEXT("W_Contact"),true);
             SetMesh(Hands[4],TEXT("W_Switch"),true);
         }
-        SetMesh(Hands[5],Q.designating()?FString(TEXT("W_Dial")):Rocket?FString(TEXT("W_TubeRing")):Rifle?Optic:FString(),true);
+        SetMesh(Hands[5],Q.console()?FString(TEXT("W_Dial")):Rocket?FString(TEXT("W_TubeRing")):Rifle?Optic:FString(),true);
         SetMesh(Hands[6],Rifle?Muzzle:FString(),true);
         SetMesh(Hands[7],Firearm::Handle(Support),true);
         G.Chime(0,.6f);
@@ -84,19 +84,20 @@ void FFieldScene::Weapon(float DT){
     Recoil=Force*(Pistol?1.5f:Sniper?1.44f:Rocket?1.7f:1.f);
     FRotator D=(G.Facing-Previous).GetNormalized();Previous=G.Facing;
     AimLag=FMath::Lerp(AimLag,FVector(0,FMath::Clamp(D.Yaw,-4.,4.),FMath::Clamp(D.Pitch,-4.,4.)),
-        double(1.f-FMath::Exp(-DT*11.f)));
+        double(1.f-FMath::Exp(-DT*17.f)));
     const FVector Saddle=Glass(Gun,Scope,Spec);
     const float Lateral=float(Saddle.Y),OpticHeight=float(Saddle.Z);
     bool ThroughGlass=Rifle&&Scope>=1&&G.Zoom>=.83f;
     for(auto* Part:Hands)if(Part&&Part->bHiddenInGame!=ThroughGlass)Part->SetHiddenInGame(ThroughGlass);
     const float Focus=Rocket?19.56f:Pistol?(Gun==16?4.29f:4.86f):OpticHeight;
-    FVector Base=Grenade?FVector(29,13,-13):Q.satchel()?FVector(41,13,-13.1):Q.designating()?FVector(44,13.6,-13.9):Q.detonator()?FVector(41,12.6,-12.7):Rocket?FVector(32,18,-21.3):Pistol?FVector(36,11.4,-12.4):FVector(32,13.35,-19.7);
+    FVector Base=Grenade?FVector(29,13,-13):Q.satchel()?FVector(41,13,-13.1):Q.console()?FVector(44,13.6,-13.9):Q.detonator()?FVector(41,12.6,-12.7):Rocket?FVector(32,18,-21.3):Pistol?FVector(36,11.4,-12.4):FVector(32,13.35,-19.7);
     FVector ADS(Rocket?27.:Pistol?39.:Scope==2?26.:28.,Rocket?0.:-Lateral,-Focus);
-    if(Q.designating())ADS=FVector(44,14,-14.8);
+    if(Q.console())ADS=FVector(44,14,-14.8);
     FVector Offset=FMath::Lerp(Base,ADS,double(Z));
     const float Sweep=G.Bob;
-    const float Ambient=P.AllowSway?(1-Z)*.23f:0.f;
-    const float Lag=(1-Z)*(P.AllowSway?1.f:0.f);
+    const float Ambient=P.AllowSway?Move*.053f:0.f;
+    if(D.IsNearlyZero(.001)&&AimLag.SizeSquared()<.0016)AimLag=FVector::ZeroVector;
+    const float Lag=(1-Z)*(P.AllowSway?.52f:0.f);
     Offset.X-=Recoil*3.05f+Draw*7+Rush*3.f;
     Offset.Y+=FMath::Sin(Sweep)*Move*.92f+FMath::Sin(Time*2.02f)*Ambient-AimLag.Y*.43f*Lag+Refill*1.9f;
     Offset.Z+=FMath::Cos(Sweep*2.f)*Move*.6f+FMath::Sin(Time*2.32f)*Ambient-AimLag.Z*.29f*Lag;
@@ -144,8 +145,8 @@ void FFieldScene::Weapon(float DT){
         if(Q.satchel())Place(0,FVector(1.6,0,2.1),FRotator(-6,73,13));
         else Place(0,Grenade?FVector(2,0,0):FVector::ZeroVector);
         Place(2,Grenade?FVector(-1,0,4):Q.satchel()?FVector(-1,0,2.5):FVector(-1,0,1.7));
-        if(Q.designating()){
-            const float Orientation=tf::angleDelta(G.Cmd.yaw,Q.supportAxis)/tf::DEG;
+        if(Q.console()){
+            const float Orientation=Q.finale()?360.f*Phase:tf::angleDelta(G.Cmd.yaw,Q.supportAxis)/tf::DEG;
             Place(5,FVector(-4.09,0,7.97),FRotator(0,0,Orientation));
         }
         if(Q.detonator()){
@@ -198,4 +199,3 @@ void FFieldScene::Weapon(float DT){
     Port.Y*=ViewRatio;Port.Z*=ViewRatio;
     Nozzle=G.Camera+G.Facing.RotateVector(Port);
 }
-

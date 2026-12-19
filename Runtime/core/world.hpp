@@ -72,6 +72,30 @@ struct Lattice {
  float dirty=-1;
  int damage=0;
 };
+// The edit cursor is replicated once per changed band. A band contains all
+// the facade, interior and door IDs of one portion of an authored building.
+struct Ruin {
+ static constexpr int BANDS=96;
+ vector<int> order;
+ array<int,BANDS+1> edge{};
+ float height=0,reach=0;
+ int start=-1,duration=0,step=0,delay=0;
+ void clear(){start=-1;duration=step=0;}
+ bool gone()const{return step==BANDS;}
+ float amount()const{return step/float(BANDS);}
+};
+struct Whiteout {
+ // Timings belong to the fictional in-game cut, in simulation frames.
+ static constexpr int RELEASE=118,IMPACT=335,END=1575;
+ int start=-1;
+ V stage{};
+ bool used()const{return start>=0;}
+ bool visible(int tick)const{return used()&&tick>=start&&tick-start<END;}
+ V prop(float frame)const{
+  float t=sat((frame-RELEASE)/float(IMPACT-RELEASE));
+  return stage+UP*(214.f*(1.f-t*(.38f+.62f*t)))+V{17.f,0,-12.f}*sq(1.f-t);
+ }
+};
 struct World {
  static constexpr int GS=2,GX=448,GZ=320;
  static constexpr float TILE=.5f;
@@ -80,7 +104,10 @@ struct World {
  vector<Patch> roads;
  vector<Part> parts;
  vector<vector<Box>> pieces;
- vector<vector<int>> grid;
+ // Keep ground clearance queries independent of how many upper floors
+ // overlap a tile, even after every one of those floors has been removed.
+ static constexpr float WALK_CEILING=3.65f;
+ vector<vector<int>> grid,walkGrid;
  vector<float> height;
  vector<U8> groundType;
  vector<Pit> pits;
@@ -101,6 +128,16 @@ struct World {
  void refreshRubble(V c,float radius);
 
  vector<Lattice> lattice;
+ vector<Ruin> ruins;
+ Whiteout white;
+ static constexpr int SWEEP=-4, CURTAIN=-5;
+ int razed=0,swept=0;
+ void indexRuins();
+ bool stageRuin(int group,int start,int duration);
+ void advanceRuin(int group,int step,bool auth);
+ void setFinale(int tick,bool auth);
+ void stageStep(int tick);
+ bool scenic(int group)const{return group>=1&&group+1<int(buildings.size())&&(group<3||group>=10);}
  static bool installAtlas(const void* map,size_t n,const void* trees,size_t t);
  static void unloadAtlas();
  void rebuildSupport(int bid,bool initial);

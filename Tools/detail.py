@@ -8,6 +8,10 @@ from functools import lru_cache
 @lru_cache(None)
 def material(key):
     from fieldart import finish
+    if key.startswith("I_Q_"):return key
+    if key.startswith("I_H_"):
+        from hero import paint
+        return paint(key)
     if key.startswith('air_'):
         from hangar import aircraft_paint
         return aircraft_paint(key[4:])
@@ -81,7 +85,7 @@ class Rig:
     def loop(self,path,r,key='ink',segments=10):
         for a,b in zip(path,path[1:]):self.rod(a,b,r,key,segments)
 
-def helmet(mesh):
+def helmet(mesh,fitted=False):
     g=Rig(mesh,bone=6)
     # Double rim with high ear cuts for the headset.
     N=48
@@ -116,9 +120,11 @@ def helmet(mesh):
             x=-3.45+i*1.75
             y=(10.98-.035*x*x)*s
             g.rod((x,y-s,174),(x,y+s*.31,174),.4,'bolt',6)
+        if fitted:continue
         g.loop([(-12.88,2*s,173),(-10.8,3.7*s,178.5),(-7.5,4.5*s,181.49),(-2.84,5.2*s,182.55),(3.6,5*s,182.3),(9.2,3.4*s,180.1),(11.64,2*s,177.6)],.24,'ink',7)
         g.box((-.5,7.98*s,179.3),(7.7,1.,3.8),'web',(32*s,0,0),.27)
         for i in (-1,1):g.rod((11.6,i*1.8,177.3),(12.22,i*1.8,177.3),.25,'bolt',7)
+    if fitted:return
     # Narrow inset visor across the original eye protection.
     g.box((11.31,0,170.3),(2.7,15.95,4.11),'ink',(0,-6,0),.84)
     for s in (-1,1):
@@ -283,5 +289,3 @@ def rolling_kit(nodes,m,tag,ratio,basis):
         for x in (-218,-119,59):hull.rod((x,-70,205),(x,70,205),1.2,'band')
         turret.box((-83,0,221),(19,52,22),'case',bevel=2.57)
         for y in (-14,14):turret.box((-83,y,221),(20.9,6.35,23.5),'web')
-
-

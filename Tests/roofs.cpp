@@ -29,7 +29,7 @@ int main(){
   s.input[0].pitch=-.49f;step(s,23);
   auto& f=s.flights[0];
   check(f.active()&&f.pattern==plan.pattern&&std::abs(angleDelta(f.yaw,plan.yaw))<.0001f&&(f.center-plan.center).len()<.025f,"locked compact pass");
-  int count=0;float first=9999,last=-9999,high=0;int airborne=0;
+  int count=0;float first=9999,last=-9999,high=0;int airborne=0;float left=0,rightmost=0;
   for(int t=0;t<800;t++){
    step(s,1);
    int visible=0;
@@ -42,14 +42,19 @@ int main(){
    for(auto& e:s.world.effects)if(e.type==Blast&&e.b==SUPPORT_WEAPON){
     ++count;high=max(high,e.p.y);
     float along=dot(e.p-f.center,forward(f.yaw));first=min(first,along);last=max(last,along);
-    check(std::abs(dot(e.p-f.center,right(f.yaw)))<f.halfWidth(),"lateral bounds");
+    float across=dot(e.p-f.center,right(f.yaw));left=min(left,across);rightmost=max(rightmost,across);
+    check(std::abs(across)<f.halfWidth(),"lateral bounds");
    }
   }
   printf("Pattern %d, label hits %d, scenery %d of %d, visible %d, span %.1f/%.1f, FX peak %.1f, changes %d\n",
    int(plan.pattern),s.metrics.impactGroup[group],s.metrics.buildingImpacts,count,airborne,last-first,plan.laneLength(),high,int(s.world.changes.size()));
   check(s.world.changes.size()>100&&last-first<=plan.laneLength()+.45f,"changed the painted strip");
-  check(count==28&&count==s.metrics.landed&&airborne>15&&s.metrics.payloads==28,"single explosion per bomb");
-  check(s.metrics.impactGroup[group]>=22&&high>10.f,"building impacts");
+  check(count==Sortie::COUNT&&count==s.metrics.landed&&airborne>32&&s.metrics.payloads==56,"single explosion per bomb");
+  check(s.metrics.impactGroup[group]>0&&high>10.f,"actual contact with an intact structure");
+  check(rightmost-left>18.f&&last-first>21.f,"outer rows visible in both axes");
+  check(s.world.razed==2&&s.world.ruins[10].gone()&&s.world.ruins[11].gone(),"complete fall of clock and attached hall only");
+  check(s.world.ruins[group].start<s.world.ruins[21-group].start,"delayed adjoining section");
+  for(int piece:{10,11})for(int id:s.world.ruins[piece].order)check(!s.world.parts[id].live(),"no floating parts");
   check(!s.metrics.badPosition,"game positions");
  }
  r.capacity=32;r.bots=true;s.start(r,0);s.deploy(0,{});

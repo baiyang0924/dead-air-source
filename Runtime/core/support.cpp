@@ -74,7 +74,10 @@ bool Sim::requestPass(Player& p,V point,float angle,U8 pattern){
  lane.pattern=pattern;
  lane.center=pattern?point:extentCenter(point,lane.yaw);
  lane.center.y=pattern?point.y:world.ground(lane.center);
- if(pattern)metrics.buildingPasses++;
+ if(pattern){
+  metrics.buildingPasses++;
+  lane.stage=roofGroup(world,fromAbove(world,point));
+ }
  p.nextSupport=tick+SUPPORT_RECHARGE;p.shield=0;
  teamReady[p.team]=tick+SUPPORT_TEAM;
  aiRequest[p.team]=tick+60*(96+int(scramble(U32(tick+p.id))%38));
@@ -113,7 +116,7 @@ void Sim::airStep(){
   for(int n=0;n<Sortie::COUNT;n++){
    int drop=lane.dropAt(n);
    if(frame<drop)break;
-   U32 bit=1u<<n;
+   U64 bit=U64(1)<<n;
    if(lane.spent&bit)continue;
    if(!(lane.released&bit)){lane.released|=bit;metrics.payloads++;}
    if(frame==drop)continue;
@@ -131,15 +134,19 @@ void Sim::airStep(){
      int label=world.parts[surface.id].building;
      if(label>0&&label<int(metrics.impactGroup.size())){
       metrics.impactGroup[label]++;metrics.buildingImpacts++;
+      // A marked facade must be touched. The clock and its attached hall
+      // are two masks on one architectural set, with staggered timing.
+      if(label==lane.stage&&players[lane.owner].human&&world.scenic(label)){
+       if(world.stageRuin(label,tick+(label==10?0:22),clamp(119+int(world.ruins[label].height*1.22f),133,209))){
+        if(label==10)world.stageRuin(11,tick+85,205);
+        else if(label==11)world.stageRuin(10,tick+64,202);
+       }
+      }
      }
     }
-    // Compact bursts overlap. Balance cumulative damage so the first
-    // pair chips the facade, and successive impacts open deeper holes.
-    float weight=lane.pattern?sat(.34f+.031f*lane.pattern+.10f*sat(lane.center.y/50.f)+.083f*float(n%4)):1.f;
-    // Thin scenery should open progressively, instead of disappearing
-    // below the whole stream as soon as the first particles fire.
-    if(lane.pattern)weight*=mix(.57f+.36f*smooth(9.f,27.f,float(n)),1.f,smooth(20.f,42.f,lane.center.y));
-    boom(a+dir*(near-.14f),7.2f*weight,470.f*weight,lane.owner,SUPPORT_WEAPON,dir);
+    const float flourish=.89f+noise(U32(n*723)+19)*.21f;
+    const float scale=lane.pattern?(n%4<2?.76f:1.12f):1.23f;
+    boom(a+dir*(near-.14f),7.8f*scale*flourish,480.f*scale*flourish,lane.owner,SUPPORT_WEAPON,dir);
    }
   }
  }

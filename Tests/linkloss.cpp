@@ -3,6 +3,7 @@
 using namespace tf::net;
 int main(int argc,char** argv){
     const int n=clamp(argc>1?atoi(argv[1]):4,2,31);
+    const bool sweep=argc>2&&std::string(argv[2])=="sweep";
     loadWorld();
     auto a=std::make_unique<Sim>();
     auto h=std::make_unique<Host>(*a);h->autoRestart=false;
@@ -109,11 +110,21 @@ int main(int argc,char** argv){
     h->io.loss=1;
     a->tick+=a->rules.weatherAt(a->tick).blendTicks()+30;
     check(a->rules.setForecast(Weather::Moon,2,a->tick),"change to moon during outage");
+    // Exercise the heaviest edit while the host cannot transmit. Start
+    // just before the visual cue, with the pre-existing damage preserved.
+    if(sweep)w.setFinale(a->tick-Whiteout::IMPACT+6,true);
     auto start=now();
     while(now()-start<2.67)pump(11);
+    if(sweep)check(w.swept>0&&w.razed<47,"outage overlaps sweep");
     check(all([](Remote& r){return r.rejoining;}),"short recovery");
     h->io.loss=.065;
     until(7,allReady,"reconnect after 2.67s dropout");
+    if(sweep){
+        until(90,[&](){return w.razed==47&&exact()&&all([&](Remote& r){
+            return r.s.world.white.start==w.white.start&&r.s.world.razed==w.razed&&r.s.world.swept==w.swept;
+        });},"full campus after dropped cue");
+        printf("%d clients recovered %d buildings and %d edits after the blackout\n",n,w.razed,w.swept);
+    }
     until(9,exact,"reconnected stream");
     check(h->count()==n+1,"reconnect count");
     until(6,[&](){return all([&](Remote& r){return r.s.rules.forecastStart==a->rules.forecastStart&&r.s.rules.weather==Weather::Moon&&r.s.rules.pace==2;});},"recover changed weather after blackout");
@@ -123,6 +134,9 @@ int main(int argc,char** argv){
     h->nextMatch();
     until(9,allReady,"next match");
     check(fresh==w.digest(),"map reset");
+    if(sweep)check(!w.white.used()&&!w.swept&&all([](Remote& r){
+        auto& v=r.s.world;return !v.white.used()&&!v.swept&&!v.razed;
+    }),"no old finale in the next round");
     check(a->rules.weather==Weather::Mixed&&a->rules.forecastStart<0&&a->rules.pace==1,"forecast reset");
     digest();
     int dropped=h->io.dropped;

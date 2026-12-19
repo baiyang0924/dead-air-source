@@ -6,6 +6,7 @@ if(!$Folder){$Folder="Release/$Build/Windows"}
 $game=(Resolve-Path -LiteralPath "$Folder/TidefrontZQ.exe").Path
 $entries=@(
  @('启动游戏','','menu',0),
+ @('破坏演示','-Screening','screening',5),
  @('单人离线','-LocalPlay','local',4),
  @('创建局域网房间','-CreateLan','host',1),
  @('加入局域网房间','-LocalNetwork','rooms',2)

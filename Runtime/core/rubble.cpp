@@ -31,9 +31,11 @@ void World::removeRubble(int id){
  int a=cellX(p.lo().x-.02f),b=cellX(p.hi().x+.02f);
  int c=cellZ(p.lo().z-.02f),d=cellZ(p.hi().z+.02f);
  for(int z=c;z<=d;z++)for(int x=a;x<=b;x++){
-  auto& bucket=grid[z*GX+x];
-  auto it=std::find(bucket.begin(),bucket.end(),id);
-  if(it!=bucket.end()){*it=bucket.back();bucket.pop_back();}
+  for(auto* list:{&grid,&walkGrid}){
+   auto& bucket=(*list)[z*GX+x];
+   auto it=std::find(bucket.begin(),bucket.end(),id);
+   if(it!=bucket.end()){*it=bucket.back();bucket.pop_back();}
+  }
  }
  p.state={1,0,0};resting[id-fixedCount]=0;
 }
@@ -55,7 +57,9 @@ void World::settle(U64 bits,bool put){
  p.style=U8(scramble(source)%251);p.state={0,132,0};
  int a=cellX(p.lo().x-.02f),b=cellX(p.hi().x+.02f);
  int c=cellZ(p.lo().z-.02f),d=cellZ(p.hi().z+.02f);
- for(int z=c;z<=d;z++)for(int x=a;x<=b;x++)grid[z*GX+x].push_back(id);
+ for(int z=c;z<=d;z++)for(int x=a;x<=b;x++){
+  grid[z*GX+x].push_back(id);if(p.lo().y<=WALK_CEILING)walkGrid[z*GX+x].push_back(id);
+ }
  revision++;
  if(put)changes.push_back({-2,{bits,0,0}});
  else std::erase_if(detached,[&](const Tumble& chunk){return chunk.source==source;});

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>实机对比 · 失频地带 DEAD AIR</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--text:#f1eee5;--secondary:#b0b6bc;--accent:#ff9c60;--ink:#101316;--rule:#34393e}
+body{margin:0;background:var(--ink);color:var(--text);font:15px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:1860px;padding:16px clamp(12px,3.2vw,62px) 24px;margin:auto}
+header,footer,.buttons,.bar,.versions,.light,.paginator{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1,h2,p{margin:0}
+header{border-bottom:1px solid var(--rule);padding-bottom:12px}
+h1{font-size:18px;letter-spacing:.045em}
+h1 small,.meta,.num,.versions b{font:600 12px/1.4 Consolas,monospace;letter-spacing:.1em}
+h1 small{color:var(--accent);margin-left:12px}
+.meta,footer,.versions{color:var(--secondary)}
+.versions b{color:var(--text);font-size:14px}
+.versions b:last-child,.num{color:var(--accent)}
+.versions{font-size:13px;gap:12px;justify-content:flex-start}
+.versions i{border-top:1px solid var(--rule);width:24px}
+header p{font-size:12px;color:var(--secondary)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,16%);gap:clamp(18px,2vw,38px);align-items:start;margin-top:14px}
+aside{display:grid;gap:4px}
+aside small{font-size:12px;color:var(--secondary);letter-spacing:.16em;margin:14px 0 3px 4px}
+aside small:first-child{margin-top:0}
+button,select{font:inherit;color:inherit;background:#1b2025;border:1px solid transparent;min-height:39px;padding:6px 14px;border-radius:3px}
+button{cursor:pointer}
+button:hover,select:hover{border-color:#797a7a}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fac49b;outline-offset:2px}
+button[aria-pressed=true]{background:#f0ede6;color:#11171a}
+aside button{display:flex;text-align:left;align-items:center;background:none;padding:5px 8px;gap:16px;border-radius:0;border-left:2px solid var(--rule)}
+aside button b{font:12px monospace;color:#98a3ac}
+aside button[aria-current=true]{background:#292827;border-left-color:var(--accent);font-weight:700}
+aside button[aria-current=true] b{color:var(--accent)}
+.bar{padding:2px 0 12px}
+h2{font-size:clamp(18px,1.5vw,26px);letter-spacing:.06em}
+h2 .num{font-size:15px;letter-spacing:.02em;margin-right:.7em}
+.buttons,.paginator{gap:4px}
+.buttons button{font-size:14px}
+#stage{position:relative;background:#090a0b;overflow:hidden;isolation:isolate;aspect-ratio:16/9;max-height:calc(100svh - 300px);min-height:190px;display:grid;align-items:center;justify-items:center;margin:auto;max-width:100%;user-select:none;touch-action:pan-y}
+#stage img{display:block;pointer-events:none;width:100%;max-width:none}
+#image{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
+#left,#right{position:absolute;inset:0;overflow:hidden}
+#stage.enlarged img{transform:scale(2);transform-origin:var(--point,50% 50%)}
+#enlarge{font-size:14px}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#stage[data-mode=wipe]{cursor:ew-resize}
+#stage[data-mode=old] #left{clip-path:none}
+#stage[data-mode=new] #left{visibility:hidden}
+#stage[data-mode=pair]{max-height:none}
+#stage[data-mode=pair] #left,#stage[data-mode=pair] #right{position:relative;width:100%;clip-path:none}
+#stage[data-mode=pair] #image{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:3px;aspect-ratio:auto}
+#stage[data-mode=pair]{aspect-ratio:32/9;min-height:0}
+#stage[data-mode=pair] #left{order:-1}
+.tag{position:absolute;left:10px;top:10px;background:rgba(9,11,12,.85);color:white;letter-spacing:.03em;font:600 13px/1.7 Consolas,monospace;padding:1px 9px;border-left:3px solid #c7ccd1}
+#right .tag{left:auto;right:10px;border-color:var(--accent)}
+#divider{position:absolute;top:0;bottom:0;left:var(--split);background:#fff;width:2px;box-shadow:0 0 4px #15191c}
+#divider b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:#15191c;background:#fff;font-size:20px;box-shadow:0 2px 9px #15191c70}
+#stage:not([data-mode=wipe]) #divider,#stage[data-mode=old] #right,.hidden,[hidden]{display:none!important}
+#sliderbar{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--secondary);margin-top:10px}
+#sliderbar span{font:12px Consolas,monospace}
+#sliderbar input{margin:0;min-width:0;flex:1;height:30px;accent-color:var(--accent);cursor:ew-resize}
+.light{margin-top:12px;align-items:start;flex-wrap:nowrap}
+.light p{font-size:15px;line-height:1.75}
+.light small{display:block;color:var(--secondary);margin-top:3px}
+.paginator{flex-shrink:0}
+.paginator button{font-size:18px;min-width:43px}
+#titleRow{display:flex;align-items:center;gap:12px}
+#mode{color:var(--secondary);font-size:12px}
+footer{font-size:12px;margin-top:24px;border-top:1px solid var(--rule);padding-top:14px}
+#pick{display:none}
+@media(max-width:970px){
+.workspace{grid-template-columns:minmax(0,1fr);gap:0}
+aside{display:none}
+#pick{display:block;width:100%;margin:0 0 10px}
+.bar{padding:0 0 10px}
+#stage{max-height:none;min-height:0}
+#titleRow{display:none}
+.buttons{width:100%;justify-content:stretch}
+.buttons button{flex:1;padding:5px 4px;white-space:nowrap}
+}
+@media(max-width:680px){
+main{padding:12px}
+header p{display:none}
+header{gap:7px}
+.versions{font-size:12px;gap:7px}
+#stage[data-mode=pair],#stage[data-mode=pair] #image{aspect-ratio:auto}
+#stage[data-mode=pair] #image{grid-template-columns:1fr}
+#stage[data-mode=pair] #right .tag{left:10px;right:auto}
+.light{flex-wrap:wrap;gap:12px}
+.paginator{width:100%}
+.paginator button{flex:1}
+.light p{font-size:14px}
+footer{font-size:12px}
+footer span{text-wrap:balance}
+}
+@media(pointer:coarse){button,select,#sliderbar input{min-height:44px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>失频地带<small>DEAD AIR</small></h1>
+<div class="versions"><b>2.4.0</b> 智慧宿舍 <i></i><b>2.5.0</b> 白昼</div>
+<p>Windows 实机录制　 /　 3840 × 2160</p>
+</header>
+<div class="workspace">
+<section aria-label="版本画面对比">
+<select id="pick" aria-label="选择镜头"></select>
+<div class="bar">
+<div id="titleRow"><h2><span class="num" id="num"></span><span id="scene"></span></h2><span id="mode"></span></div>
+<div class="buttons" aria-label="对比方式" role="group">
+<button type="button" data-set="old">旧版</button><button type="button" data-set="wipe">拉动对比</button>
+<button type="button" data-set="pair">并排</button><button type="button" data-set="new">新版</button>
+</div>
+</div>
+<div id="stage" data-mode="pair" style="--split:50%">
+<div id="image">
+<div id="right"><img alt="" id="after"><span class="tag">2.5.0</span></div>
+<div id="left"><img alt="" id="before"><span class="tag">2.4.0</span></div>
+<div id="divider" aria-hidden="true"><b>↔</b></div>
+</div>
+</div>
+<label id="sliderbar" hidden><span>2.4.0</span><input id="split" type="range" value="50" aria-label="旧版显示比例" min="0" max="100"><span>2.5.0</span></label>
+<div class="light">
+<div aria-live="polite"><p id="caption"></p><small id="sub"></small></div>
+<div class="paginator"><button type="button" id="enlarge" aria-pressed="false">放大 2×</button><button type="button" id="prev" aria-label="上一组">←</button><button type="button" id="next" aria-label="下一组">→</button></div>
+</div>
+</section>
+<aside id="nav" aria-label="全部镜头"></aside>
+</div>
+<footer><span>游戏制作　baiyang0924　 /　 免费游玩，请勿购买或转售</span><span>虚构游戏实录　·　预设操作　·　非校方作品</span></footer>
+</main>
+<script id="frames" type="application/json">__DATA__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const shots=JSON.parse($('frames').textContent)
+const buttons=Array.from(document.querySelectorAll('[data-set]'))
+const pad=n=>String(n).padStart(2,'0')
+const focus={774:['53% 53%','43% 49%'],955:['50% 61%','47% 66%'],579:'50% 53%',136:'50% 56%',233:'53% 40%',728:'50% 37%',879:'51% 86%',295:'50% 55%',633:'66% 32%',732:'52% 65%',1175:'30% 20%'}
+const index=[],titles={peal:'钟楼',dispatch:'队员与装备',study:'智慧宿舍'}
+let current=-1,view='pair',held=null
+shots.forEach((s,i)=>{
+ if(!i||s.id!==shots[i-1].id){
+   const title=document.createElement('small')
+   title.textContent=titles[s.id]
+   $('nav').append(title)
+ }
+ const b=document.createElement('button')
+ b.type='button'
+ const n=document.createElement('b')
+ n.textContent=pad(i+1)
+ b.append(n,document.createTextNode(s.label))
+ b.addEventListener('click',()=>choose(i))
+ $('nav').append(b)
+ index.push(b)
+ $('pick').add(new Option(pad(i+1)+' / '+shots.length+'　'+titles[s.id]+' · '+s.label,i))
+})
+function wipe(value){
+ const n=Math.round(Math.max(0,Math.min(100,value)))
+ $('stage').style.setProperty('--split',n+'%')
+ $('split').value=n
+ $('split').setAttribute('aria-valuetext','旧版 '+n+'%，新版 '+(100-n)+'%')
+ $('divider').hidden=n===0||n===100
+}
+function setView(next){
+ if(!shots[current].aligned&&next==='wipe')next='pair'
+ view=next
+ buttons.forEach(b=>{
+  b.hidden=!shots[current].aligned&&b.dataset.set==='wipe'
+  b.setAttribute('aria-pressed',String(b.dataset.set===view))
+ })
+ $('stage').dataset.mode=view
+ $('sliderbar').hidden=view!=='wipe'
+ if(view==='wipe')wipe(50)
+}
+function choose(number){
+ current=(number+shots.length)%shots.length
+ const s=shots[current]
+ $('num').textContent=pad(current+1)+' / '+shots.length
+ $('scene').textContent=s.label
+ $('mode').textContent=s.aligned?'同机位':'不同机位'
+ const point=focus[s.frame]||'50% 50%'
+ $('before').style.setProperty('--point',Array.isArray(point)?point[0]:point)
+ $('after').style.setProperty('--point',Array.isArray(point)?point[1]:point)
+ $('before').src=s.pictures[0]
+ $('after').src=s.pictures[1]
+ $('before').alt='2.4.0　'+s.label
+ $('after').alt='2.5.0　'+s.label
+ $('caption').textContent=s.note
+ $('sub').textContent=(s.aligned?'同机位，可拉动分界线对照。':'两版跟拍路线不同，仅并排或单独查看。')+'　原始第 '+s.frame+' 帧'
+ $('pick').value=String(current)
+ index.forEach((b,i)=>b.setAttribute('aria-current',String(i===current)))
+ setView(s.aligned?'wipe':'pair')
+}
+function drag(e){
+ const box=$('image').getBoundingClientRect()
+ wipe((e.clientX-box.left)*100/box.width)
+}
+$('stage').addEventListener('pointerdown',e=>{
+ if(view!=='wipe'||e.button!==0||held!==null)return
+ held=e.pointerId
+ $('stage').setPointerCapture(held)
+ drag(e)
+})
+$('stage').addEventListener('pointermove',e=>{if(held===e.pointerId&&view==='wipe')drag(e)})
+$('stage').addEventListener('lostpointercapture',()=>{held=null})
+$('split').addEventListener('input',e=>wipe(e.target.valueAsNumber))
+$('enlarge').onclick=()=>{
+ const active=$('stage').classList.toggle('enlarged')
+ $('enlarge').setAttribute('aria-pressed',String(active))
+ $('enlarge').textContent=active?'还原 1×':'放大 2×'
+}
+$('prev').onclick=()=>choose(current-1)
+$('next').onclick=()=>choose(current+1)
+$('pick').addEventListener('change',e=>choose(Number(e.target.value)))
+buttons.forEach(b=>b.onclick=()=>setView(b.dataset.set))
+choose(0)
+</script>
+</body>
+</html>

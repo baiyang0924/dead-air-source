@@ -8,6 +8,7 @@
 *.bin binary
 *.glb binary
 Docs/智慧宿舍/*.html binary
+宣传片/*-实机对比.html binary
 *.ogg binary
 *.ttf binary
 *.wav binary

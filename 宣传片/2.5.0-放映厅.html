@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>失频地带 2.5.0 · 放映厅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f6f5ef;background:#0c1014;font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;--color:#ff905e;--ink:#211a11}
+body.monitor{--color:#84e6da;--ink:#092222}
+button,a{font:inherit;cursor:pointer;color:inherit;text-decoration:none;transition:background .18s,color .18s}
+button{border:0;background:none;padding:0;text-align:left}
+button:focus-visible,a:focus-visible,video:focus-visible{outline:2px solid var(--color);outline-offset:3px}
+a:hover,button:hover{color:var(--color)}
+header,aside,section{min-width:0}main{width:min(94%,1600px);margin:auto;padding:0 1rem 28px}
+header{display:flex;align-items:center;gap:20px;padding:clamp(22px,4vh,42px) 0}
+header svg{display:block;width:142px;height:auto}header b{font-size:13px;letter-spacing:.18em;border-left:1px solid #414548;padding:3px 0 3px 20px}
+small,.small{font-size:12px;letter-spacing:.09em;color:#a6b2bc}
+header span{margin-left:auto;display:flex;align-items:center;gap:13px;font-family:Consolas,monospace}
+.signal{display:flex;gap:4px;align-items:center;height:20px}.signal i{display:block;width:3px;height:5px;background:var(--color)}
+.signal i:nth-child(2n){height:13px}.signal i:nth-child(3){height:19px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,24vw,358px);gap:clamp(24px,2.7vw,52px)}
+.stage{position:relative;background:#020406}
+#watch{position:absolute;inset:0;display:grid;place-items:center}
+#watch[hidden]{display:none}
+#watch:before{content:"";display:block;width:clamp(51px,6vw,80px);aspect-ratio:1;background:#0c131b99;border:1px solid #fff9;border-radius:50%;backdrop-filter:blur(7px);transition:transform .18s}
+#watch:after{content:"";position:absolute;width:clamp(15px,1.55vw,22px);aspect-ratio: .85;background:#fff9ec;clip-path:polygon(4% 0,100% 50%,4% 100%);transform:translateX(10%)}
+#watch:hover:before{transform:scale(1.06);border-color:var(--color)}
+#watch:hover:after{background:var(--color)}
+video{width:100%;aspect-ratio:16/9;display:block;background:#020406;object-fit:contain}
+.controls{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #2a323a}
+#clock{font:14px Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--color);white-space:nowrap}
+.controls div{display:flex;margin-left:auto}
+.controls button{font-size:13px;padding:7px 12px;color:#c8ced1;background:#141d23}
+.controls button[aria-pressed=true]{color:var(--ink);background:var(--color)}
+.chapters{display:flex;flex-wrap:wrap;gap:10px 20px;margin:18px 0 0}
+.chapters button{display:flex;flex-direction:column;gap:5px;font-size:14px;color:#c0c5c7;position:relative}
+.chapters button span{font:12px Consolas,monospace;color:#81909d}
+.chapters button[aria-current=true],.chapters button:hover,.chapters button[aria-current=true] span{color:var(--color)}
+.playlist{display:grid;gap:7px}aside h2,aside p{margin:0}
+.playlist button{display:grid;grid-template-columns:72px 1fr auto;gap:13px;align-items:center;padding:12px 14px;border-left:3px solid transparent;background:#161d22}
+.playlist button[aria-current=true]{border-color:var(--color);background:#243039}
+.playlist button[aria-current=true] strong{color:var(--color)}
+.playlist img{width:72px;height:52px;object-fit:cover;object-position:right}
+.playlist strong,.playlist small{display:block;white-space:nowrap}.playlist small{margin-top:5px;font-size:11px;letter-spacing:.01em}
+.playlist em{font:13px Consolas,monospace;color:#a5b3be}
+.lead{margin:29px 0 12px;font-size:12px;color:var(--color);letter-spacing:.14em;font-weight:600}
+#quote{font-size:clamp(24px,2.14vw,36px);letter-spacing:.01em;line-height:1.32}
+#desc{margin:12px 0 20px;line-height:1.78;font-size:14px;color:#bdc8ce}
+.assets{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.assets a{padding:10px 12px;background:#1c262e;font-size:13px;text-align:center}
+.assets a:first-child{color:var(--ink);background:var(--color);font-weight:700}
+.assets a:hover{filter:brightness(1.12)}
+#copy{margin:16px 0 0;border-bottom:1px solid #687984;font-size:14px;padding-bottom:4px}
+#note{display:block;font-size:12px;color:var(--color);margin-top:8px}
+details{font-size:13px;color:#bcc7cf;margin-top:14px}summary{cursor:pointer}
+#caption{white-space:pre-wrap;word-break:break-word;line-height:1.75;margin:12px 0}
+footer{border-top:1px solid #2c3339;padding:20px 0 0;margin-top:32px;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;color:#95a1ac;font-size:12px;line-height:1.65}
+footer b{color:#dee3e6}footer a{margin-left:auto}
+#error{background:#2c1c12;color:#ffc198;padding:14px;font-size:14px;line-height:1.6;margin:0}
+@media(max-width:1040px){.layout{grid-template-columns:1fr}.playlist{grid-template-columns:1fr 1fr}.chapters{gap:9px 16px}main{max-width:910px}}
+@media(max-width:580px){main{width:100%;padding:0 15px 25px}header{gap:12px}header svg{width:105px}
+header b{font-size:12px;padding-left:14px}header small{display:none}.controls{gap:10px}
+.controls button{font-size:12px;padding:6px 9px}.controls .small{display:none}.playlist img{display:none}
+.playlist button{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:11px 9px}
+.playlist em{font-size:11px}.chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.chapters button{font-size:13px}.lead{margin-top:21px}footer{display:block}footer>*{display:block;margin:5px 0}footer a{margin-top:14px}}
+</style></head>
+<body><main>
+<header><div aria-label="失频地带" role="img"><svg xmlns="http://www.w3.org/2000/svg" width="4096" height="970" viewBox="0 0 4096 970">
+<path fill="#F9F4E9" fill-rule="evenodd" d="M1395.36 422.04L1389.30 471.28L1257.66 471.28L1263.72 422.04L1075.80 422.04L1091.37 295.42L1144.63 295.42L1169.72 91.43L1282.27 91.43L1257.18 295.42L1306.42 295.42L1342.27 4.00L1468.89 4.00L1456.90 101.48L1577.48 101.48L1563.02 219.05L1442.43 219.05L1433.04 295.42L1575.74 295.42L1560.16 422.04ZM111.71 300.57L149.13 251.71L184.25 196.94L216.35 138.15L244.73 76.98L268.68 15.05L420.36 48.22L391.31 118.94L374.09 154.74L485.64 154.74L504.05 5.00L657.80 5.00L639.39 154.74L936.84 154.74L918.55 303.46L621.09 303.46L617.88 329.59L606.78 401.44L598.42 440.13L989.16 440.13L985.33 471.28L70.87 471.28L74.70 440.13L443.19 440.13L455.48 384.61L464.25 328.58L467.34 303.46L291.42 303.46L283.35 316.53L244.24 372.05L204.79 420.03L187.78 407.22L165.93 392.90L141.37 378.08L116.25 363.76L92.67 351.19L72.74 341.65ZM1870.65 471.28L1883.75 364.76L1708.90 364.76L1695.80 471.28L1577.22 471.28L1603.18 260.25L1726.17 260.25L1728.59 255.73L1748.30 216.03L1762.45 184.88L1592.35 184.88L1607.80 59.27L2062.01 59.27L2046.56 184.88L1897.10 184.88L1882.96 210.88L1861.10 250.70L1855.70 260.25L2021.22 260.25L1995.26 471.28ZM1842.57 467.15L1841.98 471.28L1725.57 471.28L1727.21 459.17L1734.84 398.93L1851.41 398.93ZM1136.79 457.21L1199.45 471.28L1131.70 471.28ZM945.54 484.34L939.85 530.57L25.39 530.57L31.08 484.34ZM232.69 487.36L104.06 487.36L99.37 525.54L227.99 525.54ZM1088.78 484.34L1214.59 484.34L1196.65 530.57L1070.01 530.57L1079.77 509.22ZM1349.51 484.34L1343.82 530.57L1212.18 530.57L1217.87 484.34ZM1523.76 497.41L1512.05 530.57L1380.66 530.57L1382.61 526.20L1397.85 484.34L1460.57 484.34ZM1656.00 484.34L1650.32 530.57L1531.74 530.57L1537.43 484.34ZM1795.34 529.79L1795.22 530.57L1679.20 530.57L1681.62 513.93L1685.62 484.34L1801.91 484.34ZM1228.70 546.40L1199.02 608.95L1177.29 648.14L1155.12 682.64L1132.53 712.46L1120.76 701.91L1105.10 690.35L1087.37 678.29L1069.38 666.23L1052.24 655.43L1037.06 647.14L1057.41 621.90L1076.53 593.10L1094.42 560.72L1104.98 537.60L1232.11 537.60ZM239.43 727.59L281.93 696.60L318.52 663.72L349.84 629.27L376.50 593.60L379.93 587.85L56.53 587.85L62.71 537.60L977.17 537.60L970.99 587.85L640.08 587.85L643.39 595.01L664.85 631.28L689.73 664.91L718.04 695.88L750.23 724.03L786.79 749.19L827.71 771.37L872.98 790.56L922.61 806.76L976.61 819.98L957.53 838.20L936.43 860.68L914.87 885.80L894.45 911.93L876.15 937.18L860.95 959.66L813.28 945.25L769.11 928.55L728.43 909.56L691.26 888.27L657.58 864.70L619.67 832.01L585.79 795.74L555.93 755.89L530.09 712.46L509.06 668.42L480.17 709.83L443.69 753.16L412.50 784.34L377.53 814.08L338.79 842.37L296.26 869.22L249.53 894.28L198.16 917.21L142.15 938.00L81.51 956.65L73.76 936.93L62.14 913.94L48.18 889.57L33.41 865.70L18.46 844.23L4.00 827.02L56.93 812.07L105.75 795.36L150.44 776.90L191.02 756.67ZM1121.47 819.73L1168.39 801.08L1211.17 779.79L1250.26 755.32L1286.10 727.15L1287.77 725.52L1226.39 725.52L1249.50 537.60L1381.14 537.60L1370.21 626.49L1374.60 619.91L1398.85 575.41L1415.71 537.60L1547.75 537.60L1543.69 549.10L1523.78 597.25L1502.21 641.87L1478.99 682.95L1454.11 720.50L1420.19 763.20L1382.68 801.89L1341.58 836.56L1296.89 867.21L1247.95 894.66L1194.09 919.72L1135.30 942.39L1071.60 962.68L1063.38 933.54L1049.88 902.38L1033.14 872.99L1015.23 849.12L1070.42 835.75ZM1567.18 822.49L1595.88 806.14L1620.65 787.21L1641.49 765.72L1659.02 741.26L1663.66 732.56L1545.08 732.56L1569.06 537.60L1687.64 537.60L1663.66 732.54L1673.82 713.46L1685.92 682.31L1696.04 647.19L1704.95 607.50L1712.62 563.23L1716.36 537.60L1832.26 537.60L1824.28 586.84L1814.08 638.93L1802.18 686.66L1788.58 730.04L1776.93 758.76L1814.26 725.52L1842.89 748.01L1873.70 773.25L1904.97 799.88L1934.98 826.51L1961.65 851.76L1982.88 874.25L1889.72 961.67L1870.50 938.18L1845.59 911.93L1816.88 883.92L1786.25 855.15L1755.74 827.52L1744.66 817.91L1731.76 836.56L1706.06 864.87L1675.82 890.16L1641.03 912.43L1600.92 932.20L1554.69 949.95L1502.34 965.69L1495.13 940.57L1481.88 911.43L1465.97 883.54L1450.75 862.19L1495.00 850.18L1533.80 836.95ZM3682.14 294.42L3535.42 294.42L3544.32 222.06L3450.87 222.06L3441.72 296.43L3295.00 296.43L3304.15 222.06L3162.46 222.06L3177.54 99.47L3319.23 99.47L3330.60 7.01L3477.32 7.01L3465.95 99.47L3559.40 99.47L3570.53 9.02L3717.24 9.02L3706.12 99.47L3805.60 99.47L3816.97 7.01L3963.69 7.01L3952.32 99.47L4092.00 99.47L4076.92 222.06L3937.24 222.06L3928.09 296.43L3781.38 296.43L3790.52 222.06L3691.04 222.06ZM2884.36 350.69L2884.92 346.12L2825.62 370.74L2813.25 471.28L2676.58 471.28L2681.59 430.55L2624.41 454.30L2622.32 471.28L2417.59 471.28L2397.46 403.95L2496.90 363.52L2528.76 104.49L2667.43 104.49L2642.87 304.17L2699.99 280.94L2733.94 5.00L2870.60 5.00L2843.86 222.45L2896.70 200.96L2895.74 200.96L2920.71 185.89L2948.94 168.80L3045.98 204.98L3038.11 228.09L3029.57 296.55L3021.73 357.22L3014.71 410.23L3008.61 455.70L3006.44 471.28L2869.48 471.28L2871.75 453.19L2875.35 423.94L2879.55 389.77ZM2397.45 20.08L2371.24 233.12L2464.70 233.12L2447.77 370.79L2354.31 370.79L2341.95 471.28L2206.29 471.28L2218.65 370.79L2108.11 370.79L2125.04 233.12L2235.58 233.12L2261.79 20.08ZM3507.64 471.28L3510.23 450.18L3291.17 450.18L3288.57 471.28L3146.88 471.28L3164.31 329.59L4049.63 329.59L4032.20 471.28L3882.47 471.28L3885.06 450.18L3662.98 450.18L3660.38 471.28ZM1955.47 484.34L1949.78 530.57L1825.17 530.57L1830.86 484.34ZM2302.16 484.34L2296.47 530.57L2160.81 530.57L2166.50 484.34ZM2440.08 514.99L2402.56 530.57L2397.12 530.57L2383.30 484.34L2582.53 484.34L2576.84 530.57L2438.16 530.57ZM2773.46 484.34L2767.77 530.57L2631.10 530.57L2636.79 484.34ZM2822.99 530.57L2825.46 514.99L2827.76 498.52L2829.62 484.34L2966.43 484.34L2965.10 493.89L2960.39 525.04L2959.48 530.57ZM3620.59 484.34L3616.02 521.53L3639.13 521.53L3638.64 525.54L3747.17 525.54L3747.66 521.53L3761.73 521.53L3795.90 521.53L3838.10 521.53L3842.67 484.34L3992.41 484.34L3986.72 530.57L3101.40 530.57L3107.08 484.34L3248.78 484.34L3244.20 521.53L3463.27 521.53L3467.85 484.34ZM2816.68 680.30L2816.01 651.03L2813.35 617.49L2808.53 585.21L2802.07 562.20L2782.72 719.49L2646.05 719.49L2668.43 537.60L2805.09 537.60L2802.36 559.79L2811.58 560.47L2822.35 560.72L2832.15 560.72L2839.43 560.72L2846.57 559.84L2851.92 557.20L2855.85 551.80L2858.74 542.63L2859.80 537.60L2996.52 537.60L2994.53 549.79L2991.19 568.76L2986.39 591.87L2979.44 611.63L2970.33 628.05L2952.47 647.64L2929.45 662.21L2903.17 672.64L2873.77 677.79L2844.02 679.67ZM1987.10 537.60L1963.74 727.53L1839.13 727.53L1862.49 537.60ZM2258.42 754.16L2172.87 792.97L2094.08 828.02L2053.84 681.31L2101.63 664.47L2156.89 644.12L2186.41 632.92L2198.13 537.60L2333.79 537.60L2328.88 577.57L2348.68 569.76L2414.45 543.63L2431.79 672.26L2346.22 713.34ZM2470.24 900.88L2459.30 884.17L2451.89 864.20L2447.56 840.46L2445.82 812.44L2446.69 780.16L2450.15 743.61L2475.48 537.60L2614.16 537.60L2588.82 743.61L2586.60 769.86L2587.34 788.33L2592.52 800.39L2603.58 807.42L2621.38 810.81L2646.74 811.94L2657.04 811.94L2671.86 811.94L2689.95 811.94L2710.05 811.94L2731.15 811.94L2752.26 811.94L2772.35 811.94L2790.44 811.94L2805.26 811.94L2815.56 811.94L2838.83 809.68L2856.37 802.90L2865.65 795.08L2873.92 783.69L2881.17 768.73L2887.90 749.42L2894.60 724.96L2901.25 695.37L2925.93 711.20L2957.71 726.53L2991.31 739.34L3021.44 747.63L3012.48 781.92L3002.54 812.44L2991.62 839.20L2979.72 862.19L2961.56 887.70L2940.14 907.97L2915.46 922.98L2894.30 931.12L2870.28 936.93L2843.41 940.41L2813.69 941.58L2800.37 941.58L2782.54 941.58L2761.43 941.58L2738.32 941.58L2714.20 941.58L2690.09 941.58L2667.10 941.58L2646.37 941.58L2629.16 941.58L2616.73 941.58L2581.72 940.51L2551.05 937.30L2524.74 931.97L2502.76 924.49L2484.73 914.32ZM3768.57 747.79L3771.70 743.81L3773.34 737.58L3784.46 647.14L3638.75 647.14L3600.31 959.66L3447.57 959.66L3486.01 647.14L3373.46 647.14L3345.52 874.25L3198.81 874.25L3237.13 562.73L3135.63 562.73L3138.72 537.60L4024.04 537.60L4020.95 562.73L3943.57 562.73L3921.82 739.59L3917.12 768.23L3910.62 792.51L3902.31 812.44L3890.96 828.91L3875.35 842.82L3855.47 854.15L3821.96 866.21L3785.42 872.24L3745.57 874.50L3702.14 875.25L3699.77 844.48L3693.53 810.44L3684.94 777.15L3675.51 748.63L3697.64 749.51L3722.05 750.14L3737.15 750.42L3748.35 750.59L3755.65 750.64L3763.41 749.93Z"/>
+<path fill="#FF6329" fill-rule="evenodd" d="M104.06 487.36L232.69 487.36L227.99 525.54L99.37 525.54ZM3643.33 487.36L3751.86 487.36L3747.17 525.54L3638.64 525.54Z"/>
+</svg></div><b>放映厅</b><span><small>DEAD AIR　/　2.5.0</small><span class="signal"><i></i><i></i><i></i><i></i><i></i></span></span></header>
+<div class="layout"><section aria-label="播放区">
+<div class="stage"><video id="v" playsinline preload="metadata" aria-label="短片播放"></video><button id="watch" aria-label="播放"></button></div>
+<p hidden id="error">无法播放。请先将整个宣传片包解压到同一个文件夹，或切到 720p 预览。也可以用本地播放器打开右侧的 4K 原片。</p>
+<div class="controls"><span id="clock"></span><span class="small" id="scene"></span><div><button data-size="720p预览">720p 预览</button><button data-size="4K">4K 原片</button></div></div>
+<nav class="chapters" id="chapters" aria-label="跳到片段"></nav></section>
+<aside><nav class="playlist" aria-label="影片列表" id="list"></nav>
+<div class="lead" id="lead"></div>
+<h2 id="quote"></h2><p id="desc"></p>
+<div class="assets"><a download id="master">保存 4K 原片</a><a download id="poster">横屏封面</a><a download id="dusk" href="失频地带-白昼-暮色备选封面.png" hidden>暮色封面</a><a download id="srt">字幕</a></div>
+<button id="copy">复制抖音文案</button><span id="note" role="status"></span>
+<details id="detail"><summary>阅读文案</summary><div id="caption"></div></details>
+</aside></div>
+<footer><b>游戏制作　baiyang0924</b><span>免费游玩，请勿购买或转售。</span><span>非校方虚构游戏。《白昼》和《试音》含 AI 合成配音。</span><a href="CREDITS.txt" target="_blank" rel="noopener">完整制作名单 ↗</a></footer></main>
+<script>
+const films=[{"title": "白昼", "episode": "01", "fps": 30, "duration": 86, "sub": "钟楼与楼群倒塌", "quote": "帮我录个声音。", "desc": "一次对话，两场对局。先看钟面从塔身上脱落，再跟随「白昼」穿过云层。含强光及爆响，建议先调低音量。", "marks": [[0, "录音请求"], [7.5, "钟面"], [12.7, "空中支援"], [21.2, "投放"], [27.2, "塔身"], [34.7, "余烬"], [42.73, "白昼"], [47.53, "下落"], [50.96, "闪光"], [56.93, "楼群"], [67.16, "云团"], [79.53, "回放"]], "post": "“北辰，帮我录个声音。”\n“什么声音？”\n“每天早上，叫醒我们的那个。”\n\n我给《失频地带》拍了支游戏短片《白昼》。第一段里，钟面从塔身上脱落，底下的柱廊也跟着倒下。第二段换到另一局，看看一枚「白昼」从落下到云团升起的这十几秒，远处的楼群发生了什么。\n\n片尾还有一段录音，记得开声音。游戏首页按 F7 能自己切机位回看。\n\n游戏制作 baiyang0924｜免费下载、免费游玩，请勿购买或转售。\nhttps://github.com/baiyang0924/dead-air\n个人制作的虚构游戏，与现实事件无关，非校方作品。含引擎动画、预设游戏操作、实机慢放及 AI 合成配音。部分镜头有强光和爆响。\n#失频地带 #独立游戏开发 #游戏实机 #建筑破坏 #虚幻引擎"}, {"title": "试音", "episode": "02", "fps": 60, "duration": 50, "sub": "人物、装备与室内", "quote": "连这个，也听得见？", "desc": "耳机接通了。跟着北辰的视线，从护目镜和手套看到书桌旁，再用一串键盘声试试话筒。", "marks": [[0, "接通"], [5.3, "队员"], [8.42, "装备"], [16.2, "停步"], [18.62, "开镜"], [25.37, "智慧宿舍"], [31.44, "敲击"], [38.6, "键盘"], [44.26, "回答"]], "post": "“连这个，也听得见？”\n\n《失频地带》游戏短片《试音》。戴上耳机，猜猜她敲的是哪个键。\n\n这次把镜头贴近一点，看看面罩的缝线、手套的纹路和瞄具上的反光。中间留了一段第一人称实机，能看到停步和开镜。最后回到智慧宿舍，书架、键盘和洗衣机面板都重新做了。游戏首页按 F6 就能进去逛。\n\n游戏制作 baiyang0924｜免费下载、免费游玩，请勿购买或转售。\nhttps://github.com/baiyang0924/dead-air\n个人制作的虚构游戏，非校方作品。室内为游戏建模，部分细节按创作需要补全。含预设游戏操作和 AI 合成配音。\n#失频地带 #游戏实机 #角色建模 #智慧宿舍 #独立游戏"}, {"title": "三机位回放", "episode": "03", "fps": 60, "duration": 36, "sub": "建筑破坏与游戏原声", "quote": "同一秒，三个角度。", "desc": "三个机位按游戏帧对齐，原速播放。左侧为主画面，右侧显示另外两个角度。保留主画面的游戏原声。含强光及爆响。", "marks": [[0, "钟楼"], [3.35, "首响"], [5.06, "钟面"], [9.09, "连楼"], [14, "白昼"], [17.7, "闪光"], [21.9, "外墙"], [23.65, "窗框"], [27.3, "云团"], [32.1, "余烟"]], "post": "左边钟面刚掉下来，右边的柱子还立着。把三个机位的画面对齐，才看清它们倒下的先后。\n\n《失频地带》建筑破坏实录《三机位回放》。开头是钟楼，第 14 秒切到另一局的「白昼」。这次只留游戏原声，全程原速。想自己看哪个角度，可以在游戏首页按 F7，进演示后按 Tab 切换机位，空格暂停。\n\n游戏制作 baiyang0924｜免费下载、免费游玩，请勿购买或转售。\nhttps://github.com/baiyang0924/dead-air\n个人制作的虚构游戏，与现实事件无关，非校方作品。不同机位使用相同预设操作分别录制，按模拟帧同步。含强光和突发爆响。\n#失频地带 #游戏实机 #建筑破坏 #独立游戏开发 #游戏原声"}];
+const $=id=>document.getElementById(id),v=$('v'),options=[...document.querySelectorAll('[data-size]')];
+let current=-1,quality='720p预览',stamp=-1,pending=0,playNext=false;
+const filename=(film,suffix)=>'失频地带-'+film.title+'-'+suffix;
+const clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function refresh(){
+    const film=films[current],t=v.currentTime||0;
+    $('clock').textContent=clock(t)+' / '+clock(film.duration);
+    const i=film.marks.reduce((a,[sec],j)=>sec<=t+.001?j:a,0);
+    if(stamp!==i){
+        stamp=i;
+        $('scene').textContent=film.marks[i][1];
+        [...$('chapters').children].forEach((b,n)=>b.setAttribute('aria-current',String(n===i)));
+    }
+}
+function load(at,resume){
+    $('error').hidden=true;
+    const film=films[current];pending=at;playNext=resume;
+    options.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===quality)));
+    v.pause();v.controls=$('watch').hidden=resume||at>0;
+    v.poster=filename(film,'横屏封面.png');v.src=filename(film,quality+'.mp4');v.load();
+}
+v.onloadedmetadata=()=>{if(pending>0)v.currentTime=pending;pending=0;if(playNext)v.play().catch(()=>{});playNext=false;refresh()};
+$('watch').onclick=()=>v.play().catch(()=>{});
+v.onplay=()=>{v.controls=$('watch').hidden=true};
+v.onloadeddata=refresh;v.ontimeupdate=refresh;v.onseeked=refresh;
+v.onerror=()=>{$('error').hidden=false;$('watch').hidden=true};
+options.forEach(b=>b.onclick=()=>{if(quality===b.dataset.size)return;quality=b.dataset.size;load(v.currentTime,!v.paused)});
+function choose(i){
+    if(current===i)return;
+    current=i;stamp=-1;
+    document.body.classList.toggle('monitor',i===1);
+    const film=films[i];
+    [...$('list').children].forEach((b,n)=>b.setAttribute('aria-current',String(n===i)));
+    $('lead').textContent='《'+film.title+'》  /  4K  '+film.fps+' 帧';
+    $('quote').textContent=film.quote;
+    $('desc').textContent=film.desc;
+    $('master').href=filename(film,'4K.mp4');
+    $('poster').href=filename(film,'横屏封面.png');
+    $('srt').href=filename(film,i===2?'声响.srt':'对白.srt');
+    $('note').textContent='';$('caption').textContent=film.post;
+    $('dusk').hidden=i!==0; $('detail').open=false;
+    $('chapters').replaceChildren(...film.marks.map(([s,word])=>{
+        const b=document.createElement('button'),m=document.createElement('span');
+        m.textContent=clock(s);b.append(m,word);
+        b.onclick=()=>{v.currentTime=s;v.play().catch(()=>{})};return b;
+    }));
+    load(0,false);refresh();
+}
+films.forEach((film,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<img alt="" src="'+filename(film,'横屏封面.png')+'"><div><strong>'+film.title+'</strong><small>'+film.sub+'</small></div><em>'+clock(film.duration)+'</em>';
+    b.onclick=()=>choose(i);$('list').append(b);
+});
+$('copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(films[current].post);$('note').textContent='文案已复制'}
+    catch{ $('detail').open=true;const r=document.createRange();r.selectNodeContents($('caption'));const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);$('note').textContent='文案已选中，请手动复制' }
+};
+choose(location.hash==='#replay'?2:location.hash==='#monitor'?1:0);
+</script></body></html>

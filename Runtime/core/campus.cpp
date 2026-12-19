@@ -63,7 +63,7 @@ World::World(){
  PackedSource src;
  masonry=cellCount=int(src.head.nCells);
  parts.reserve(cellCount+home::rooms+groveBytes.size()/sizeof(atlas::Fixture)+MAX_RUBBLE);
- grid.resize(GX*GZ);
+ grid.resize(GX*GZ);walkGrid.resize(grid.size());
  height.resize(atlas::GX*atlas::GZ);groundType.resize(height.size());
  for(int i=0;i<int(height.size());i++){
   height[i]=src.heights[i]*.001f;
@@ -113,7 +113,7 @@ World::World(){
   add({c[0],c[1],c[2]},V{h[0],h[1],h[2]}*2,kinds[k],mats[k],-1,0,k);
  }
  reserveRubble();stamps.resize(parts.size());queued.resize(parts.size());
- structure();
+ structure();indexRuins();
  signature=2166136261u;
  for(auto* bytes:{&mapBytes,&groveBytes})for(U8 v:*bytes)signature=(signature^v)*16777619u;
 }
@@ -122,7 +122,10 @@ int World::add(V center,V size,Kind k,Mat m,int bid,int level,int style){
  int id=int(parts.size());parts.push_back(p);
  int x0=cellX(p.lo().x-.012f),z0=cellZ(p.lo().z-.012f);
  int x1=cellX(p.hi().x+.012f),z1=cellZ(p.hi().z+.012f);
- for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)grid[z*GX+x].push_back(id);
+ for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){
+  grid[z*GX+x].push_back(id);
+  if(p.lo().y<=WALK_CEILING)walkGrid[z*GX+x].push_back(id);
+ }
  return id;
 }
 Road World::zone(V p)const{return zoneAt(p.x,p.z);}

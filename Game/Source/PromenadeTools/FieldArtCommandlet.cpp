@@ -43,6 +43,7 @@ UTexture2D* Picture(const FString& Name,const FString& Source,const FString& Use
         T->MipGenSettings=TMGS_NoMipmaps;
         if(Use==TEXT("FIELD"))T->Filter=TF_Bilinear;
     }
+    if(Name==TEXT("Textures/T_Q_noise"))T->AddressX=T->AddressY=TA_Wrap;
     T->PostEditChange();FAssetCompilingManager::Get().FinishAllCompilation();Save(T);
     return T;
 }
@@ -208,7 +209,10 @@ int32 UFieldArtCommandlet::Main(const FString& Args){
     if(What==TEXT("Damage")||What==TEXT("FieldArt"))FieldKit::Damage();
     if(What==TEXT("Actors")||What==TEXT("FieldArt"))FieldKit::BakeActors();
     if(What==TEXT("Scorch")||What==TEXT("FieldArt"))FieldKit::BakeScorch();
+    if(What==TEXT("Curtain")||What==TEXT("Plume"))FieldKit::BakeCurtain(What==TEXT("Curtain"));
     if(What==TEXT("Hangar"))FieldKit::BakeHangar();
+    if(What==TEXT("Hero"))FieldKit::BakeHero();
+    if(What==TEXT("Breakaway"))FieldKit::BakeBreakaway();
     if(What==TEXT("Residence"))FieldKit::BakeResidence();
     if(What==TEXT("Trails"))FieldKit::BakeParticles();
     if(What==TEXT("Trails")||What==TEXT("FieldArt"))FieldKit::BakeTrails();

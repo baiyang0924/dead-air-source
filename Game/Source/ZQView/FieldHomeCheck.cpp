@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "FieldResidenceFilm.inl"
 
 namespace {
@@ -41,7 +42,8 @@ void FFieldGame::HomeCheck(){
         if(Proof==TEXT("entry"))Setup.weather=tf::Weather::Morning;
         else if(Proof==TEXT("study"))Setup.weather=tf::Weather::Afternoon;
         else if(Proof==TEXT("evening"))Setup.weather=tf::Weather::Sunset;
-        else if(Proof==TEXT("dispatch"))Setup.weather=tf::Weather::Rain;
+        else if(Proof==TEXT("dispatch")||Proof==TEXT("portrait"))Setup.weather=tf::Weather::Rain;
+        else if(Proof==TEXT("stilllife"))Setup.weather=tf::Weather::Afternoon;
         Kit={};Start();Respawn();Hide=FilmEye=true;
         Expect(Scene->Missing.IsEmpty()&&P.Residence&&P.Residence->Ready,TEXT("residence assets"));
     }

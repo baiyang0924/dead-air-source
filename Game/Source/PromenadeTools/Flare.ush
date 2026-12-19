@@ -1,0 +1,55 @@
+// One small, turbulent volume for a broken facade. The camera can orbit it,
+// descend into it or pass behind it. Only the visible interval is marched.
+FlowField field;
+float3 rd=-normalize(Sight.xyz);
+float r=max(.02,Stage.y);
+float t=Stage.x;
+float3 origin=EyeRel.xyz/r;
+float c=dot(origin,rd);
+float hit=c*c-dot(origin,origin)+1.47*1.47;
+if(hit<=.0)return float4(0.,0.,0.,0.);
+float d=max(0.,-c-sqrt(hit));
+float farZ=min(-c+sqrt(hit),.01*DepthZ/(r*max(.071,dot(rd,Look.xyz))));
+if(d>=farZ)return float4(0.,0.,0.,0.);
+float count=SampleCount;
+float ds=(farZ-d)/count;
+d+=ds*(.14+.72*frac(52.982*frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715)))));
+float3 acc=0.;
+float tr=1.;
+float fade=(1.-smoothstep(2.05,4.46,t))*smoothstep(.0,.039,t);
+float3 sun=normalize(float3(-.71,-.41,.67));
+float3 seed=frac(float3(.681,.7591,.2135)*Variant)*83.;
+float3 domain=seed+float3(-t*.16,t*.19,-1.42*log2(1.+2.45*t));
+float roll=smoothstep(.23,1.82,t);
+float anneal=smoothstep(.49,3.55,t);
+float3 cold=float3(.044,.036,.035);
+float3 orange=float3(1.,.231,.021);
+float3 golden=float3(1.,.67,.258);
+[loop] for(int j=0;j<76&&d<farZ&&tr>.012;j++,d+=ds){
+    float3 p=origin+d*rd;
+    p.z*=1.1-.293*roll;
+    float3 q=p*2.61+domain;
+    float eddy=field.sampleV(FieldTex,FieldTexSampler,2.11*p+seed.yzx-.23*t);
+    float3 curl=normalize(float3(p.xy,.21))*(p.z*.38+.33*eddy);
+    q+=curl+float3(.191,1.,-.61)*(eddy-.5);
+    float lump=field.sampleV(FieldTex,FieldTexSampler,q);
+    float f=field.ridges(FieldTex,FieldTexSampler,q*1.82+.83*lump);
+    float sharp=field.ridges(FieldTex,FieldTexSampler,q.yzx*4.57+f*.85+.147*t);
+    float a=length(p);
+    float shape=.831-a+.632*(lump-.46)+1.06*(f-.46)+.424*(sharp-.49)+.34*(eddy-.56);
+    float den=saturate(shape*3.71);
+    if(den<=.001)continue;
+    float3 n=normalize(p+float3(.001,.001,.001));
+    float slope=field.sampleV(FieldTex,FieldTexSampler,q+sun*.47);
+    float lit=saturate(.27+dot(n,sun)*.33+(lump-slope)*1.14+.74*(sharp-.57));
+    float3 soot=lerp(cold,float3(.419,.346,.286),lit);
+    float heat=1.43-.5*roll-1.08*anneal-.374*a-.125*p.z
+        +.85*(.51-lump)+1.23*(.51-f)+1.05*(sharp-.48)+.36*(.49-eddy);
+    float core=smoothstep(.51,1.52,heat);
+    float red=smoothstep(.09,.94,heat);
+    float3 color=soot+float3(1.,.07,.006)*red*red*2.66+orange*core*3.22+golden*core*core*8.31;
+    float da=1.-exp(-ds*den*12.4*fade);
+    acc+=da*tr*color;tr*=1.-da;
+}
+float alpha=saturate(1.-tr);
+return float4(acc*Stage.z/max(.001,alpha),alpha);

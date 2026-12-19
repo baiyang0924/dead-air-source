@@ -251,7 +251,8 @@ void FResidenceScene::Reflect(tf::V Eye,int Focus){
             if(!Reflection->TextureTarget){
                 UTextureRenderTarget2D* Target=NewObject<UTextureRenderTarget2D>(&P);
                 P.FieldAssets.Add(Target);
-                Target->InitCustomFormat(768,768,PF_FloatRGBA,true);
+                const int Side=P.Quality==2?1280:P.Quality==1?960:640;
+                Target->InitCustomFormat(Side,Side,PF_FloatRGBA,true);
                 Target->UpdateResourceImmediate(true);
                 Silver->SetTextureParameterValue(TEXT("MirrorView"),Target);
                 Reflection->TextureTarget=Target;
@@ -276,7 +277,7 @@ void FResidenceScene::Illuminate(tf::V Eye){
     const float Scale=FMath::Exp2(P.SceneEV-13.06f);
     if(FMath::Abs(Exposure-P.SceneEV)>.006f){
         Exposure=P.SceneEV;
-        Finish->SetScalarParameterValue(TEXT("Bounce"),Scale*528.f);
+        Finish->SetScalarParameterValue(TEXT("Bounce"),Scale*446.f);
         Finish->SetScalarParameterValue(TEXT("Power"),Scale);
         Silver->SetScalarParameterValue(TEXT("Power"),Scale);
         Reflected={0,-999,0};
@@ -322,6 +323,13 @@ void FResidenceScene::Illuminate(tf::V Eye){
                 Light(R.point(.89f,1.13f,2.32f),1820,2.57f,Pearl);
                 Light(R.point(0,4.59f,2.76f),4250,3.3f,Pearl);
                 Light(R.point(.028f,6.82f,2.56f),5250,3.57f,FColor(218,234,255));
+                // Downlights under the four existing shelves. Short ranges
+                // confine the softer pool of light to the work surface.
+                if(FMath::Abs(Eye.z-B.z)>3.42f){
+                    for(int Side:{-1,1})for(int Row:{0,1})
+                        Light(R.point(1.374f*Side,3.528f+2.125f*Row+(Row?-.209f:.209f),1.136f),
+                            245.f,.641f,FColor(255,231,197));
+                }
             }
         }
     }

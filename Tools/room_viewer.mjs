@@ -8,11 +8,26 @@ const el=id=>document.getElementById(id);
 const container=el('stage'), status=el('state'), reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const posters=Array.from(document.querySelectorAll('.gallery button'));
 let galleryIndex=0;
+function magnify(on,x=.5,y=.5){
+    const windowEl=el('imageArea'),picture=el('enlarged');
+    windowEl.classList.toggle('detail',on);
+    el('actual').setAttribute('aria-pressed',String(on));
+    el('actual').textContent=on?'适应屏幕':'原尺寸';
+    windowEl.scrollLeft=on?x*picture.clientWidth-windowEl.clientWidth*.5:0;
+    windowEl.scrollTop=on?y*picture.clientHeight-windowEl.clientHeight*.5:0;
+}
+el('actual').onclick=()=>magnify(!el('imageArea').classList.contains('detail'));
+el('enlarged').onclick=e=>{
+    const box=e.currentTarget.getBoundingClientRect();
+    magnify(!el('imageArea').classList.contains('detail'),(e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height);
+};
 function poster(i){
+    magnify(false);
     galleryIndex=(i+posters.length)%posters.length;
     const button=posters[galleryIndex];
     el('enlarged').src=button.firstElementChild.src;
     el('legend').textContent=button.textContent;
+    el('enlarged').alt=button.textContent;
     if(!el('dialog').open)el('dialog').showModal();
 }
 posters.forEach((b,i)=>b.onclick=()=>poster(i));
@@ -48,7 +63,7 @@ function run(bytes){
     container.prepend(renderer.domElement);
     const scene=new T.Scene(), camera=new T.PerspectiveCamera(35,1,.025,100);
     const orbit=new OrbitControls(camera,renderer.domElement);
-    orbit.minDistance=.36;
+    orbit.minDistance=.135;
     orbit.maxDistance=36;
     orbit.maxPolarAngle=Math.PI*.51;
     orbit.screenSpacePanning=true;
@@ -82,7 +97,9 @@ function run(bytes){
         [[.12,1.47,-2.63],[.03,1.34,-6.24],84],
         [[.35,1.19,-6.14],[-1.49,1.12,-5.37],68],
         [[.26,1.44,-7.16],[-1.48,1.22,-7.46],82],
-        [[-.41,1.5,-7.48],[1.56,1.23,-7.49],80]
+        [[-.41,1.5,-7.48],[1.56,1.23,-7.49],80],
+        [[-1.023,1.119,-3.566],[-1.23,.824,-3.596],34],
+        [[-1.081,1.366,-5.869],[-1.491,1.345,-5.924],41]
     ];
     const pressed=(id,on)=>el(id).setAttribute('aria-pressed',String(on));
     const act=id=>el(id).getAttribute('aria-pressed')=='true';
@@ -127,7 +144,7 @@ function run(bytes){
         const target=vec(...to);
         const factor=i<=1?Math.max(1,(i===0?1.35:.61)/camera.aspect):1;
         const where=vec(...eye).sub(target).multiplyScalar(factor).add(target);
-        const angle=i>=4?Math.min(112,Math.max(58,fov+Math.min(9,16*(1.5-camera.aspect)))):fov;
+        const angle=i>=8?Math.max(fov,Math.atan(.597/camera.aspect)*360/Math.PI):i>=4?Math.min(112,Math.max(58,fov+Math.min(9,16*(1.5-camera.aspect)))):fov;
         if(i===1)where.z+=.001;
         if(anim&&!reduce&&i<=3&&camera.position.distanceTo(orbit.target)>3.6){
             flight={from:orbit.target.clone(),to:target,pos:camera.position.clone(),dest:where,start:performance.now(),fov:camera.fov,angle};
@@ -136,7 +153,7 @@ function run(bytes){
             orbit.target.copy(target);camera.position.copy(where);camera.fov=angle;camera.updateProjectionMatrix();
         }
         pressed('cut',i<2||i===3);
-        pressed('upper',i!==5);
+        pressed('upper',i!==5&&i<8);
         pressed('door',i!==2);
         nav.forEach((n,k)=>n.setAttribute('aria-pressed',String(i===k)));
         el('description').textContent=nav[i].dataset.note;

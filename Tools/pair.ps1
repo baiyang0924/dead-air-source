@@ -21,7 +21,7 @@ foreach ($mode in @('host','peer')){
     }
 }
 foreach($c in $clients){$c.WaitForExit(); if($c.ExitCode -ne 0){throw "Game exited $($c.ExitCode)"}}
-$keys=@('rain-joined','after-rain','snow','host-rain','resumed-weather','restarted')
+$keys=@('rain-joined','after-rain','snow','host-rain','resumed-weather','whiteout','restarted')
 $digests=@{}
 $roofs=@{}
 $fixtures=@{}
@@ -53,9 +53,10 @@ foreach($mode in @('host','peer')){
         if($key -eq 'snow' -and $item -notmatch 'sky=5 rain=0 snow=1'){throw "No snow"}
         if($key -eq 'host-rain' -and $item -notmatch 'sky=8 rain=1 snow=0 .*modeSky=8 '){throw "Manual switch failed"}
         if($key -eq 'resumed-weather' -and $item -notmatch 'sky=9 rain=0 .*modeSky=10 pace=2 epoch=[1-9]'){throw "Automatic switch failed"}
+        if($key -eq 'whiteout' -and ($item -notmatch 'sets=47 swept=5[0-9]{5} white=[1-9][0-9]+ volume=1 ')){throw "Finale did not replicate"}
+        if($key -eq 'restarted' -and $item -notmatch 'sets=0 swept=0 white=-1 volume=0 '){throw 'Old scene survived a restart'}
         if($key -eq 'restarted' -and $item -notmatch 'pace=1 epoch=-1'){throw "Rule reset failed"}
         if($key -eq 'restarted' -and $item -notmatch 'holes=0 .*sky=0'){throw "Reset failed"}
     }
 }
 Write-Output "LAN PASS"
-

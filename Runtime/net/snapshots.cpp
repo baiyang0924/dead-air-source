@@ -33,7 +33,7 @@ void Host::snapshot(Peer& peer){
  for(int side=0;side<2;side++){
   const auto& f=s.flights[side];d.u32(s.teamReady[side]);d.byte(f.owner+1);
   if(f.active()){
-   d.u32(f.start);d.pos(f.center);d.angle(f.yaw);d.u32(f.released);d.u32(f.spent);d.byte(f.pattern);
+   d.u32(f.start);d.pos(f.center);d.angle(f.yaw);d.u64(f.released);d.u64(f.spent);d.byte(f.pattern);
   }
  }
  d.byte(int(min(size_t(6),s.kills.size())));

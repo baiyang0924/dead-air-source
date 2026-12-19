@@ -1,6 +1,9 @@
 #include "FieldKit.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
+#include "Materials/MaterialExpressionSceneDepth.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialExpressionCameraVectorWS.h"
+#include "Materials/MaterialExpressionReflectionVectorWS.h"
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -119,8 +122,10 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
     const auto& Bones=Spec->GetArrayField(TEXT("bones"));const bool Rig=Bones.Num()>0;
     const int Verts=Spec->GetIntegerField(TEXT("vertices")),Tris=Spec->GetIntegerField(TEXT("faces"));
     TArray<uint8> Buffer;
-    if(!FFileHelper::LoadFileToArray(Buffer,*(Root()/TEXT("bake")/(Name+TEXT(".tri")))))UE_LOG(LogTemp,Fatal,TEXT("Missing mesh %s"),*Name);
-    const bool Residence=Name.StartsWith(TEXT("Home_"));
+    FString InputFile=Name;
+    Spec->TryGetStringField(TEXT("interchange"),InputFile);
+    if(!FFileHelper::LoadFileToArray(Buffer,*(Root()/TEXT("bake")/(InputFile+TEXT(".tri")))))UE_LOG(LogTemp,Fatal,TEXT("Missing mesh %s"),*Name);
+    const bool Residence=Name.StartsWith(TEXT("Home_"))||Spec->HasField(TEXT("shell"));
     const int Stride=(Rig||Residence)?16:8;
     if(Buffer.Num()!=Verts*Stride*4+Tris*16)UE_LOG(LogTemp,Fatal,TEXT("Bad mesh size"));
     FMeshDescription MD;
@@ -177,7 +182,8 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
     }
     auto* Package=Pkg(TEXT("Models/")+Name);
     if(Rig){
-        auto* Skeleton=NewObject<USkeleton>(Pkg(TEXT("Models/S_Ranger")),TEXT("S_Ranger"),RF_Public|RF_Standalone);
+        FString RigKey=Name==TEXT("SK_Warden")?TEXT("S_Warden"):TEXT("S_Ranger");
+        auto* Skeleton=NewObject<USkeleton>(Pkg(TEXT("Models/")+RigKey),FName(*RigKey),RF_Public|RF_Standalone);
         FReferenceSkeleton Rest;
         {
             FReferenceSkeletonModifier Edit(Rest,Skeleton);
@@ -219,6 +225,8 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
     }
 }
 #include "FieldResidence.inl"
+#include "FieldCurtain.inl"
+#include "FieldHero.inl"
 // Import only the new meshes, with the existing two-sided PBR master.
 void BakeHangar(){
     FString Text;Dict Spec;

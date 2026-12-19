@@ -6,7 +6,7 @@ namespace tf {
 enum class Mode:U8 {Conquest,Breakthrough,TeamMatch};
 enum class Role:U8 {Assault,Engineer,Support,Recon};
 enum class Round:U8 {Pulse,Scatter,Arc,Pack,Heavy,Turret};
-enum class Equipment:U8 {Firearm,Grenade,Launcher,Satchel,Detonator,Designator};
+enum class Equipment:U8 {Firearm,Grenade,Launcher,Satchel,Detonator,Designator,Finale};
 constexpr int VEHICLE_MG=25;
 constexpr float RESPAWN_WAIT=6.f,RESCUE_TIME=6.f;
 constexpr float OBJECTIVE_RADIUS=14.f;
@@ -19,11 +19,11 @@ enum class Phase:U8 {Staging,Playing,Results};
 enum Action:U32 {
  Fire=1,Zoom=2,Run=4,Jump=8,Duck=16,Prone=32,Reload=64,UseKey=128,
  Grenade=256,Gadget=512,Utility=1024,Ping=2048,Seat=4096,Primary=8192,Sidearm=16384,
- FireMode=32768,Skip=65536,Slide=131072,Brake=262144,LeanLeft=1u<<19,LeanRight=1u<<20,Service=1u<<21,Trigger=1u<<22,CallAir=1u<<23
+ FireMode=32768,Skip=65536,Slide=131072,Brake=262144,LeanLeft=1u<<19,LeanRight=1u<<20,Service=1u<<21,Trigger=1u<<22,CallAir=1u<<23,CallFinale=1u<<24
 };
 enum Bonus:U16 {Shield=1,Infinite=2,NoSwap=4,Steady=8,Leap=16,Float=32,Speed=64,
  Endless=128,Amplify=256,AllKits=512};
-constexpr U32 PRESS_MASK=Jump|Reload|UseKey|Grenade|Gadget|Utility|Ping|Seat|Primary|Sidearm|FireMode|Skip|Slide|Trigger|CallAir;
+constexpr U32 PRESS_MASK=Jump|Reload|UseKey|Grenade|Gadget|Utility|Ping|Seat|Primary|Sidearm|FireMode|Skip|Slide|Trigger|CallAir|CallFinale;
 constexpr int GUNS=18;
 struct Gun {
  const wchar_t *name,*family;
@@ -154,10 +154,12 @@ struct Player:Body{
  bool launcher()const{return equipped==Equipment::Launcher;}
  bool satchel()const{return equipped==Equipment::Satchel;}
  bool detonator()const{return equipped==Equipment::Detonator;}
+ bool finale()const{return equipped==Equipment::Finale;}
+ bool console()const{return finale()||designating();}
  bool designating()const{return equipped==Equipment::Designator;}
  bool throwable()const{return satchel()||equipped==Equipment::Grenade;}
- float raiseDuration()const{return launcher()?.76f:detonator()?.50f:designating()?.51f:satchel()?.54f:.40f;}
- float commitDuration()const{return launcher()?.15f:detonator()?.32f:designating()?.19f:satchel()?.37f:.29f;}
+ float raiseDuration()const{return finale()?.63f:launcher()?.76f:detonator()?.50f:designating()?.51f:satchel()?.54f:.40f;}
+ float commitDuration()const{return finale()?1.45f:launcher()?.15f:detonator()?.32f:designating()?.19f:satchel()?.37f:.29f;}
  void stow(){equipped=Equipment::Firearm;raiseTime=commitTime=recovery=0;queuedUse=false;}
  void resetMotion(){lean=jumpBuffer=coyote=slide=0;stow();releaseFirst=false;}
  V leanOffset()const{return right(yaw)*(lean*.435f)-UP*(lean*lean*.105f);}

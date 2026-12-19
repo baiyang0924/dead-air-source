@@ -107,7 +107,7 @@ int main(int argc,char** argv){
  // Joining must not depend on the first call effect or a previously seen pod.
  h.io.loss=0;join();until(ready,110,"late join in flight");pump(17);
  check(doorState(true),"late join receives door");
- U32 seen[4]={},opposed[4]={};
+ U64 seen[4]={},opposed[4]={};
  if(paired){impair(h.io);impair(links[3]->io);}
  for(int f=0;f<(paired?355:305);f++){
   pump();
@@ -122,16 +122,16 @@ int main(int argc,char** argv){
     opposed[i]|=y.released&~y.spent;
    }
    for(int j=0;j<Sortie::COUNT;j++)if(x.falling(j)){
-    seen[i]|=1u<<j;
+    seen[i]|=U64(1)<<j;
     check((x.bomb(j,float(r.s.tick-start))-order.bomb(j,float(r.s.tick-start))).len()<.04f,"same trajectory");
    }
   }
  }
- constexpr U32 mask=(1u<<Sortie::COUNT)-1u;
- for(U32 bits:seen)check(bits==mask,"every client observed all payloads");
+ constexpr U64 mask=(U64(1)<<Sortie::COUNT)-1u;
+ for(U64 bits:seen)check(bits==mask,"every client observed all payloads");
  const int count=Sortie::COUNT*(paired?2:1);
  if(paired){
-  for(U32 bits:opposed)check(bits==mask,"every observer saw both sets of payloads");
+  for(U64 bits:opposed)check(bits==mask,"every observer saw both sets of payloads");
   check(all([&](Remote& r){return r.s.flights[1-user.team].spent==mask;}),"opposing spent state");
  }
  check(s.metrics.landed==count&&s.metrics.payloads==count,"all landed");
@@ -152,6 +152,24 @@ int main(int argc,char** argv){
  s.world.impact(door,s.world.parts[door].c,180,13);
  until([&](){return all([&](Remote& client){return !client.s.world.parts[door].live();});},230,"synchronized destruction");
  puts("Remote lock, occupancy, late join, close and destruction PASS");
+ if(paired){
+  s.players[0].mods=Shield;
+  links[3]->disconnect();links[3].reset();copies[3].reset();--n;pump(5);
+  s.input[0].pressed=CallFinale;pump(59);s.input[0].buttons=Fire;s.input[0].pressed=Trigger;
+  pump(100);s.input[0].buttons=0;
+  check(s.world.white.used(),"host finale");
+  pump(421);check(s.world.swept>0,"live edit");
+  join();until(ready,1400,"arrival mid-sequence");
+  until([&](){return s.tick>s.world.white.start+Whiteout::IMPACT+590&&all([&](Remote& r){
+   return r.applied==s.world.changes.size()&&r.hold.empty()&&r.s.world.white.start==s.world.white.start;
+  });},3200,"replicate finale");
+  check(s.world.razed==47,"all scenic groups");
+  for(auto& copy:copies){
+   check(copy->world.razed==s.world.razed,"distributed sweep");
+   check(copy->world.digest()==s.world.digest(),"matching world after sweep");
+  }
+  printf("Host and four clients synchronized %d full structures after rejoin PASS\n",s.world.razed);
+ }
  for(auto& link:links)link->disconnect();
  h.shutdown();puts("PASS");
 }

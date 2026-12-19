@@ -1,0 +1,163 @@
+// Animated, art-directed density field. Input positions are relative to the
+// origin of the in-game stage. No simulation scale is inferred from this art.
+struct FlowField {
+    float sampleV(Texture2D F,SamplerState S,float3 q) {
+        float3 v=floor(q),f=frac(q);
+        f=f*f*(3.-2.*f);
+        float2 st=v.xy+float2(29.,43.)*v.z+f.xy;
+        float2 h=Texture2DSampleLevel(F,S,frac((st+.5)/256.),0).rg;
+        return lerp(h.x,h.y,f.z);
+    }
+    float ridges(Texture2D F,SamplerState S,float3 q) {
+        float a=sampleV(F,S,q);
+        q=q.zxy*2.04+float3(7.6,1.8,5.1);
+        float b=sampleV(F,S,q);
+        q=q.yzx*2.09+float3(3.3,13.1,6.6);
+        float c=sampleV(F,S,q);
+        float d=sampleV(F,S,q.zxy*2.18);
+        return a*.51+b*.26+c*.152+d*.078;
+    }
+};
+FlowField field;
+float t=max(0.,Stage.x);
+float3 ro=EyeRel.xyz,rd=-normalize(Sight.xyz);
+float maxDist=min(2350.,.01*DepthZ/max(.055,dot(rd,Look.xyz)));
+float open=1.-exp(-2.05*t);
+float rise=1.-exp(-t*.126);
+float grow=smoothstep(.26,6.8,t);
+float capR=4.+44.*open+38.*rise+31.*grow+1.45*t;
+float capH=capR*(.97-.47*smoothstep(.2,5.,t));
+float zt=3.*open+246.*rise+1.15*t;
+float shell=capR*1.26;
+float3 loB=float3(-shell,-shell-.87*t,-Stage.y-4.);
+float3 hiB=float3(shell+t*1.96,shell+.36*t,zt+capH*1.48);
+float3 invd=rcp(rd+float3(1.e-7,2.e-7,3.e-7));
+float3 t0=(loB-ro)*invd,t1=(hiB-ro)*invd;
+float3 a0=min(t0,t1),a1=max(t0,t1);
+float front=max(.1,max(a0.x,max(a0.y,a0.z)));
+float endD=min(maxDist,min(a1.x,min(a1.y,a1.z)));
+float3 accum=0.;
+float trans=1.;
+float fade=1.-smoothstep(15.0,20.5,t);
+float3 sun=normalize(float3(-.66,-.37,.71));
+float slow=log2(1.+t*1.65);
+float fz=smoothstep(.4,6.,t);
+float3 lensColor=float3(1.,.526,.21);
+float decay=exp(-t*.097);
+if(endD>front&&fade>.001){
+    float stride=max(.12,(endD-front)/SampleCount);
+    float phase=frac(52.982*frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715))));
+    float depth=front+stride*(.08+.84*phase);
+    [loop] for(int j=0;j<106&&depth<endD&&trans>.012;j++,depth+=stride){
+        float3 p=ro+rd*depth;
+        float above=p.z+Stage.y;
+        float h=saturate(above/(zt+Stage.y));
+        float2 sweep=float2(t*1.39,-t*.49)*h*h;
+        float3 local=p-float3(sweep,zt);
+        float2 ringXY=local.xy/capR;
+        float ring=length(ringXY);
+        float z=local.z/capH;
+        float arc=length(float2(ring,z));
+        float stemR=capR*(.187+.087*sin(5.71*h+slow*.43)+.43*pow(1.-h,3.0)+.27*pow(h,5.));
+        float2 swirl=local.xy+float2(sin(h*10.2+slow),cos(h*8.6+slow))*(capR*.043*h);
+        float stem=length(swirl)/max(stemR,1.);
+        float stemY=smoothstep(-3.,7.,above)*(1.-smoothstep(-.31,.39,z));
+        float foot=length(float2(ring,(above-3.)/(capR*.163+.8)));
+        float rim=length(float2((ring-.59)*1.83,(z+.14)*1.26));
+        float body=min(rim,arc+.03);
+        if(body>1.46&&(stem>1.55||stemY<=0.)&&foot>1.53)continue;
+        // Advection through two rotating noise domains produces separate
+        // cauliflower lobes and fine fingering at the silhouette.
+        float3 q=local/max(capR,1.);
+        float3 n=normalize(float3(ringXY,.025));
+        float k=saturate(1.-abs(z)*.7);
+        float3 curl=float3(n.xy*(.22*slow*k+.21*z),.46*slow-.26*ring);
+        float3 u=q*3.92-curl;
+        float eddy=field.sampleV(FieldTex,FieldTexSampler,u.yzx*1.47+float3(8.,3.,t*.088));
+        u+=float3(.51*(eddy-.5),.31*sin(eddy*4.7),.19*cos(eddy*5.3));
+        float bill=field.sampleV(FieldTex,FieldTexSampler,u+float3(19,3,23));
+        u.z+=.31*bill-.095*t;
+        float f=field.ridges(FieldTex,FieldTexSampler,u*1.8+bill*.81);
+        float crack=field.ridges(FieldTex,FieldTexSampler,u.zxy*4.86-f+.097*t);
+        float foam=(bill-.5)*.65+(f-.5)*1.23+(crack-.5)*.49;
+        float cap=saturate((.98-body+foam*.79)*3.2);
+        float core=saturate((1.06-arc)*3.8);
+        float trunk=saturate((1.-stem+foam*1.13)*2.9)*stemY*smoothstep(.12,1.24,t);
+        float dust=saturate((1.-foot+foam*.81)*3.2)*smoothstep(.26,2.,t);
+        float density=max(cap+.063*core,max(dust*.53,trunk*.93));
+        if(density<.001)continue;
+        // Normal, cool ash in shadow and hot backlighting are evaluated per
+        // sample. The hot region narrows under the rolling cap as it rises.
+        float3 N=normalize(float3(local.xy,local.z*1.7)+float3(.01,.01,.01));
+        float sampleSun=field.sampleV(FieldTex,FieldTexSampler,u+float3(19,3,23)+sun*.32);
+        float lit=saturate(.26+.48*dot(N,sun)+.34*(bill-sampleSun)*3.8+.92*(crack-.5));
+        float occlude=saturate(.34+body*.52+foam*.83);
+        float3 ash=lerp(float3(.045,.037,.039),float3(.64,.54,.48),lit*occlude);
+        ash*=.62+.62*crack;
+        float falloff=smoothstep(1.7,10.,t);
+        float heat=1.06-.51*falloff-.44*smoothstep(7.,17.,t)-.42*max(0.,z+.07)*grow
+             -.28*ring+.83*(.53-bill)+1.51*(.54-f)+1.04*(crack-.52)+.38*(.46-eddy);
+        heat-=.52*trunk*falloff+.34*dust;
+        heat+=.25*grow*exp(-abs(z+.4)*3.35)+.36*exp(-t*1.83);
+        float red=smoothstep(.16,.83,heat);
+        float orange=smoothstep(.48,1.28,heat);
+        float yellow=smoothstep(.84,1.56,heat);
+        float3 fire=float3(red*red*2.8+orange*3.2+yellow*5.,
+                           red*.122+orange*1.14+yellow*4.48,
+                           red*.019+orange*.091+yellow*1.39);
+        float3 col=ash*(1.-.82*red)+(fire*(.69+1.14*decay))*(.36+cap+.35*trunk);
+        col+=(.023+.19*decay)*float3(1.,.38,.16);
+        float extinction=1.-exp(-density*stride*(.065+3.51/max(capR,4.))*fade);
+        accum+=trans*extinction*col;
+        trans*=1.-extinction;
+    }
+}
+// A short, broken veil slides across the top. A separate animated ground
+// front passes in front of the volume and behind any closer solid objects.
+float invZ=abs(rd.z)>.0001?1./rd.z:10000.;
+float plane=(zt-.37*capH-ro.z)*invZ;
+if(plane>0.&&plane<maxDist&&t>.8&&t<10.8){
+    float2 a=(ro+rd*plane).xy-float2(t*1.39,-t*.49);
+    float rr=length(a);
+    float n=field.sampleV(FieldTex,FieldTexSampler,float3(a*.027,t*.28));
+    float height=rr/capR-1.09-.26*grow-.10*n;
+    float vapor=(exp(-abs(height)*11.)+.57*exp(-abs(height+.086)*37.))*(.25+.5*n);
+    vapor*=smoothstep(.84,2.12,t)*(1.-smoothstep(6.5,10.8,t));
+    vapor*=lerp(trans,1.,step(dot(rd.xy,a),0.));
+    accum=lerp(accum,float3(2.01,1.71,1.51),vapor);trans*=1.-vapor;
+}
+float groundT=(-Stage.y+3.1-ro.z)*invZ;
+if(groundT>0.&&groundT<maxDist&&t<8.75){
+    float2 a=(ro+rd*groundT).xy;
+    float dist=length(a);
+    float rad=64.*t;
+    float n=field.ridges(FieldTex,FieldTexSampler,float3(a*.061,t*.72));
+    float gap=dist-rad+17.*(n-.5);
+    float alpha=exp(-abs(gap)*.093)*smoothstep(.05,.71,t)*(1.-smoothstep(5.3,8.72,t));
+    float3 col=float3(1.,.76,.52)*(.63+2.8*n+exp(-abs(gap)*.41)*3.6);
+    float amount=saturate(alpha*(.28+n));
+    if(groundT<front||dot(a,rd.xy)<.0){accum=lerp(accum,col,amount);trans*=1.-amount;}
+    else {accum+=trans*col*amount;trans*=1.-amount;}
+}
+// Dust left in the streets, bounded by the expanding front.
+if(groundT>.0&&groundT<maxDist&&t<19.5&&t>.7){
+    float2 a=(ro+rd*groundT).xy;
+    float dist=length(a);
+    float noise=field.ridges(FieldTex,FieldTexSampler,float3(a*.025-float2(.052,-.036)*t,t*.084));
+    float aDust=smoothstep(.24,.81,noise)*.56*(1.-smoothstep(8.2,19.3,t));
+    aDust*=(1.-smoothstep(t*64.-65.,t*64.,dist))*(1.-smoothstep(338.,500.,dist));
+    float3 hue=lerp(float3(.22,.155,.14),float3(.82,.61,.39),noise);
+    if(groundT<front||dot(a,rd.xy)<.0)accum=lerp(accum,hue,aDust);
+    else accum+=trans*hue*aDust;
+    trans*=1.-aDust;
+}
+float ray=dot(rd,-ro);
+if(ray>.0&&maxDist>ray-1.25*capR){
+    float sep=length(ro+rd*ray);
+    float glow=(.95*exp(-t*4.05)+.128*exp(-t*.73))*exp(-sep/(34.+.83*capR));
+    accum+=glow*lensColor*7.2;
+    trans*=1.-glow;
+}
+float opacity=saturate(1.-trans);
+float3 color=accum/max(opacity,.001);
+return float4(min(float3(23.,18.,12.),color)*Stage.z,opacity);

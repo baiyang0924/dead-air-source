@@ -25,7 +25,7 @@ def rgba_textures():
     # core glTF metallic/roughness, with AO baked into the vertex colours.
     data=np.asarray(Image.open(BUR/'T_Residence.png').convert('RGBA'),dtype=float)/255.
     a,b,c,d=(data[:,:,i] for i in range(4))
-    return {1:(a-.5)*.74,2:(b-.5)*.69,3:(c-.5)*.48,4:(d-.5)*.25,5:(b-.5)*.7,
+    return {1:(a-.5)*.87,2:(b-.5)*.69,3:(c-.5)*.59,4:(d-.5)*.25,5:(b-.5)*.7,
             6:(b+d-1)*.19,7:(c-.5)*.36,8:(b-.5)*.33}
 
 def export(parts):
@@ -57,6 +57,9 @@ def export(parts):
         tex[i]=len(doc['images'])
         doc['images'].append(dict(bufferView=chunk(raw.getvalue()),mimeType='image/jpeg'))
         doc['textures'].append(dict(source=tex[i]))
+    tex[9]=len(doc['images'])
+    doc['images'].append(dict(bufferView=chunk((BUR/'T_HomePrint.png').read_bytes()),mimeType='image/png'))
+    doc['textures'].append(dict(source=tex[9]))
     mats={}
     def material(key):
         if key in mats:return mats[key]
@@ -104,7 +107,7 @@ def export(parts):
             n=unit(v[:,[3,5,4]]*[1,1,-1])
             assert np.min(np.linalg.norm(n,axis=1))>.99
             color=v[:,8:11]**2.2*(.32+.68*v[:,11:12])
-            if finishes[key][3]:color/=.78
+            if 0<finishes[key][3]<9:color/=.78
             attrs=dict(POSITION=attr(xyz,bounds=True),NORMAL=attr(n),COLOR_0=attr(np.minimum(color,1)))
             if finishes[key][3]:attrs['TEXCOORD_0']=attr(v[:,6:8],'VEC2')
             primitives.append(dict(attributes=attrs,indices=attr(idx,'SCALAR',tri=True),material=material(key)))
@@ -129,5 +132,6 @@ def export(parts):
 if __name__=='__main__':
     parts=roomset()
     texture()
+    rp.store_prints()
     for g in parts:g.save(occlude=g.name!='Home_Reveal',write_files=False)
     export(parts)

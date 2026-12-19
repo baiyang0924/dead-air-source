@@ -1,4 +1,4 @@
-"""Conform the two engine captures, master Rec.709 and check the delivery files."""
+"""Conform engine captures to shot lists, master Rec.709 and check deliveries."""
 from room_edit import EDL,FPS,SECONDS,NAMES,ROOT,sequence
 from room_type import Titles
 from pathlib import Path
@@ -12,6 +12,21 @@ RELEASE=Path('宣传片')
 TAGS=['-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-color_range','tv']
 BSF=['-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0']
 FF=['ffmpeg','-hide_banner','-nostdin','-v','error','-xerror','-y']
+VERSION='2.4.0'
+
+def select_profile(film):
+    # One process renders one edition, so earlier films retain their original
+    # type, graphics, edit lists, poster paths, colour pipelines and credits.
+    global ART,AUDIO,EDIT,VERSION,EDL,FPS,SECONDS,NAMES,sequence,Titles
+    if film in ('bell','monitor'):
+        import bell_edit as edition
+        from bell_type import Titles as NewType
+        VERSION='2.5.0'
+        ART,AUDIO,EDIT=[Path('Runs')/(p+'250') for p in ['graphics','sound','edit']]
+        EDL,FPS,SECONDS,NAMES=edition.EDL,edition.FPS,edition.SECONDS,edition.NAMES
+        sequence=edition.sequence
+        Titles=NewType
+
 def run(*args):
     sp.run(FF+list(map(str,args)),check=True)
 
@@ -25,7 +40,7 @@ def cube(film):
     b,g,r=np.mgrid[0:1:n*1j,0:1:n*1j,0:1:n*1j]
     rgb=np.stack([r,g,b],axis=-1).reshape(-1,3)
     y=rgb@np.array([.2126,.7152,.0722])[:,None]
-    home=film=='home'
+    home=film in ('home','monitor')
     grey=(1.-y)*y
     sat=1.022 if home else .929
     p=y+(rgb-y)*sat
@@ -37,6 +52,14 @@ def cube(film):
         p+=grey*np.array([-.103,.009,.074])+(1.-y)**3*np.array([.006,.020,.040])
         p+=y**2.6*np.array([.029,.009,-.039])
         p+=np.clip((rgb[:,0:1]-rgb[:,2:3])*.89,0,1)*np.array([.066,-.007,-.029])
+    if film=='bell':
+        # Steel shadows with a softer shoulder for the bright core of the cloud.
+        p=p*.72+rgb*.28
+        p+=np.array([.006,-.004,-.017])*np.clip(3.*(rgb[:,0:1]-rgb[:,2:3]),0.,1.)
+        p+=np.array([-.016,-.003,.005])*grey
+    if film=='monitor':
+        p=.57*p+.43*rgb
+        p+=np.array([-.048,-.011,.046])*grey
     with (ART/(film+'.cube')).open('w',encoding='ascii',newline='\n') as f:
         f.write('LUT_3D_SIZE %d\n'%n)
         np.savetxt(f,np.clip(p,0,1),fmt='%.7f')
@@ -46,7 +69,7 @@ def stock(film,hud=False):
         'zscale=matrixin=709:rangein=limited:matrix=gbr:range=full',
         'format=gbrp16le',f'lut3d=file={ART.as_posix()}/{film}.cube:interp=tetrahedral',
         'zscale=matrixin=gbr:matrix=709:rangein=full:range=limited:dither=ordered',
-        'format=yuv444p',('null' if hud else 'vignette=angle=PI/'+('10.6' if film=='home' else '8.45')+':dither=0')])
+        'format=yuv444p',('null' if hud else 'vignette=angle=PI/'+('10.6' if film in ('home','monitor') else '8.45')+':dither=0')])
 
 def prepare(film):
     Titles(film).export(ART)
@@ -71,7 +94,7 @@ def source(film,tag,row):
         chain=[f'trim=start_frame={extra}:end_frame={extra+n}']
     if fps*slow==30:chain.append(r'select=not(mod(n\,2))')
     else:assert fps*slow==60
-    if key!='black':chain.append(stock(film,i==7))
+    if key!='black':chain.append(stock(film,(film=='bell' and i in (7,20)) or (film=='echo' and i==7) or (film=='monitor' and i in (6,7))))
     step=60000//fps
     chain+=['settb=1/60000',f'setpts=N*{step}+{offset*step}',
             f'ass={ART.as_posix()}/{film}.ass:fontsdir=Game/Content/Type','setpts=PTS-STARTPTS']
@@ -113,9 +136,10 @@ def name(film,preview=False):
     return RELEASE/('失频地带-'+NAMES[film]+('-720p预览.mp4' if preview else '-4K.mp4'))
 
 def meta(film):
+    production='游戏实机，三机位原速回放，游戏原声。' if film=='replay' else '游戏引擎实录，含 AI 合成配音。'
     return ['-map_metadata',-1,'-metadata','artist=baiyang0924',
-        '-metadata',f'title=失频地带 DEAD AIR 2.4.0 · {NAMES[film]}',
-        '-metadata','description=游戏制作 baiyang0924。免费游玩，请勿购买或转售。游戏引擎实录，含 AI 合成配音。非官方虚构作品。',
+        '-metadata',f'title=失频地带 DEAD AIR {VERSION} · {NAMES[film]}',
+        '-metadata',f'description=游戏制作 baiyang0924。免费游玩，请勿购买或转售。{production}非官方虚构作品。',
         '-metadata','comment=https://github.com/baiyang0924/dead-air']
 
 def join(film):
@@ -136,7 +160,8 @@ def join(film):
         '-map','0:v','-map','1:a','-c:v','copy','-video_track_timescale',60000,'-c:a','aac',
         '-b:a','320k','-ar',48000,*meta(film),'-movflags','+faststart+write_colr',name(film))
     test_video(name(film),fps,fps*SECONDS[film])
-    shutil.copyfile(ART/(film+'.srt'),RELEASE/f'失频地带-{NAMES[film]}-对白.srt')
+    subtitle='声响' if film=='replay' else '对白'
+    shutil.copyfile(ART/(film+'.srt'),RELEASE/f'失频地带-{NAMES[film]}-{subtitle}.srt')
     film_credits()
     print('Master prepared',name(film),name(film).stat().st_size,flush=True)
 
@@ -152,13 +177,26 @@ def film_credits():
     配乐为两支短片单独制作，使用合成音色及 Versilian Studios 的 VSCO 2 Community Edition 采样。
     VSCO 2 Community Edition   ·   CC0 1.0   ·   https://github.com/sgossner/VSCO-2-CE
 """
+    if VERSION=='2.5.0':
+        film_only+="""
+07   2.5.0 短片《白昼》《试音》及《三机位回放》
+
+    游戏制作  baiyang0924    /    免费游玩，请勿购买或转售。
+    两支短片均从本版 Windows 游戏客户端录制。人物为游戏虚构角色。
+    《白昼》含两次独立对局的实机画面、预设操作、引擎剧情、跟拍及部分半速回放。
+    《试音》含游戏内的角色、第一人称、装备和室内近景。未使用宿舍原视频与原声。
+    《三机位回放》使用同一版本、同一预设操作的分机位录制，每章按模拟帧同步。声音取自主画面的客户端录音，未加配音或配乐。
+    配音使用 Qwen3-TTS 1.7B CustomVoice 的 Serena 与 Uncle_Fu 合成预设声音。
+    配乐单独制作，使用合成音色和 Versilian Studios 的 VSCO 2 Community Edition 采样。
+    VSCO 2 Community Edition   ·   CC0 1.0   ·   https://github.com/sgossner/VSCO-2-CE
+"""
     (RELEASE/'CREDITS.txt').write_text(credits.rstrip()+'\n\n'+film_only,encoding='utf-8-sig')
 
 def preview(film):
     down=(r'select=not(mod(n\,2)),' if FPS[film]==60 else '')+'zscale=w=1280:h=720:filter=lanczos:dither=ordered,format=yuv420p'
     run('-i',name(film),'-map','0:v','-map','0:a','-vf',down,'-fps_mode','cfr','-r',30,
         '-c:v','libx264','-preset','slow','-threads',8,'-crf',17.7,'-profile:v','high','-level:v','4.0',
-        '-g',60,'-maxrate','5400k','-bufsize','7200k','-video_track_timescale',60000,*TAGS,
+        '-g',60,'-maxrate',('3950k' if film=='bell' else '5400k'),'-bufsize','7200k','-video_track_timescale',60000,*TAGS,
         '-c:a','copy',*meta(film),'-movflags','+faststart+write_colr',name(film,True))
     test_video(name(film,True),30,30*SECONDS[film],True)
     assert name(film,True).stat().st_size<50_000_000
@@ -224,6 +262,7 @@ def full_check(film,small=False):
 if __name__=='__main__':
     os.chdir(ROOT)
     film,tag=sys.argv[1:3]
+    select_profile(film)
     assert re.fullmatch('[0-9a-zA-Z_]{1,24}',tag) and film in NAMES
     jobs=sys.argv[3:] or ['cut','join','web','review']
     for job in jobs:

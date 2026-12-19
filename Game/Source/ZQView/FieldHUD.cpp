@@ -109,7 +109,8 @@ void View::Home(){
     for(int I=0;I<4;++I)
         if(Hit(TitleKeys[I+3],Slots[I],655,Slots[I+1]-Slots[I],55)&&Moved)H.HomeFocus=I+3;
 
-    if(Hit(shore::VisitSuite,Left,723,Width,52)&&Moved)H.HomeFocus=7;
+    if(Hit(shore::VisitSuite,Left,723,214,52)&&Moved)H.HomeFocus=7;
+    if(Hit(shore::Theatre,Left+225,723,215,52)&&Moved)H.HomeFocus=8;
     // Keep the middle of the frame open for the clock tower.
     Bar(X0,Y0,344-X0,Y1-Y0,With(Night,.976f),With(Night,.871f));
     Bar(344,Y0,271,Y1-Y0,With(Night,.871f),With(Night,.605f));
@@ -171,14 +172,15 @@ void View::Home(){
         if(Lit)Rect(Slots[I]+1,706,Slots[I+1]-Slots[I]-23,2.5,Signal);
     }
 
-    const bool Visit=H.HomeFocus==7;
-    Bar(Left,724,Width,49,With(Signal,Visit?.31f:.10f),With(Night,0.f));
-    Rect(Left,724,3,49,Visit?Ivory:Signal);
-    Keycap(Left+16,748,44,TEXT("F6"),Visit?Ivory:Signal,26);
-    Text(Left+78,748,TEXT("智慧宿舍"),20,Visit?Signal:Ivory,Strong);
-    Rect(Left+182,741,1,14,With(Ivory,.38f));
-    Text(Left+201,748,TEXT("校园漫游"),16,With(Ivory,.83f),Regular);
-    Chevron(Left+394+(Visit?8:0),748,.92,Visit?Signal:With(Ivory,.64f));
+    for(int I=0;I<2;I++){
+        const bool Active=H.HomeFocus==7+I;
+        double L=Left+I*225;
+        Bar(L,724,214,49,With(Signal,Active?.34f:.13f),With(Night,.16f));
+        Rect(L,724,3,49,Active?Ivory:Signal);
+        Keycap(L+14,748,41,I?TEXT("F7"):TEXT("F6"),Active?Ivory:Signal,26);
+        Text(L+70,748,I?TEXT("破坏演示"):TEXT("智慧宿舍"),20,Active?Signal:Ivory,Strong);
+        Chevron(L+185+(Active?6:0),748,.92,Active?Signal:With(Ivory,.64f));
+    }
     Rect(Left,796,1600-2*Left,1,With(Ivory,.28f));
     const bool Edit=Hit(shore::Options,Left,808,345,56);
     Icon(0,Left+12,836,.88,Signal);
@@ -188,7 +190,7 @@ void View::Home(){
     Text(1078,836,TEXT("baiyang0924  制作"),18,Ivory,Strong);
     Rect(1237,829,1,14,With(Ivory,.4f));
     Text(1258,836,TEXT("免费游玩"),18,Signal,Strong);
-    Text(1382,836,TEXT("V E R   2.4.0"),16,With(Ivory,.8f),Strong);
+    Text(1382,836,TEXT("V E R   2.5.0"),16,With(Ivory,.8f),Strong);
     Rect(1497,829,5,14,Signal);
 }
 
@@ -314,6 +316,17 @@ void View::Rooms(){
     Bottom(TEXT("F5    重新搜索       /       CTRL + V    粘贴地址       /       ESC    返回"));
 }
 void View::Draw(){
+    if(G.Chapter){
+        if(G.Hide||(!G.Frozen&&G.Clock>G.TheatreHelp))return;
+        const double T=tf::sat(G.S->tick/(G.Chapter==1?1335.f:1575.f));
+        Bar(X0,751,X1-X0,Y1-751,With(Night,0),With(Night,.81f),false);
+        Rect(70,799,1460,2,With(Ivory,.33f));Rect(70,799,1460*T,2,Signal);
+        Text(70,839,G.Chapter==1?TEXT("01    钟楼"):TEXT("02    白昼"),24,Ivory,Strong);
+        Text(229,839,G.Frozen?TEXT("已暂停"):G.TakeAngle<0?TEXT("实机演示"):FString::Printf(TEXT("机位   0%d"),G.TakeAngle+1),17,Signal,Strong);
+        Text(854,839,TEXT("1   钟楼      2   白昼       TAB   机位       空格   暂停       H   界面       ESC   退出"),18,Ivory,Strong,true);
+        Text(1301,839,TEXT("baiyang0924  /  免费游玩"),16,With(Ivory,.92f),Strong);
+        return;
+    }
     switch(G.Page){
         case Pg::Home:Home();break;
         case Pg::Prepare:Setup();break;

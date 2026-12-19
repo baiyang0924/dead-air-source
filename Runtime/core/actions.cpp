@@ -56,6 +56,12 @@ void Sim::move(Player& p,const Command& c,float dt,bool prediction){
   if(!prediction)fx({Hop,p.p,{},0,p.id});
  }
  V start=p.p;float vy=p.vel.y;
+ // Release should settle quickly. Slides, jumps and moving vehicles keep
+ // their own inertia, including on the predicted local character.
+ if(p.human&&p.grounded&&p.slide<=0&&wish.flat2()<1.e-6f&&jump==0){
+  p.vel.x=approach(p.vel.x,0.f,dt*72.f);
+  p.vel.z=approach(p.vel.z,0.f,dt*72.f);
+ }
  stepBody(world,p,wish,dt,p.effect(Float)?7.f:19.6f,jump,h);
  for(auto& v:vehicles)if(v.valid&&(v.p-p.p).len2()<36){
   auto q=v.hull(v.p,v.yaw);
@@ -79,7 +85,7 @@ void Sim::move(Player& p,const Command& c,float dt,bool prediction){
    if(!world.free(p.p,BODY,p.height))p.p=start;
   }
  }
- if(p.designating()||!p.grounded||p.slide>0||c.held(Prone)||p.height<1.f)peek=0;
+ if(p.console()||!p.grounded||p.slide>0||c.held(Prone)||p.height<1.f)peek=0;
  p.lean=clearLean(p,approach(p.lean,peek,dt*6.5f));
  p.footPhase+=(start-p.p).flat()*2.15f;
  if(!prediction&&p.grounded&&vy<-14&&!p.effect(Leap))damage(p.id,(-vy-13)*5,p.id,24,start);
@@ -203,13 +209,16 @@ void Sim::scan(Player& p,V center,float r){
 // commit an action. Keep the legacy short grenade preparation window.
 bool Sim::heldEquipment(Player& p,const Command& c){
  const bool endless=p.effect(Endless);
+ // A one-off stage event. Only the local player hosting this simulation
+ // can select it. Changing items or releasing the button cancels the hold.
+ const bool selectFinale=c.tap(CallFinale)&&p.human&&p.id==localId&&!world.white.used();
  bool special=c.tap(Gadget)&&p.kit.role<=1;
- if(!c.tap(Primary|Sidearm)&&(c.tap(Grenade|CallAir)||special)){
-  Equipment pick=c.tap(CallAir)?Equipment::Designator:c.tap(Grenade)?Equipment::Grenade:
+ if(!c.tap(Primary|Sidearm)&&(selectFinale||c.tap(Grenade|CallAir)||special)){
+  Equipment pick=selectFinale?Equipment::Finale:c.tap(CallAir)?Equipment::Designator:c.tap(Grenade)?Equipment::Grenade:
     p.kit.role==1?Equipment::Launcher:p.remoteOut?Equipment::Detonator:Equipment::Satchel;
   if(p.equipped==pick){
    p.stow();p.delay=.19f;p.releaseFirst=c.held(Fire);
-  }else if(pick==Equipment::Designator||pick==Equipment::Detonator||
+  }else if(selectFinale||pick==Equipment::Designator||pick==Equipment::Detonator||
            (pick==Equipment::Grenade?p.grenades:p.special)>0||endless){
    p.stow();p.equipped=pick;p.raiseTime=p.raiseDuration();
    p.load=0;p.burst=0;p.aim=false;p.releaseFirst=c.held(Fire);
@@ -227,6 +236,23 @@ bool Sim::heldEquipment(Player& p,const Command& c){
     fx({PickUp,p.p,{},0,p.id,3});
    }else if(!p.launcher())p.stow();
    p.releaseFirst=c.held(Fire);
+  }
+  return true;
+ }
+ if(p.finale()){
+  if(world.white.used()||!p.human||p.id!=localId){p.stow();p.releaseFirst=c.held(Fire);return true;}
+  if(p.raiseTime>0){
+   p.raiseTime=max(0.f,p.raiseTime-STEP);p.releaseFirst=c.held(Fire);return true;
+  }
+  if(!c.held(Fire)||p.releaseFirst){p.commitTime=0;return true;}
+  if(p.commitTime<=0){
+   if(!c.tap(Trigger)&&p.heldFire)return true;
+   p.commitTime=p.commitDuration();fx({PickUp,p.p,{},0,p.id,11});return true;
+  }
+  p.commitTime=max(0.f,p.commitTime-STEP);
+  if(!p.commitTime){
+   world.setFinale(tick,true);p.recovery=.64f;p.delay=.69f;p.releaseFirst=true;
+   fx({Supply,p.p,{},0,p.id,10});
   }
   return true;
  }

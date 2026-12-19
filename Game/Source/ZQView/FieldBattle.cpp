@@ -267,12 +267,13 @@ void View::Kit(){
         Hp=Car->hp;MaxHp=Car->maxHp();
         Status=Car->weapon?(Car->jet()?TEXT("机炮"):TEXT("机枪")):Car->air()?TEXT("火箭"):Car->kind==tf::Drive::Carrier?TEXT("榴弹"):TEXT("主炮");
     }else if(Me.carrying()){
-        Ammo=Me.designating()?int(!S.supportWait(Me)):Me.detonator()?int(Me.remoteOut):
+        Ammo=Me.finale()?int(!S.world.white.used()):Me.designating()?int(!S.supportWait(Me)):Me.detonator()?int(Me.remoteOut):
             Me.equipped==tf::Equipment::Grenade?Me.grenades:Me.special;
         Reserve=0;
         if(Me.raiseTime>0)Status=TEXT("取出中");
         else if(Me.commitTime>0)Status=TEXT("使用中");
         else if(Me.launcher()&&Me.recovery>0)Status=Ammo>0||Me.effect(tf::Endless)?TEXT("装填中"):TEXT("空筒");
+        else if(Me.finale()&&S.world.white.used())Status=TEXT("已启动");
         else if(Me.detonator())Status=Me.remoteReady?TEXT("已连接"):Me.recovery>0?TEXT("已起爆"):TEXT("飞行中");
         else if(Me.designating()&&S.supportWait(Me))Status=TEXT("冷却中");
         else Status=TEXT("就绪");
@@ -295,6 +296,10 @@ void View::Kit(){
         }else{
             FString A=FString::Printf(TEXT("%s   手雷  %d     %s   %s  %d"),*G.KeyName(EKeys::G),Me.grenades,*G.KeyName(EKeys::Three),Me.remoteOut?TEXT("起爆器"):shore::Gear[Me.kit.role],Me.remoteOut?1:Me.special);
             Text(X,Y+72,A,15,Paper,Strong,false,true);
+            if(!G.Remote&&!S.world.white.used()){
+                FString FinaleKey=G.KeyName(EKeys::Six)+TEXT("   白昼");
+                Text(X+207,Y+72,FinaleKey,15,Flame,Strong,false,true);
+            }
             FString Tool=G.KeyName(EKeys::Four)+TEXT("    ")+shore::Tool[Me.kit.role];
             if(Me.toolCD>0)Tool+=FString::Printf(TEXT("  %.1f s"),Me.toolCD);
             Text(X,Y+106,Tool,15,Me.toolCD>0?Ash:Ice,Strong,false,true);

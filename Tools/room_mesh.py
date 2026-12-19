@@ -70,18 +70,28 @@ finish('clay','A95D48',.79,0,2)
 
 def texture():
     rng=np.random.default_rng(4244)
-    n=1024
+    n=2048
     def noise(x,y):
-        raw=gaussian_filter(rng.standard_normal((n,n)),(y,x),mode='wrap')
+        from scipy import fft
+        from scipy.ndimage import fourier_gaussian
+        data=rng.standard_normal((n,n),dtype=np.float32)
+        if max(x,y)>5:
+            f=fft.rfft2(data,workers=4)
+            f=fourier_gaussian(f,(1.87*y,1.87*x),n=n)
+            raw=fft.irfft2(f,workers=4)
+        else:raw=gaussian_filter(data,(1.27*y,1.27*x),mode='wrap')
         return raw/(raw.std()+1e-7)
     y,x=np.mgrid[:n,:n]/n
-    q=noise(32,87)
+    q=noise(32,87)+.09*noise(5,36)
     p=x*35+.64*q+.23*noise(7,41)
     rings=np.sin(p*math.tau)*.055+np.sin((p*2+noise(5,40)*.45)*math.tau)*.03
     wood=rings+.069*noise(.75,69)+.102*noise(5,123)+.049*noise(.23,12)+.033*noise(.46,1)
     stone=.12*noise(.53,.34)+.05*noise(14,15)+.08*noise(108,70)
     fabric=.099*np.sin(204*math.tau*x)+.081*np.cos(256*math.tau*y)+.074*noise(1,2)+.072*noise(44,33)
     stipple=.161*noise(.41,.44)+.049*noise(7,6)+.024*noise(58,50)
+    wood+=.061*np.sin((p*4+.26*noise(2,33))*math.tau)+.026*noise(.3,4.7)
+    stone+=.036*noise(.13,.13)+.035*noise(2.7,4.)
+    fabric+=.084*np.sin(370*math.tau*x+29*math.tau*y)*np.cos(411*math.tau*y)+.033*noise(.15,.1)
     rgba=np.stack([wood,stone,fabric,stipple],axis=2)+.5
     Image.fromarray(np.clip(np.round(rgba*255),0,255).astype('uint8')).save(BUR/'T_Residence.png')
 

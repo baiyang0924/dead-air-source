@@ -38,28 +38,42 @@ void FFieldScene::BuildHands(){
     auto V=[&](int J){return Rest[J].GetLocation();};
     Grips[11]=WristFrame({1,.06,-.29},{.3,-.12,1})*WristFrame(V(16),V(28)-V(24)).Inverse();
     Grips[35]=WristFrame({.36,.92,.08},{.95,-.25,0})*WristFrame(V(44),V(40)-V(52)).Inverse();
-    auto Curl=[&](int Wrist,int Start,FVector A,FVector B,FVector C){
-        FQuat Delta=Grips[Wrist];
+    auto Curl=[&](int Wrist,int Start,FVector A,FVector B,FVector C,FQuat* Shape=nullptr){
+        if(!Shape)Shape=Grips+Wrist;
+        FQuat Delta=Shape[0];
         const FVector Dirs[3]={A,B,C};
         for(int K=0;K<3;++K){
             FVector Link=V(Start+K+1);
             if(Link.Size()>12.||Link.Size()<.3)Link=V(Start+K);
             const auto World=FQuat::FindBetweenNormals(Delta.RotateVector(Link.GetSafeNormal()),Dirs[K].GetSafeNormal())*Delta;
-            Grips[Start+K]=(Delta.Inverse()*World).GetNormalized();
+            Shape[Start+K-Wrist]=(Delta.Inverse()*World).GetNormalized();
             Delta=World;
         }
-        Grips[Start+3]=FQuat::Identity;
+        Shape[Start+3-Wrist]=FQuat::Identity;
     };
-    for(int J:{16,20,24})Curl(11,J,{.97,-.22,.05},{-.19,-1,.09},{-1,-.12,.05});
-    Curl(11,28,{1,.03,.3},{.75,-.6,0},{-.1,-1,-.03});
+    for(int J:{20,24})Curl(11,J,{.97,-.22,.05},{-.19,-1,.09},{-1,-.12,.05});
+    Curl(11,16,{.97,-.19,-.135},{-.19,-1,-.03},{-1,-.21,.05});
+    // Lowered rifles have a straight index finger on the outside of the
+    // receiver. Keep its three links clear of the opposite side on raise.
+    Curl(11,28,{1,.17,.56},{1,.04,.25},{1,-.04,.04});
+    for(int K=0;K<4;++K)RestingIndex[K]=Grips[28+K];
+    Curl(11,28,{1,.06,.03},{.76,-.66,.09},{-.38,-1,-.03});
     Curl(11,12,{.75,-.66,.09},{1,-.15,-.1},{1,.2,-.18});
     for(int J:{40,44,48,52})Curl(35,J,{.12,.51,.85},{.01,-.12,1},{0,-.89,.54});
     Curl(35,36,{.48,-.09,1},{.55,.17,.82},{.26,.86,.21});
+    // The radio is cupped by an open hand. These axes are local to the
+    // head, so the palm stays on the earpiece when the actor nods.
+    Earpiece[0]=WristFrame({-.47,.19,.89},{-.89,.01,-.47})*WristFrame(V(44),V(40)-V(52)).Inverse();
+    Curl(35,36,{-.86,.3,.21},{-.85,.39,.18},{-.74,.62,.23},Earpiece);
+    for(int J:{40,44,48,52}){
+        double Bend=-.5+.042*(J-40);
+        Curl(35,J,{Bend,.17,1},{Bend-.09,.27,1},{Bend-.19,.51,1},Earpiece);
+    }
 }
 namespace {
     // The animation tracks supply a natural elbow plane. Fit the forearm
     // to the grip location on each weapon without scaling either bone.
-    void TwoBone(FTransform* CS,FTransform* LS,int Upper,FVector To,float Alpha){
+    void TwoBone(FTransform* CS,FTransform* LS,int Upper,FVector To,float Alpha,float Radio=0.f){
         auto A=CS[Upper].GetLocation(),B=CS[Upper+1].GetLocation(),C=CS[Upper+2].GetLocation();
         To=FMath::Lerp(C,To,double(Alpha));
         const FVector Dir=(To-A).GetSafeNormal();
@@ -67,6 +81,7 @@ namespace {
         const double D=FMath::Clamp(double((To-A).Size()),FMath::Abs(La-Lb)+.1,La+Lb-.02);
         // Keep bent elbows to the outside instead of folding across the torso.
         FVector Guide=FMath::Lerp((B-A).GetSafeNormal(),FVector(-.31,Upper==9?.94:-.71,-1.04),.74);
+        if(Radio>0.f)Guide=FMath::Lerp(Guide,FVector(.24,-.42,-1.21),double(Radio));
         FVector Side=Guide-Dir*(Guide|Dir);
         if(!Side.Normalize())return;
         const double Run=(La*La-Lb*Lb+D*D)/(2*D);
@@ -102,7 +117,7 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     if(!Man.Body){
         auto* C=Make<UPoseableMeshComponent>();
         C->SetReceivesDecals(false);
-        C->SetSkinnedAssetAndUpdate(Ranger,true);
+        C->SetSkinnedAssetAndUpdate(Warden&&Distance<32.f?Warden:Ranger,true);
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetGenerateOverlapEvents(false);
         C->SetBoundsScale(1.32f);
@@ -110,7 +125,12 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
         Man.Body=C;
     }
     auto* C=Man.Body;
-    if(Man.Team!=Q.team){
+    // Hysteresis keeps the close-up mesh from flickering at the LOD boundary.
+    const bool Detailed=Warden&&(Distance<29.f||(C->GetSkinnedAsset()==Warden&&Distance<35.f));
+    auto* BodyMesh=Detailed?Warden:Ranger;
+    const bool Replace=C->GetSkinnedAsset()!=BodyMesh;
+    if(Replace)C->SetSkinnedAssetAndUpdate(BodyMesh,true);
+    if(Replace||Man.Team!=Q.team){
         Man.Team=Q.team;C->EmptyOverrideMaterials();
         for(int I=0;I<C->GetNumMaterials();++I){
             auto* M=C->CreateDynamicMaterialInstance(I);
@@ -139,7 +159,7 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     else if(Speed>6.2f)Pose=Ads?3:19;
     else if(Speed>3.7f)Pose=Ads?2:17;
     else Pose=Ads?(Moving?1:0):(Moving?18:16);
-    const int WeaponID=Q.carrying()?(Q.launcher()?19:Q.satchel()?20:Q.detonator()?21:Q.designating()?22:18):Q.gun();
+    const int WeaponID=Q.carrying()?(Q.launcher()?19:Q.satchel()?20:Q.detonator()?21:Q.console()?22:18):Q.gun();
     const int Support=WeaponID<16?Q.kit.grip:0;
     int WeaponKey=WeaponID+(Q.kit.scope+Q.kit.muzzle*3+Support*9+Q.kit.mag*27)*24;
     bool Change=WeaponKey!=Man.Gun;
@@ -165,7 +185,10 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     }
     float Rate=MovingPose(Pose)?FMath::Clamp(Speed/(Speed>6.2f?7.6f:Speed>3.7f?5.f:2.34f),.55f,1.6f):1.f;
     if(MovingPose(Pose)&&tf::dot(tf::forward(Q.yaw),Q.vel)<-.9f)Rate=-Rate;
-    Man.Position+=Delta*Rate/Clip.Length;
+    const bool Settle=Pose==0||Pose==4||Pose==8||Pose==16||Pose==20;
+    // Preserve foot and shoulder contact. The source loops include pivots.
+    if(Settle)Man.Position=.165f;
+    else Man.Position+=Delta*Rate/Clip.Length;
     if(Pose==11)Man.Position=tf::sat(1-Q.load/Q.kit.reloadTime(Q.slot));
     else if(Pose==14){
         // Start the fall at incapacitation. Hold its grounded final pose through
@@ -182,8 +205,18 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     const float Weight=Cut?1.f:1-FMath::Exp(-Delta*(Pose==14?29.f:18.f));
     FTransform Global[66];
     if(Man.BasePose.Num()!=66)Man.BasePose.SetNum(66);
+    // In the supplied clips the wide ready stance leaves one sole above
+    // the floor. Share a single balanced contact pose between low and high
+    // ready. Borrow only the pelvis and legs, never the flinch or its clock.
+    constexpr int ContactKey=4;
+    const auto& Contact=Clips[22];
+    const bool Plant=(Pose==0||Pose==16)&&Contact.Count>ContactKey&&Contact.Name==TEXT("hit");
     for(int J=0;J<66;++J){
-        FTransform Local;Local.Blend(A[J],A[J+66],T-I);
+        FTransform Local;
+        if(Plant&&(J==1||J>=56)){
+            Local=Contact.Key[ContactKey*66+J];
+            if(J==1)Local.AddToTranslation(FVector(0,0,-.49));
+        }else Local.Blend(A[J],A[J+66],T-I);
         if(J==2||J==3||J==4){
             float Pitch=Q.alive()&&Q.height>.98f?FMath::Clamp(Man.Pitch/tf::DEG,-46.f,51.f):0.f;
             auto Angles=FRotator(Pitch*.24f,0,Q.lean*-9.f).Quaternion();
@@ -235,15 +268,20 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
         FVector Hold=WeaponID==19?FVector(29,0,0):Q.slot?FVector(5,0,-3):Spec.LH;
         Hold+=shore::Firearm::Palm(Support);
         Hold.X=FMath::Min(Hold.X,30.);
-        AttachHand(11,FVector(-8.2,2.2,1.2));
+        const bool LongGrip=WeaponID<16;
+        AttachHand(11,LongGrip?FVector(-9.18,2.32,-.39):FVector(-8.2,2.2,1.2));
+        if(LongGrip)for(int K=0;K<4;++K){
+            Bone[28+K].SetRotation(FQuat::Slerp(RestingIndex[K],Grips[28+K],double(Ready)));
+        }
         AttachHand(35,Hold+FVector(-5.1,-9.65,-3.1));
         if(G.FilmEye&&Q.id==1&&G.FilmRadio>0){
             const FVector Palm=Hold+FVector(-5.1,-9.65,-3.1);
-            const FVector Target=Global[6].TransformPosition(FVector(7.4,-15.3,2.8));
+            const FVector Target=Global[6].TransformPosition(FVector(7.85,-18.64,-6.31));
             const FVector Arc=FVector(7,-13,5)*FMath::Sin(PI*G.FilmRadio);
-            TwoBone(Global,Bone.GetData(),33,FMath::Lerp(Relative.TransformPosition(Palm),Target,double(G.FilmRadio))+Arc,1.f);
-            FQuat Hand=FQuat::Slerp(Relative.GetRotation(),FRotator(70,-24,-62).Quaternion(),G.FilmRadio);
-            Bone[35].SetRotation((Global[34].GetRotation().Inverse()*Hand*Grips[35]).GetNormalized());
+            TwoBone(Global,Bone.GetData(),33,FMath::Lerp(Relative.TransformPosition(Palm),Target,double(G.FilmRadio))+Arc,1.f,G.FilmRadio);
+            FQuat Hand=FQuat::Slerp(Relative.GetRotation()*Grips[35],Global[6].GetRotation()*Earpiece[0],G.FilmRadio);
+            Bone[35].SetRotation((Global[34].GetRotation().Inverse()*Hand).GetNormalized());
+            for(int K=1;K<=20;++K)Bone[35+K].SetRotation(FQuat::Slerp(Grips[35+K],Earpiece[K],G.FilmRadio));
         }
     }
     C->MarkRefreshTransformDirty();
@@ -301,4 +339,3 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     }
     Man.Muzzle=GripPose.TransformPosition(Port);
 }
-

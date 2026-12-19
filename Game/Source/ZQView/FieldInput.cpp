@@ -1,4 +1,5 @@
 #include "FieldCanvas.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "HAL/PlatformApplicationMisc.h"
@@ -24,7 +25,7 @@ void FFieldGame::Select(int Code){
         Editing=0;if(Nickname.IsEmpty())Nickname=TEXT("北辰");
     }
     Chime(0,.55f);
-    if(Page==Pg::Help&&Code>=shore::Assign&&Code<shore::Assign+28){
+    if(Page==Pg::Help&&Code>=shore::Assign&&Code<shore::Assign+29){
         Rebinding=Code-shore::Assign;NoticeTime=0;return;
     }
     if(Page==Pg::Outfit){
@@ -122,6 +123,9 @@ void FFieldGame::Select(int Code){
     }
     switch(Code){
         case shore::Confirm:case shore::Back:Back();break;
+        case shore::Theatre:
+            if(Page==Pg::Home&&!InGame)RunChapter(1);
+            break;
         case shore::VisitSuite:
             if(Page==Pg::Home&&!InGame)P.OpenResidence(true);
             break;
@@ -181,11 +185,27 @@ void FFieldGame::Select(int Code){
     }
 }
 void FFieldGame::Input(APlayerController& PC,float DT){
+    if(!QA&&IsLive()&&FSlateApplication::IsInitialized()&&!FSlateApplication::Get().IsActive()){
+        // A released key outside the window cannot drive an actor or finish a hold.
+        if(!InputSuspended)PC.FlushPressedKeys();
+        Cmd.drive=Cmd.strafe=0;Cmd.buttons=Cmd.pressed=0;
+        IgnoreClick=InputSuspended=true;ObservePass=BigMap=Table=false;return;
+    }
+    const bool Restored=InputSuspended;InputSuspended=false;
     if(Page==Pg::Help&&Rebinding>=0){CaptureKey(PC);return;}
     auto Down=[&](const FKey& K){return PC.IsInputKeyDown(IsLive()?KeyFor(K):K);};
     auto Press=[&](const FKey& K){return PC.WasInputKeyJustPressed(IsLive()?KeyFor(K):K);};
     if(!Down(EKeys::LeftMouseButton))IgnoreClick=false;
     const bool Ctrl=Down(EKeys::LeftControl)||(!IsLive()&&Down(EKeys::RightControl));
+    if(Chapter){
+        auto Tap=[&](const FKey& K){return PC.WasInputKeyJustPressed(K);};
+        if(Tap(EKeys::Escape)){Leave();return;}
+        if(Tap(EKeys::One)||Tap(EKeys::Two)){RunChapter(Tap(EKeys::One)?1:2);return;}
+        if(Tap(EKeys::Tab)){TakeAngle=TakeAngle==2?-1:TakeAngle+1;TheatreHelp=Clock+3.f;WhiteAngle=-1;}
+        if(Tap(EKeys::SpaceBar)){Frozen=!Frozen;TheatreHelp=Clock+2.f;}
+        if(Tap(EKeys::H)){Hide=!Hide;TheatreHelp=Clock+4.f;}
+        if(!Tap(EKeys::F12)&&!Tap(EKeys::F11))return;
+    }
     if(Press(EKeys::Escape)){Back();return;}
     if(Press(EKeys::F11)){Select(shore::Fullscreen);return;}
     if(Press(EKeys::F12)){
@@ -193,6 +213,7 @@ void FFieldGame::Input(APlayerController& PC,float DT){
         IFileManager::Get().MakeDirectory(*Folder,true);
         FScreenshotRequest::RequestScreenshot(Folder/(TEXT("DeadAir_")+FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S"))+TEXT(".png")),false,false);
     }
+    if(Chapter)return;
     if(Press(EKeys::F1)&&InGame&&!Remote){
         if(Page==Pg::Tools){Back();return;}
         if(Page==Pg::Live||Page==Pg::Pause||Page==Pg::Outfit){Select(shore::Mods);return;}
@@ -252,6 +273,7 @@ void FFieldGame::Input(APlayerController& PC,float DT){
         }
         if(Page==Pg::Home){
             if(Press(EKeys::F6)){Select(shore::VisitSuite);return;}
+            if(Press(EKeys::F7)){Select(shore::Theatre);return;}
             if(auto* HUD=Cast<APromenadeHUD>(PC.GetHUD())){
                 const bool Up=Press(EKeys::Up)||Press(EKeys::W)||Press(EKeys::MouseScrollUp);
                 const bool Downward=Press(EKeys::Down)||Press(EKeys::S)||Press(EKeys::MouseScrollDown);
@@ -260,7 +282,7 @@ void FFieldGame::Input(APlayerController& PC,float DT){
                 int32& Focus=HUD->HomeFocus;
                 if(Up||Downward||Prev||Next||Press(EKeys::Tab)){
                     constexpr int Count=UE_ARRAY_COUNT(tideui::TitleKeys);
-                    if(Prev||Next)Focus=Focus<3?3:3+(Focus-3+(Prev?3:1))%4;
+                    if(Prev||Next)Focus=Focus>=7?(Focus==7?8:7):Focus<3?3:3+(Focus-3+(Prev?3:1))%4;
                     else Focus=(Focus+(Up?Count-1:1))%Count;
                     HUD->HomePointer=HUD->Pointer();
                     Chime(0,.16f);
@@ -310,12 +332,13 @@ void FFieldGame::Input(APlayerController& PC,float DT){
     auto& Self=Me();
     if(Press(EKeys::V)&&Self.vehicle>=0)Chase=!Chase;
     const auto& Pass=S->flights[Self.team];
-    ObservePass=Self.vehicle<0&&Self.alive()&&Pass.owner==Self.id&&Down(EKeys::V)&&!BigMap&&!Table&&
-        S->tick-Pass.start<Pass.dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL+75;
+    bool Watching=Pass.owner==Self.id&&S->tick-Pass.start<Pass.dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL+381;
+    ObservePass=Self.vehicle<0&&Self.alive()&&Down(EKeys::V)&&!BigMap&&!Table&&
+        (Watching||S->world.white.visible(S->tick));
     if(ObservePass&&Down(EKeys::LeftMouseButton))IgnoreClick=true;
     float Dx=0,Dy=0;PC.GetInputMouseDelta(Dx,Dy);
     float K=(.052f+P.LookSetting*.017f)*tf::DEG*FMath::Lerp(1.f,.37f,Zoom);
-    if(!ObservePass&&Clock-LastSpawn>.06f){
+    if(!ObservePass&&!Restored&&Clock-LastSpawn>.06f){
         Cmd.yaw+=Dx*K+(Down(EKeys::Right)-Down(EKeys::Left))*DT*1.95f;
         Cmd.pitch+=Dy*(P.InvertLook?-K:K)+(Down(EKeys::Up)-Down(EKeys::Down))*DT*1.45f;
     }
@@ -342,6 +365,12 @@ void FFieldGame::Input(APlayerController& PC,float DT){
     }
     Edge(tf::Jump|tf::Skip,EKeys::SpaceBar);Edge(tf::Slide,EKeys::LeftControl);Edge(tf::Slide,EKeys::C);
     Edge(tf::Primary,EKeys::One);Edge(tf::Sidearm,EKeys::Two);Edge(tf::Gadget,EKeys::Three);Edge(tf::Utility,EKeys::Four);Edge(tf::CallAir,EKeys::Five);
+    if(Press(EKeys::Six)){
+        if(Remote)Toast(TEXT("白昼由房主启动，落下时按住观察键可跟拍"));
+        else if(S->world.white.used())Toast(TEXT("本局已使用白昼"));
+        else if(Self.vehicle>=0)Toast(TEXT("下车后可取出白昼终端"));
+        else Cmd.pressed|=tf::CallFinale;
+    }
     Edge(tf::UseKey,EKeys::F);Edge(tf::Reload,EKeys::R);Edge(tf::Grenade,EKeys::G);Edge(tf::FireMode,EKeys::B);
     Edge(tf::Seat,EKeys::X);Edge(tf::Ping,EKeys::MiddleMouseButton);
     if(Press(EKeys::MouseScrollUp)||Press(EKeys::MouseScrollDown)){

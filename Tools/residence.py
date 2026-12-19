@@ -216,6 +216,7 @@ if __name__=='__main__':
     if not arg.atlas:
         frame_shell()
         texture()
+        rp.store_prints()
         for g in parts:
             g.save(sdf=.55 if g.name in ('Home_Suite','Home_Deck','Home_Stair','Home_Lobby','Home_Commons') else 0,
                    occlude=g.name not in ['Home_Reveal','Home_Distant'])

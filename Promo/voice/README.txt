@@ -62,3 +62,9 @@ room 目录保留 14 条本地生成的 48 kHz 单声道 24 位 PCM 干声。pos
 
 01 至 05　《回寝》　报平安、衣柜和独卫、床和书桌、阳台、道别。
 12 至 20　《余响》　北辰与指挥台。两个敲击声由混音脚本按画面帧号单独合成。
+
+2.5.0　《白昼》《试音》
+
+bell/01.wav 至 bell/10.wav 为《白昼》北辰与话务员的双人对白，11 至 15 为《试音》。均为 48 kHz 单声道、24 位 PCM。在本地使用 Qwen3-TTS 1.7B CustomVoice 的 Serena 和 Uncle_Fu 预设声音合成，未使用私人录音、音色克隆或影片原声。
+
+制作过程先运行 chimes.py 生成 BellA 与 BellB，再运行 bell_alt.py 为前十句生成 BellC 与 BellD 的备选。bell_selection.py 记录选定版本并按编号重采样。私有工程保存混音所需的选段。剪辑时间见 Promo/film/bell_edit.py，无线电效果和拟音见 Promo/film/bell_mix.py。

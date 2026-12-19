@@ -119,7 +119,7 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
     using namespace tf;
     Rng R(E.seed|1);
     const bool Structural=E.b==SUPPORT_WEAPON&&E.p.y>S.world.ground(E.p)+2.8f;
-    const float Size=clamp(E.strength*(Structural?1.26f:1.f),1.5f,10.f);
+    const float Size=clamp(E.strength*(Structural?R.range(1.27f,1.69f):1.f),1.5f,Structural?14.6f:10.f);
     const bool Near=Dist<95.f,Large=Size>3.7f,Close=Near&&Large;
     float Ground=S.world.ground(E.p);
     bool Low=E.p.y-Ground<Size*.63f;
@@ -164,7 +164,7 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
             Sprite(C+Drift*.3f+tf::UP*H*1.78f,Lift,1,Size*(1.25f+.22f*H),
                 (Structural?7.75f:5.4f)+H*.58f,.75f+.1f*H,.83f,Column,.26f+.137f*H);
             Sprite(C+Drift*.44f+tf::UP*.79f*H,Lift*.96f,0,Size*(1.21f+.28f*H),
-                1.68f+.18f*H,Structural?.82f:1.19f,1.03f,Jet,.21f*H);
+                1.44f+.16f*H,Structural?.66f:1.19f,Structural?.73f:1.03f,Jet,.21f*H);
         }
     }
     int Lobes=Pass?2:Close?6:Large?3:2;
