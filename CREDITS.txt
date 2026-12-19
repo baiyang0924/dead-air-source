@@ -9,7 +9,8 @@
 01   工程和场景
 
 游戏系统基于本地 Tidefront，使用 Unreal Engine，另行开发画面、输入、联机和结构破坏的适配代码。
-校园采用用户现有的中侨漫游 Weather13。游戏只在运行时应用光照与损伤并展示原迎新布置，原始地图未重排。具体重建依据和估算范围见 Notices 文件夹内的原地图资料。
+校园采用用户现有的中侨漫游 Weather13。保留原迎新旗帜、彩带、建筑位置及周边布置。智慧宿舍在运行时接入同型楼，局内损伤在新对局开始时重置。具体重建依据和估算范围见 Notices 文件夹内的原地图资料。
+智慧宿舍的房间、走廊与家具依照作者提供的室内参考视频重新建模。未摄入的区域与尺度为游戏设计推定。未在游戏中使用实拍视频、录音、真实房号或私人屏幕内容。
 Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
 Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
 Noto Sans SC 与 Noto Serif SC 采用 SIL Open Font License 1.1。字体许可、FreeType 声明见 Notices 和 NOTICES.txt。

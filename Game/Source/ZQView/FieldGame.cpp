@@ -1,4 +1,5 @@
 #include "FieldGame.h"
+#include "ResidenceScene.h"
 #include "FieldScene.h"
 #include "Soundscape.h"
 #include "Misc/App.h"
@@ -96,9 +97,11 @@ bool FFieldGame::Init(){
     P.HeroIndex=0;P.TitleAge=0;
     SetPage(Pg::Home);
     P.CoverCamera(0);
-    if(FParse::Param(Args,TEXT("LocalPlay"))){Start();}
-    if(FParse::Param(Args,TEXT("LocalNetwork"))){Select(shore::Find);}
-    if(FParse::Param(Args,TEXT("CreateLan"))){Select(shore::Create);}
+    if(!P.ReturningHome){
+        if(FParse::Param(Args,TEXT("LocalPlay"))){Start();}
+        if(FParse::Param(Args,TEXT("LocalNetwork"))){Select(shore::Find);}
+        if(FParse::Param(Args,TEXT("CreateLan"))){Select(shore::Create);}
+    }
     MakingMovie=QA&&(Proof==TEXT("season")||Proof==TEXT("reel")||Proof==TEXT("spot"));
     FeedbackRoll=QA&&FParse::Param(Args,TEXT("FieldRoll"))&&
         (Proof==TEXT("feedback")||Proof==TEXT("wetfx")||Proof==TEXT("duskfx")||AirTest());
@@ -115,7 +118,7 @@ void FFieldGame::Close(){
     SaveSettings();
     if(Remote)Remote->disconnect();
     if(Host)Host->shutdown();
-    Rooms.Reset();Remote.Reset();Host.Reset();Scene.Reset();Audio.Reset();S.Reset();
+    Rooms.Reset();Remote.Reset();Host.Reset();Scene.Reset();Audio.Reset();P.Residence.Reset();S.Reset();
 }
 void FFieldGame::Reset(){
     Accum=Zoom=Stride=Pace=Bob=Dip=Rumble=Firing=0;
@@ -259,5 +262,3 @@ void FFieldGame::Alert(const FString& Msg,int Points){
     if(Alerts.Num()>=4)Alerts.RemoveAt(0);
     Alerts.Add({Msg,Clock,Points});
 }
-
-

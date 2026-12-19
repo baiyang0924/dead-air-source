@@ -5,6 +5,7 @@
 #include "Promenade.generated.h"
 
 struct FFieldGame;
+struct FResidenceScene;
 class UCameraComponent;
 class USceneComponent;
 namespace ZQ {struct AmbienceMix; struct Film;}
@@ -41,6 +42,11 @@ public:
     virtual void Tick(float DT) override;
     virtual void EndPlay(const EEndPlayReason::Type Why) override;
     TSharedPtr<FFieldGame> Tide;
+    TSharedPtr<FResidenceScene> Residence;
+    void OpenResidence(bool Visit);
+    bool EnteredResidence=false,ReturningHome=false,CheckingPortal=false;
+    int PortalFrame=0;
+    float SceneEV=13.06f;
     UPROPERTY(Transient) TArray<TObjectPtr<UObject>> FieldAssets;
     TSharedPtr<ZQ::AmbienceMix> SoundMix;
     UPROPERTY(Transient) TObjectPtr<class USoundWaveProcedural> Wave;
@@ -168,4 +174,3 @@ public:
     double StartTime=0;
     TWeakObjectPtr<class AStaticMeshActor> Dome;
 };
-

@@ -24,5 +24,5 @@ foreach($item in $entries){
   Write-Output "$case initial screen $page PASS"
 }
 if((Get-Content -LiteralPath "$Folder/校园漫游.cmd" -Raw).Trim() -notlike '*"TidefrontZQ.exe" -ZQWalk'){throw 'Wrong tour switch'}
+if((Get-Content -LiteralPath "$Folder/智慧宿舍.cmd" -Raw).Trim() -notlike '*"TidefrontZQ.exe" -ZQWalk -Suite'){throw 'Wrong suite switch'}
 Write-Output 'SHORTCUTS PASS'
-

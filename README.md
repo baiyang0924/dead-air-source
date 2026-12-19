@@ -1,18 +1,28 @@
 # 失频地带　DEAD AIR　/　中侨校区
 
-**Windows x64 · 单人和局域网 · 简体中文 · 2.3.0**
+**Windows x64 · 单人和局域网 · 简体中文 · 2.4.0**
 
 制作 [baiyang0924](https://github.com/baiyang0924)　｜　[免费声明](Docs/免费声明.txt)　｜　[公开发布页](https://github.com/baiyang0924/dead-air)
 
 此仓库保存私有游戏工程与开发资料。游戏免费游玩，请勿购买或转售。若已付费，请联系卖家或交易平台退款。
 
-[Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/Dead-Air-2.3.0-Windows.zip)　｜　[2.3.0 更新短片《抬头》](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/Dead-Air-2.3.0-Gameplay-4K.mp4)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
+[Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Windows.zip)　｜　[《回寝》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Home-4K.mp4)　｜　[《余响》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Echo-4K.mp4)　｜　[2.3.0 更新短片《抬头》](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/Dead-Air-2.3.0-Gameplay-4K.mp4)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
 
-[代码入口](SOURCE.md)　｜　[新首页](宣传片/失频地带-主菜单.png)　｜　[横屏封面](宣传片/失频地带-横屏封面.png)
+[代码入口](SOURCE.md)　｜　[新首页](宣传片/失频地带-2.4.0-主菜单.png)　｜　[横屏封面](宣传片/失频地带-横屏封面.png)
 
 打开首页后可以使用鼠标、滚轮或 W / S 和方向键选择项目。钟楼前的角色、武器和光影由游戏实时渲染。项目目录和程序内部代号沿用 TidefrontZQ，原有昵称及按键配置保留。
 
 从主菜单连按三次回车进入默认的 32 对 32 征服局。只想先看学校，可以打开包内的“校园漫游.cmd”。已有的中侨漫游工程和旧版 Tidefront 各自保留。源码包只含可构建的项目，第一次运行前请按[构建与复测](Docs/构建与复测.md)生成客户端。
+
+## 2.4.0　智慧宿舍
+
+**首页点“智慧宿舍”或按 F6**。也可以直接双击“智慧宿舍.cmd”。到门口按 **E**，用 WASD 从玄关走到阳台。按 **T** 换天气，**P** 拍照，**F6** 回到门口，**F10** 回游戏首页。校园漫游中处于飞行状态时，先按 **F** 落回地面。普通对局中用 **F** 操作房门，局域网内的玩家共享开关状态。
+
+- 以原始地图中和 44 号共用同组网格的楼型为准，应用在 41、43、44、45、46 号。沿用校区原有摆放、迎新旗和彩带，保留其他楼的原模型。
+- 四人间根据室内影片中的门锁、衣柜、独卫、上床下桌、阳台设备和第二处洗漱台建模。各层布局、门数、公共区域、尺寸和楼梯按游戏空间补全。可在[离线建模档案](Docs/智慧宿舍/智慧宿舍建模档案.html)中转动、剖看房间，也可直接取用[分组模型](Docs/智慧宿舍/智慧宿舍.glb)。
+- 对局中的空中支援现在区分“建筑集中”和“地面长线”。确认标记时会保留界面预览的形状。弹体继续参与场景碰撞，建筑受损后的开口会改变后续效果。
+
+[《回寝》横屏封面](宣传片/失频地带-回寝-横屏封面.png)　｜　[《余响》横屏封面](宣传片/失频地带-余响-横屏封面.png)　｜　[两条发布文案](宣传片/2.4.0-发布文案.txt)　｜　[剪辑与复测](Promo/film/README.md)
 
 ## 2.3.0 空中支援
 
@@ -23,7 +33,7 @@
 
 征服开启全校区九点布局，按住 M 可查看 A 至 I 的状态。弹道、爆炸、受损物件和倒地提示已更新。地面载具可以直接撞开树木、路牌和围栏。AI 队员会分配据点，车辆重新可用时也会再次上车。未获救的 AI 将在倒地后 15 至 18 秒重新部署。
 
-局域网需要房主和所有加入者使用相同的 2.3.0 客户端。详见[测试记录](Docs/测试报告.md)。
+局域网需要房主和所有加入者使用相同的 2.4.0 客户端。详见[测试记录](Docs/测试报告.md)。
 
 [短片制作](Promo/film/README.md)　｜　[《抬头》对白](宣传片/失频地带-抬头-对白.srt)　｜　[4K 横屏封面](宣传片/失频地带-抬头-横屏封面.png)　｜　[发布文案](宣传片/2.3.0-发布文案.txt)
 
@@ -62,6 +72,10 @@
 游戏继承旧版 Tidefront 的对局模拟、AI、操作与网络基础，重新接入 UE 校园、人物骨骼、第一人称装备、车辆、光照、天气和破坏系统。项目为个人使用的非官方虚构作品。素材作者、修改和许可列在[署名清单](CREDITS.txt)里。程序包包含对应的许可文本。
 
 历史画廊、原始素材、可执行版本与压缩包保留在开发机。克隆后先按构建说明生成客户端。
+
+[2.4.0 发行文件校验值](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/SHA256SUMS.txt)涵盖 Windows 包、两部 4K 原片和两个 720p 预览。独立解压的私有源码包共 2,100 个文件，地图校验、对局核心重新编译、`Tools/test.ps1` 和 `airlink.exe dual` 全部通过。源码包的 SHA-256 为 `faf40837fc0c12177b8de4508c113bf5a7a3573167545fec85a548d2613b3c5e`。
+
+在制作机或已解压的影片包里打开 [2.4.0 放映厅](宣传片/2.4.0-放映厅.html)，可在本地切换原片与预览、逐章播放、保存封面和复制文案。Git 中没有大体积的 MP4，重新生成方法见[影片说明](Promo/film/README.md)。
 
 [2.3.0 发行文件校验值](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/SHA256SUMS.txt)涵盖 Windows 包、4K 正片和 720p 预览。私有源码压缩包另存，构建提交为 `e4a6ce2`。2,057 个文件均与该提交一致，解压后重新编译的对局核心通过 `Tools/test.ps1` 及两架轰炸机同时投放的同机多端联机测试 `airlink.exe dual`。源码压缩包的 SHA-256 为 `a0a97d51e15384be2b4b1a644f4699979d6b56ba2138d6b782be2ffdf0ff6218`。
 

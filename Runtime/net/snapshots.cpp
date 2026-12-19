@@ -29,11 +29,11 @@ void Host::snapshot(Peer& peer){
  d.byte(q10(p.shield));d.byte(q10(p.tag));d.byte(q100(p.hitFlash));d.byte(q100(p.healGlow));
  d.byte(p.lastHitter+1);d.byte(q100(p.slide));d.byte(q100(p.stun));
  pose(d,p);d.byte(q100(p.jumpBuffer));d.byte(q100(p.coyote));
- d.u32(p.nextSupport);d.angle(p.supportAxis);d.pos(p.markedCenter);
+ d.u32(p.nextSupport);d.angle(p.supportAxis);d.pos(p.markedCenter);d.byte(p.markedPattern);
  for(int side=0;side<2;side++){
   const auto& f=s.flights[side];d.u32(s.teamReady[side]);d.byte(f.owner+1);
   if(f.active()){
-   d.u32(f.start);d.pos(f.center);d.angle(f.yaw);d.u32(f.released);d.u32(f.spent);
+   d.u32(f.start);d.pos(f.center);d.angle(f.yaw);d.u32(f.released);d.u32(f.spent);d.byte(f.pattern);
   }
  }
  d.byte(int(min(size_t(6),s.kills.size())));

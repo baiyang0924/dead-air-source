@@ -21,7 +21,7 @@ namespace tideui {
     static Tint With(Tint T,float A){T.A*=FMath::Clamp(A,0.f,1.f);return T;}
 
     inline const Tint Signal=C(0xFF6329),Ivory=C(0xF9F4E9),Night=C(0x0B121A);
-    inline constexpr int TitleKeys[]={shore::Local,shore::Create,shore::Find,shore::Options,shore::Guide,shore::About,shore::Exit};
+    inline constexpr int TitleKeys[]={shore::Local,shore::Create,shore::Find,shore::Options,shore::Guide,shore::About,shore::Exit,shore::VisitSuite};
     inline const Tint Paper=C(0xEAF1F1),White=C(0xF7FCFC),Ink=C(0x081419),Sea=C(0x0D212D),Deep=C(0x061218),Panel=C(0x112733),
         Sky=C(0x63E4E2),Ice=C(0xB7F5F4),Ash=C(0xA4B9C1),Dusk=C(0x69808A),Rule=C(0xC7E7EF,.22f),
         Flame=C(0xFF8F57),Red=C(0xFF745C),Green=C(0xAFF28E),Blue=C(0x53DCFE);

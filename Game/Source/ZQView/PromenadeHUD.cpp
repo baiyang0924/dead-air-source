@@ -272,7 +272,7 @@ namespace PromenadeArt
             Call(ZQ::ShowHelp,90,611,333,TEXT("操作说明"),TEXT("F1"));
             Call(ZQ::Album,90,670,333,TEXT("打开相册"));
             Rect(91,715,331,1,With(White,.28f));
-            Call(ZQ::Main,90,759,333,TEXT("回到首页"));
+            Call(ZQ::Main,90,759,333,P.EnteredResidence?TEXT("回到游戏首页   F10"):TEXT("回到首页"));
             Call(ZQ::Exit,90,819,333,TEXT("退出漫游"));
         }
 
@@ -460,7 +460,7 @@ namespace PromenadeArt
             Entry(407,398,TEXT("鼠标 / 方向键"),TEXT("环顾四周"));
             Entry(407,456,TEXT("滚轮 / 右键"),TEXT("缩放 / 按住看细节"));
             Entry(407,514,TEXT("F"),TEXT("飞行与步行切换"));
-            Entry(407,572,TEXT("E / Q"),TEXT("上升 / 下降"));
+            Entry(407,572,TEXT("E / Q"),TEXT("飞行升降　步行 E 开关门"));
             Entry(819,282,TEXT("M"),TEXT("打开校园地图"));
             Entry(819,340,TEXT("0 – 9"),TEXT("直达经典视角      V   切换取景点"));
             Entry(819,398,TEXT("Home"),TEXT("回到南门"));
@@ -470,7 +470,7 @@ namespace PromenadeArt
             Rect(406,617,788,1,With(Ink,.15f));
             Text(407,660,TEXT("自动导览"),19,Ocean,Strong);
             Text(407,708,TEXT("G  开始或结束      空格  暂停      左右方向键  切换镜头      F  从当前位置自由飞行"),17,Ink);
-            Text(407,763,TEXT("按 Esc 打开暂停菜单，可在此查看相册、调整设置或返回首页。"),16,With(Ink,.72f));
+            Text(407,763,TEXT("F6 前往智慧宿舍门口      E 开门或关门      Esc 暂停并查看相册与设置"),16,With(Ink,.72f));
         }
         void QuitPage()
         {
@@ -529,7 +529,7 @@ namespace PromenadeArt
             if(K>0.f){
                 const double W=P.Aerial?1054:949;
                 Round(800-W*.5,797,W,56,28,C(0x0B2526,.76f*K));
-                Text(800,824,P.Aerial?TEXT("WASD  移动       E / Q  升降       F  步行       M  地图       G  导览       T  天气      P  拍照       Esc  菜单"):TEXT("WASD  移动       Shift  加速       F  飞行       M  地图       G  导览       T  天气      P  拍照       Esc  菜单"),17.5,With(White,K),Regular,true);
+                Text(800,824,P.Aerial?TEXT("WASD  移动       E / Q  升降       F  步行       F6  智慧宿舍       M  地图       G  导览       T  天气      P  拍照       Esc  菜单"):TEXT("WASD  移动       Shift  加速       F  飞行       F6  智慧宿舍       E  开关门       M  地图       G  导览       T  天气      P  拍照       Esc  菜单"),17.5,With(White,K),Regular,true);
             }
         }
         void Draw()

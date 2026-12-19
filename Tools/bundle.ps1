@@ -27,6 +27,7 @@ $commands=[ordered]@{
     '创建局域网房间'='-CreateLan'
     '加入局域网房间'='-LocalNetwork'
     '校园漫游'='-ZQWalk'
+    '智慧宿舍'='-ZQWalk -Suite'
 }
 foreach($entry in $commands.GetEnumerator()){
     foreach($folder in @($package,'.')){

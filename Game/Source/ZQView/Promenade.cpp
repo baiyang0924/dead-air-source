@@ -1,5 +1,7 @@
 #include "Promenade.h"
 #include "FieldGame.h"
+#include "ResidenceScene.h"
+#include "Kismet/GameplayStatics.h"
 #include "HAL/IConsoleManager.h"
 #include "Places.h"
 #include "PromenadeHUD.h"
@@ -53,9 +55,26 @@ APromenadePawn::APromenadePawn()
     Lens->SetAspectRatioAxisConstraint(EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV);
     Lens->SetFieldOfView(74.f);
 }
+void APromenadePawn::OpenResidence(bool Visit)
+{
+    // Load a fresh instance of the same campus. Match state and the offline
+    // tour never share players, network connections or a damaged atlas.
+    if(Visit&&(!Tide||Tide->InGame||Tide->Page!=shore::Page::Home))return;
+    if(!Visit&&(Tide||!EnteredResidence))return;
+    UGameplayStatics::OpenLevel(this,FName(TEXT("/Game/Zhongqiao")),true,
+        Visit?TEXT("VisitSuite"):TEXT("GameMenu"));
+}
 void APromenadePawn::BeginPlay()
 {
     Super::BeginPlay();
+    const TCHAR* Options=FCommandLine::Get();
+    ReturningHome=GetWorld()->URL.HasOption(TEXT("GameMenu"));
+    EnteredResidence=GetWorld()->URL.HasOption(TEXT("VisitSuite"))||
+        (!ReturningHome&&FParse::Param(Options,TEXT("ZQWalk"))&&FParse::Param(Options,TEXT("Suite")));
+    const bool WalkMode=EnteredResidence||(!ReturningHome&&FParse::Param(Options,TEXT("ZQWalk")));
+    const bool Inspect=FParse::Param(Options,TEXT("SuiteTest"))&&FParse::Param(Options,TEXT("Unattended"))&&
+                       FParse::Param(Options,TEXT("RenderOffscreen"));
+    CheckingPortal=Inspect&&FParse::Param(Options,TEXT("SuitePortalTest"));
     for(TActorIterator<AActor> Item(GetWorld());Item;++Item)
         if(Item->ActorHasTag(TEXT("ZQWelcome")))WelcomePieces.Add(*Item);
     ShowWelcome();
@@ -78,13 +97,16 @@ void APromenadePawn::BeginPlay()
         ReadPreferences();
         ApplyPreferences(true);
         StartAmbience();
-        if(!FParse::Param(FCommandLine::Get(),TEXT("ZQWalk"))){
+        if(!WalkMode){
             Tide=MakeShared<FFieldGame>(*this);
             if(Tide->Init())return;
             Tide.Reset();
         }
-        ChangeScreen(FParse::Param(FCommandLine::Get(),TEXT("ZQWalk"))?0:3);
+        ChangeScreen(WalkMode?0:3);
     }
+    Residence=MakeShared<FResidenceScene>(*this);
+    if(Residence->Init()&&EnteredResidence)Residence->Shortcut();
+    if(!Tide&&!IsSurveying()&&EnteredResidence&&Inspect)Residence->Trial=0;
 }
 void APromenadePawn::GoTo(FVector Eye,FVector Look,float Angle,bool Fly)
 {
@@ -199,6 +221,7 @@ void APromenadePawn::SetCampusLight(int Previous,float T,bool Begin)
     const auto Wet=[](int I){return I==ZQ::Rain||I==ZQ::AfterRain;};
     const bool Night=Light==ZQ::Moonlight;
     const float EV=FMath::Lerp(A.EV,B.EV,T);
+    SceneEV=EV;
     const float Left=(1.f-T)*FMath::Exp2(EV-A.EV);
     const float Right=T*FMath::Exp2(EV-B.EV);
     auto Merge=[&](auto Func){return FMath::Lerp(Func(Previous),Func(Light),T);};
@@ -392,6 +415,10 @@ void APromenadePawn::Step(float DT,const FVector& Walk)
     if(Aerial){
         Q.Z=FMath::Clamp(Q.Z,LowerPlaza(Q)?-261.:LakeFlightFloor(Local(Q)),28500.);
         Lens->SetRelativeLocation(FVector::ZeroVector);
+    }else if(Residence&&Residence->Step(Q,Walk,DT)){
+        Distance+=(Q-P).Size2D();
+        Lens->SetRelativeLocation(FVector::ZeroVector);
+        LastCheckpoint=Q;
     }else{
         UWorld* W=GetWorld();
         FCollisionQueryParams Params(SCENE_QUERY_STAT(ZQWalk),true,this);
@@ -538,4 +565,3 @@ bool APromenadePawn::Survey(float DT)
     }
     return true;
 }
-

@@ -104,7 +104,8 @@ struct World {
  static bool installAtlas(const void* map,size_t n,const void* trees,size_t t);
  static void unloadAtlas();
  void rebuildSupport(int bid,bool initial);
- int cellCount=0;
+ int masonry=0,cellCount=0; // Independent doors follow the damage atlas, before fixtures.
+ vector<int> doorChecks;
  vector<int> toCheck;
  vector<U8> queued;
  vector<int> roadDirty;

@@ -1,15 +1,64 @@
 #include "sim.hpp"
 namespace tf {
 static V extentCenter(V point,float angle){
+ constexpr float half=55.f;
  // Keep the full painted lane on the play field even close to its bounds.
  const V along=forward(angle);
- float x=HW-10.f-std::abs(along.x)*55.f,z=HD-10.f-std::abs(along.z)*55.f;
+ float x=HW-10.f-std::abs(along.x)*half,z=HD-10.f-std::abs(along.z)*half;
  return {clamp(point.x,-x,x),0,clamp(point.z,-z,z)};
+}
+// Only a hit on solid scenery tagged as a building changes the reticle.
+// Street furniture, terrain and empty sky keep the full-length ground pass.
+static int roofGroup(const World& w,const Ray& hit){
+ if(hit.id<0||hit.id>=w.masonry||hit.p.y<w.ground(hit.p)+2.75f)return 0;
+ return max(0,int(w.parts[hit.id].building));
+}
+static Ray fromAbove(const World& w,V site){
+ return w.cast(site.xz()+UP*94.f,-UP,101.f,-1,false);
+}
+static bool roofPlan(const World& w,Ray hit,Sortie& plan){
+ const int group=roofGroup(w,hit);if(!group)return false;
+ const auto axis=forward(plan.yaw);
+ const V into=-hit.normal.xz().unit();
+ Ray top;
+ float best=-1e3f;
+ // Centre the marker on the same visible game mesh. Do not jump across
+ // to a different label, even when two pieces share a facade.
+ for(float inset:{.0f,1.5f,3.15f,4.95f,6.2f,7.6f}){
+  V probe=hit.p+into*inset;
+  auto roof=fromAbove(w,probe);
+  if(roofGroup(w,roof)==group){
+   float score=roof.p.y-std::abs(inset-4.25f)*.59f;
+   if(score>best){best=score;top=roof;}
+  }
+  if(into.len2()<.1f)break;
+ }
+ if(!top.hit())return false;
+ float span[2]={};
+ for(int n=0;n<2;n++){
+  for(float k=1.75f;k<=42.1f;k+=1.75f){
+   Ray q=fromAbove(w,top.p+axis*(n?k:-k));
+   if(roofGroup(w,q)!=group)break;
+   span[n]=k;
+  }
+ }
+ // A little asymmetry helps when looking at the very edge of a roof.
+ const float shift=clamp((span[1]-span[0])*.5f,-5.f,5.f);
+ Ray middle=fromAbove(w,top.p+axis*shift);
+ if(roofGroup(w,middle)==group&&middle.p.y>top.p.y-6.f)top=middle;
+ plan.center=top.p;plan.pattern=2;
+ for(int j=3;j<=9;j++){
+  Sortie wide=plan;wide.pattern=U8(j);
+  if(wide.laneLength()>span[0]+span[1]+4.f)break;
+  plan.pattern=U8(j);
+ }
+ return true;
 }
 Sortie Sim::preview(const Player& p)const{
  Sortie plan;plan.yaw=p.supportAxis;plan.owner=p.id;plan.start=tick;
- if(p.designating()&&(p.commitTime>0||p.recovery>0)){plan.center=p.markedCenter;return plan;}
+ if(p.designating()&&(p.commitTime>0||p.recovery>0)){plan.center=p.markedCenter;plan.pattern=p.markedPattern;return plan;}
  auto hit=world.cast(p.eyes(),p.dir(),262.f);
+ if(roofPlan(world,hit,plan))return plan;
  V mark=hit.hit()?hit.p:p.p+forward(p.yaw)*135.f;
  plan.center=extentCenter(mark,plan.yaw);plan.center.y=world.ground(plan.center);
  return plan;
@@ -17,12 +66,15 @@ Sortie Sim::preview(const Player& p)const{
 int Sim::supportWait(const Player& p)const{
  return max(0,max(teamReady[p.team],p.nextSupport)-tick);
 }
-bool Sim::requestPass(Player& p,V point,float angle){
+bool Sim::requestPass(Player& p,V point,float angle,U8 pattern){
  if(phase!=Phase::Playing||!p.alive()||p.vehicle>=0||supportWait(p)||flights[p.team].active()||
-    !point.finite()||!std::isfinite(angle))return false;
+    !point.finite()||!std::isfinite(angle)||!Sortie::validPattern(pattern))return false;
  auto& lane=flights[p.team];lane={};
  lane.owner=p.id;lane.yaw=std::remainder(angle,TAU);lane.start=tick;
- lane.center=extentCenter(point,lane.yaw);lane.center.y=world.ground(lane.center);
+ lane.pattern=pattern;
+ lane.center=pattern?point:extentCenter(point,lane.yaw);
+ lane.center.y=pattern?point.y:world.ground(lane.center);
+ if(pattern)metrics.buildingPasses++;
  p.nextSupport=tick+SUPPORT_RECHARGE;p.shield=0;
  teamReady[p.team]=tick+SUPPORT_TEAM;
  aiRequest[p.team]=tick+60*(96+int(scramble(U32(tick+p.id))%38));
@@ -40,14 +92,26 @@ void Sim::airStep(){
     int slot=brains[p.id].goal;auto& mark=points[slot];
     if(rules.mode==Mode::Conquest&&mark.owner==side)continue;
     float axis=noise(tick+71*p.id)*TAU;
-    if(requestPass(p,mark.p,axis))break;
+    Sortie plan;plan.yaw=axis;plan.center=mark.p;
+    // Restrict automatic passes to scenery around the selected in-game
+    // objective. No coordinates or preferred building identities are stored.
+    Ray candidate;float best=0;
+    for(int n=0;n<32;n++){
+     V site=mark.p+forward(axis+n*2.39996f)*(5.5f*std::sqrt(float(n)));
+     Ray q=fromAbove(world,site);
+     if(!roofGroup(world,q))continue;
+     float score=5.f+min(42.f,q.p.y)*.56f-(site-mark.p).flat()*.11f;
+     if(score>best){best=score;candidate=q;}
+    }
+    if(candidate.hit())roofPlan(world,candidate,plan);
+    if(requestPass(p,plan.center,axis,plan.pattern))break;
    }
    continue;
   }
   const int frame=tick-lane.start;
   if(frame>=Sortie::END){lane={};continue;}
   for(int n=0;n<Sortie::COUNT;n++){
-   int drop=Sortie::dropAt(n);
+   int drop=lane.dropAt(n);
    if(frame<drop)break;
    U32 bit=1u<<n;
    if(lane.spent&bit)continue;
@@ -63,7 +127,19 @@ void Sim::airStep(){
     // Retire the pod before applying damage. Hit scenery or the first vehicle
     // in the segment. Do not place an extra explosion at street level.
     lane.spent|=bit;metrics.landed++;
-    boom(a+dir*(near-.14f),7.2f,470.f,lane.owner,SUPPORT_WEAPON,dir);
+    if(surface.id>=0&&surface.id<world.masonry&&surface.t<=near+.0001f){
+     int label=world.parts[surface.id].building;
+     if(label>0&&label<int(metrics.impactGroup.size())){
+      metrics.impactGroup[label]++;metrics.buildingImpacts++;
+     }
+    }
+    // Compact bursts overlap. Balance cumulative damage so the first
+    // pair chips the facade, and successive impacts open deeper holes.
+    float weight=lane.pattern?sat(.34f+.031f*lane.pattern+.10f*sat(lane.center.y/50.f)+.083f*float(n%4)):1.f;
+    // Thin scenery should open progressively, instead of disappearing
+    // below the whole stream as soon as the first particles fire.
+    if(lane.pattern)weight*=mix(.57f+.36f*smooth(9.f,27.f,float(n)),1.f,smooth(20.f,42.f,lane.center.y));
+    boom(a+dir*(near-.14f),7.2f*weight,470.f*weight,lane.owner,SUPPORT_WEAPON,dir);
    }
   }
  }

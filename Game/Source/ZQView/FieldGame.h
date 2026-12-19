@@ -25,7 +25,7 @@ namespace shore {
     enum class Page:uint8 { Home,Prepare,Rooms,Connecting,Outfit,Live,Pause,Settings,Help,Quit,Results,Tools,Leave,About,Preview };
     enum Key:int {
         Back=1,Local,Create,Find,Options,Guide,Exit,ExitNow,Deploy,Confirm,GoHome,Begin,Join,Refresh,Resume,Again,Mods,Abandon,
-        Audio,Invert,Sway,Fullscreen,ToggleMap,Nick,Ip,UsePaste,UseName,About,Recommend,Second,PreviewWeather,NextWeather,NextAddress,PrevRooms,NextRooms,Viewpoint=40,RoleFirst=60,
+        Audio,Invert,Sway,Fullscreen,ToggleMap,Nick,Ip,UsePaste,UseName,About,Recommend,Second,PreviewWeather,NextWeather,NextAddress,PrevRooms,NextRooms,VisitSuite,Viewpoint=40,RoleFirst=60,
         Mode=100,Zone=110,Sky=120,Size=140,Side=150,Time=160,Bots=170,
         KitMain=200,KitSecond=210,KitScope=220,KitMuzzle=230,KitGrip=240,KitMag=250,
         Quality=270,Mouse=280,Volume=300,FOV=330,MapSize=350,Spawn=400,Room=500,Mod=700,Order=720,Velocity=740,ToolSide=760,Controls=805,RestoreKeys=806,Assign=820,LiveSky=860,SkyPace=880,ShowChart=900,ShowInspect,InspectPrimary,InspectSecondary,InspectReset,InspectArea
@@ -94,7 +94,13 @@ struct FFieldGame {
     void InteractionCheck(float DT);
     void MatchCheck(float DT);
     void FeedbackCheck();
-    bool AirTest()const{return Proof==TEXT("sortie")||Proof==TEXT("lookout")||Proof==TEXT("flightdeck")||Proof==TEXT("traffic");}
+    bool HomeTest()const{return Proof==TEXT("residence")||Proof==TEXT("entry")||Proof==TEXT("study")||Proof==TEXT("evening")||Proof==TEXT("dispatch");}
+    void HomeCheck();
+    void HomeCamera(APlayerController& PC);
+    bool ClockTest()const{return Proof==TEXT("chime")||Proof==TEXT("peal")||Proof==TEXT("eave");}
+    void ClockCheck();
+    void ClockCamera(APlayerController& PC);
+    bool AirTest()const{return ClockTest()||HomeTest()||Proof==TEXT("sortie")||Proof==TEXT("lookout")||Proof==TEXT("flightdeck")||Proof==TEXT("traffic");}
     void AirCheck();
     void AirCamera(APlayerController& PC);
     void RecordFeedback();
@@ -153,5 +159,3 @@ struct FFieldGame {
     void Check(float DT);
     void Record(const FString& Mark,bool Screenshot=false);
 };
-
-

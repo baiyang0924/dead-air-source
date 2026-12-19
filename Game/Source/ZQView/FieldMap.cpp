@@ -39,10 +39,10 @@ void View::Chart(double X,double Y,double W,double D,int Mode,int Zoom){
         auto Forward=tf::forward(Pass.yaw);
         Vec Prev=Vec::ZeroVector;bool On=false;
         for(int N=0;N<=28;N++){
-            auto B=At(Pass.center+Forward*(4.f*N-56.f));
+            auto B=At(Pass.center+Forward*(Pass.laneLength()*(N/28.f-.5f)));
             bool Show=Inside(B,6.);
             if(On&&Show){
-                Line(Prev,B,FMath::Max(5.,Size*16),With(Col,.19f));
+                Line(Prev,B,FMath::Max(5.,Size*(2*Pass.halfWidth()+1)),With(Col,.19f));
                 if(N%2)Line(Prev,B,2.,With(Col,.9f));
             }
             Prev=B;On=Show;
@@ -56,7 +56,7 @@ void View::Chart(double X,double Y,double W,double D,int Mode,int Zoom){
     if(!Pick&&Me.designating()&&!Me.recovery)Lane(S.preview(Me),Ice,true);
     for(int K=0;K<2;++K)if(S.flights[K].active()){
         const auto& F=S.flights[K];
-        if(S.tick-F.start<tf::Sortie::dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL)
+        if(S.tick-F.start<F.dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL)
             Lane(F,K==Me.team?Blue:Signal,false);
     }
     for(auto& Motor:S.vehicles)if(Motor.live()&&(Motor.team==Me.team||Motor.empty())){
@@ -230,4 +230,3 @@ void View::Outfit(){
     Bottom(G.ShowKit?TEXT("W A S D    旋转       /       R    复位       /       I    返回地图       /       ENTER    确认部署"):G.Host?TEXT("房间已开放，好友可以搜索加入。按 ENTER 出场。"):TEXT("1 至 4    选择兵种       /       I    检视装备       /       ENTER    确认部署       /       ESC    菜单"));
 }
 }
-

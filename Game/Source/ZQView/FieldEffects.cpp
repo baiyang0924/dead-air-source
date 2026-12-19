@@ -118,7 +118,8 @@ void FFieldScene::UpdateScorch(float DT){
 void FFieldScene::Explosion(const tf::Effect& E,float Dist){
     using namespace tf;
     Rng R(E.seed|1);
-    const float Size=clamp(E.strength,1.5f,10.f);
+    const bool Structural=E.b==SUPPORT_WEAPON&&E.p.y>S.world.ground(E.p)+2.8f;
+    const float Size=clamp(E.strength*(Structural?1.26f:1.f),1.5f,10.f);
     const bool Near=Dist<95.f,Large=Size>3.7f,Close=Near&&Large;
     float Ground=S.world.ground(E.p);
     bool Low=E.p.y-Ground<Size*.63f;
@@ -144,13 +145,26 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
     // Avoid exhausting all smoke slots on the first few closely spaced hits.
     if(Pass){
         V Drift=R.dir()*R.range(1.3f,2.7f);
+        if(Structural){
+            // Blow concrete dust out to the sides first. Let several slower
+            // pockets linger over the broken edge after the fireball lifts.
+            const V Side=R.dir();
+            Sprite(C+Side*1.44f,Side*R.range(15,23)-tf::UP*R.range(.6f,6.3f),1,
+                Size*R.range(1.86f,2.91f),R.range(2.2f,3.9f),1.25f,.79f,DustFront,.063f);
+            if(E.seed%3!=0){
+                Sprite(C+Side*1.8f,Side*R.range(4.5f,10.7f)+tf::UP*R.range(.1f,3.2f),1,
+                    Size*R.range(2.56f,3.95f),R.range(8.7f,11.5f),.98f,1.02f,Soot,.43f);
+                Sprite(C-Side*1.8f,tf::UP*2.29f-Side*2.f,2,Size*.91f,2.62f,.93f,.91f,Jet,.47f);
+            }
+        }
         for(int I=0;I<3;I++){
             float H=float(I)+R.range(0.f,.37f);
             V Lift=Drift+tf::UP*(5.8f+4.2f*H);
+            if(Structural)Lift+=Drift*(1.71f+.84f*H);
             Sprite(C+Drift*.3f+tf::UP*H*1.78f,Lift,1,Size*(1.25f+.22f*H),
-                5.4f+H*.58f,.75f+.1f*H,.83f,Column,.26f+.137f*H);
+                (Structural?7.75f:5.4f)+H*.58f,.75f+.1f*H,.83f,Column,.26f+.137f*H);
             Sprite(C+Drift*.44f+tf::UP*.79f*H,Lift*.96f,0,Size*(1.21f+.28f*H),
-                1.68f+.18f*H,1.19f,1.03f,Jet,.21f*H);
+                1.68f+.18f*H,Structural?.82f:1.19f,1.03f,Jet,.21f*H);
         }
     }
     int Lobes=Pass?2:Close?6:Large?3:2;
@@ -194,6 +208,7 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
         V Launch=Fan.unit()*(R.range(9.f,26.f)+Size*1.28f);
         float Delay=R.range(.015f,.082f);
         Burst(C+Launch*Delay,Launch,R.range(.22f,1.46f),R.range(.023f,.071f),I%3==0);
+        if(Structural&&I<5)Eject(C+Launch*.058f,Launch*.78f,10+I%3,R.range(.20f,.59f),R.range(1.44f,3.15f));
         if(I<14&&Near)Eject(C+Launch*.042f,Launch*.58f,10+I%3,R.range(.056f,.19f),R.range(1.04f,2.54f));
     }
 }
@@ -380,4 +395,3 @@ void FFieldScene::Effects(float DT){
     }
     for(int K=Count;K<Items.Num();++K)Items[K]->SetVisibility(false);
 }
-

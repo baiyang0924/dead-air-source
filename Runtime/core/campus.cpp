@@ -1,4 +1,5 @@
 #include "world.hpp"
+#include "residence.hpp"
 #include <stdexcept>
 namespace tf {
 namespace {
@@ -60,8 +61,8 @@ World::World(){
  if(mapBytes.empty())throw std::runtime_error("Missing campus data");
  static_assert(TX+1==atlas::GX&&TZ+1==atlas::GZ);
  PackedSource src;
- cellCount=int(src.head.nCells);
- parts.reserve(cellCount+groveBytes.size()/sizeof(atlas::Fixture)+MAX_RUBBLE);
+ masonry=cellCount=int(src.head.nCells);
+ parts.reserve(cellCount+home::rooms+groveBytes.size()/sizeof(atlas::Fixture)+MAX_RUBBLE);
  grid.resize(GX*GZ);
  height.resize(atlas::GX*atlas::GZ);groundType.resize(height.size());
  for(int i=0;i<int(height.size());i++){
@@ -87,6 +88,22 @@ World::World(){
   auto size=hi[i]-lo[i];b.w=int(std::ceil(size.x));b.d=int(std::ceil(size.z));
   b.levels=max(1,int(std::ceil(hi[i].y/STORY)));
  }
+ // Hinged doors have distinct replication IDs. Their open/closed state
+ // must not punch through a whole stamp of the adjacent wall or deck.
+ int houseIds[home::towerCount]={};
+ for(int n=0;n<home::towerCount;++n){
+  const auto& h=home::houses[n];
+  for(int i=1;i<int(buildings.size());i++)if((buildings[i].center-h.at(0,0,0)).flat()<.7f){
+   houseIds[n]=i;buildings[i].use=Use::Residence;break;
+  }
+ }
+ home::each([&](home::Suite r,int){
+  int group=houseIds[r.tower];
+  if(!group)throw std::runtime_error("Residence group mismatch");
+  add(r.point(home::doorX,0,1.095f),{home::doorWidth*r.house().width,2.18f*r.house().rise,.064f},
+      Kind::Door,Mat::Wood,group,r.floor,r.side>0);
+ });
+ cellCount=int(parts.size());
  // Each group shares one authoritative state across every attached mesh.
  constexpr Kind kinds[]={Kind::Tree,Kind::Shrub,Kind::Sign,Kind::Rail,Kind::Fence,Kind::Lamp,Kind::Bench,Kind::Hoop};
  constexpr Mat mats[]={Mat::Wood,Mat::Plant,Mat::Steel,Mat::Steel,Mat::Steel,Mat::Steel,Mat::Steel,Mat::Steel};

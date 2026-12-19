@@ -242,7 +242,10 @@ bool Sim::heldEquipment(Player& p,const Command& c){
   bool ready=p.designating()?supportWait(p)==0:
     p.detonator()?p.remoteReady:p.gadgetCD<=0&&(endless||(grenade?p.grenades:p.special)>0);
   if((!lifting&&edge&&ready)||(p.queuedUse&&p.raiseTime<=0&&ready)){
-   if(p.designating())p.markedCenter=preview(p).center;
+   if(p.designating()){
+    const auto plan=preview(p);
+    p.markedCenter=plan.center;p.markedPattern=plan.pattern;
+   }
    p.commitTime=p.commitDuration();p.queuedUse=false;
    fx({PickUp,p.p,{},0,p.id,p.detonator()?11:4});
   }else if(edge&&!grenade){
@@ -257,7 +260,7 @@ bool Sim::heldEquipment(Player& p,const Command& c){
  if(p.commitTime>0)return true;
  p.releaseFirst=c.held(Fire);p.aim=false;
  if(p.designating()){
-  if(requestPass(p,p.markedCenter,p.supportAxis)){p.recovery=.45f;p.delay=.56f;}
+  if(requestPass(p,p.markedCenter,p.supportAxis,p.markedPattern)){p.recovery=.45f;p.delay=.56f;}
   return true;
  }
  if(p.detonator()){

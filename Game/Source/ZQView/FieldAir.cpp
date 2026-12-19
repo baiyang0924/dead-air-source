@@ -47,6 +47,16 @@ void FFieldScene::AirSupport(float DT){
             if(Body.Start>=0)Body.Hide();
             continue;
         }
+        // Warm up masked material instances while the plane approaches.
+        // The first impact must never have to load a whole facade on demand.
+        if(Body.Start!=Pass.start){
+            FVector Span=shore::Dir(tf::forward(Pass.yaw)).GetAbs()*Pass.laneLength()*50.;
+            const FVector At=Pos(Pass.center.xz()+tf::UP*42.f);
+            const FVector Half=Span+FVector(1320.,1320.,4400.);
+            const FBox Bounds(At-Half,At+Half);
+            for(auto& Row:Campus)if(!Row.Applied&&Row.Component&&Row.Bounds.Intersect(Bounds))
+                ApplyMask(Row,false);
+        }
         float Elapsed=float(S.tick-Pass.start);
         if(Body.Start!=Pass.start||FMath::Abs(Body.Cursor-Elapsed)>10.f){
             Body.Start=Pass.start;Body.Cursor=Elapsed;

@@ -133,7 +133,7 @@ void FFieldGame::Cue(const tf::Effect& E){
         if(!Shell)Audio->NextWhip=Clock+.071f;
         return;
     }
-    if(E.type!=tf::FixtureFX&&E.type!=tf::Shot&&E.type!=tf::Impact&&E.type!=tf::Blast&&E.type!=tf::Shatter&&E.type!=tf::Fall&&
+    if(E.type!=tf::DoorFX&&E.type!=tf::FixtureFX&&E.type!=tf::Shot&&E.type!=tf::Impact&&E.type!=tf::Blast&&E.type!=tf::Shatter&&E.type!=tf::Fall&&
        E.type!=tf::Revive&&E.type!=tf::PickUp&&E.type!=tf::Quake)return;
     const auto Rel=E.p-shore::From(Camera);
     float Distance=Rel.len();
@@ -143,6 +143,13 @@ void FFieldGame::Cue(const tf::Effect& E){
     float Attenuation=1.f/(1.f+Distance*.145f);
     const bool Own=E.a==S->localId;
     auto Play=[&](const FString& Name,float Amp,float Rate=1){Audio->Play(Name,Amp,Pan,Distance,Rate);};
+    if(E.type==tf::DoorFX){
+        if(Distance>16.f)return;
+        bool Open=E.a>=S->world.masonry&&E.a<S->world.cellCount&&S->world.parts[E.a].state.open;
+        Play(TEXT("switch"),.49f*Attenuation,Open?1.37f:.73f);
+        Audio->Play(TEXT("impact_wood_light_001"),.44f*Attenuation,Pan,Distance+(Open?23.f:91.f),Open?1.04f:.78f);
+        return;
+    }
     if(E.type==tf::Shot){
         if(Own){Attenuation=1;Pan=0;Distance=0;}
         if(E.b==21||E.b==20){
@@ -323,4 +330,3 @@ void FFieldGame::Mix(int16* Buffer,int Count){
         Buffer[2*I]=int16(L*A.Squash);Buffer[2*I+1]=int16(R*A.Squash);
     }
 }
-

@@ -10,7 +10,7 @@ namespace {
             {EKeys::LeftMouseButton,TEXT("开火或使用手持装备")},{EKeys::RightMouseButton,TEXT("按住瞄准")},{EKeys::One,TEXT("主武器或车载主炮")},
             {EKeys::Two,TEXT("副武器或车载机枪")},{EKeys::R,TEXT("换弹或在基地按住补给")},{EKeys::B,TEXT("切换射击模式")},
             {EKeys::G,TEXT("取出手雷")},{EKeys::Three,TEXT("取出兵种装备")},{EKeys::Four,TEXT("辅助工具，维修时按住")},
-            {EKeys::F,TEXT("救援、进入或离开载具")},{EKeys::X,TEXT("换座，炮塔席优先操控")},{EKeys::V,TEXT("驾驶视角或按住观察空援")},
+            {EKeys::F,TEXT("救援、开关门或上下车")},{EKeys::X,TEXT("换座，炮塔席优先操控")},{EKeys::V,TEXT("驾驶视角或按住观察空援")},
             {EKeys::Q,TEXT("左探头或左转轰炸线")},{EKeys::E,TEXT("右探头或右转轰炸线")},{EKeys::MiddleMouseButton,TEXT("标记目标")},
             {EKeys::M,TEXT("按住查看全图")},{EKeys::Tab,TEXT("按住查看计分板")},{EKeys::H,TEXT("隐藏或显示界面")},
             {EKeys::Five,TEXT("取出空中支援标记器")}
@@ -128,4 +128,3 @@ void tideui::View::Help(){
         Text(800,521,TEXT("可使用字母、数字、鼠标键或常用修饰键     /     ESC 取消"),17,Ash,Regular,true);
     }
 }
-

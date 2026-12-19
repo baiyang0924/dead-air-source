@@ -140,6 +140,7 @@ struct Player:Body{
  int nextSupport=0;
  float supportAxis=0;
  V markedCenter{};
+ U8 markedPattern=0;
  bool remoteReady=false,remoteOut=false;
  Kit kit;Scores stats;
  float yaw=0,pitch=0,hp=0,kick=0,sway=0,delay=0,load=0,injury=0,shield=0,dead=0,tag=0,spotDelay=0;
@@ -249,6 +250,8 @@ struct Telemetry{
  int crushed=0,vehicleUse=0,repaths=0,navUpdates=0,spawned=0,flagChanges=0,breaches=0,badPosition=0;
  int blast=0,grenades=0,covered=0,rescues=0;
  int rockets=0,thrown=0,detonations=0,calls=0,payloads=0,landed=0;
+ int buildingImpacts=0,buildingPasses=0;
+ std::array<int,256> impactGroup{};
  int stairPlans=0,stairReturns=0,stairInterrupts=0;
  array<int,MAX_VEH> terrainHits{};
  array<float,PLAYERS> upperTime{};
@@ -347,7 +350,7 @@ struct Sim {
  bool heldEquipment(Player& p,const Command& c);
  float clearLean(const Player& p,float desired)const;
  void stepPacks();
- bool requestPass(Player& p,V point,float angle);
+ bool requestPass(Player& p,V point,float angle,U8 pattern=0);
  Sortie preview(const Player& p)const;
  int supportWait(const Player& p)const;
  void airStep();
@@ -397,4 +400,3 @@ inline const wchar_t* mapText(int i,Mode mode=Mode::Conquest){
  constexpr const wchar_t* arr[]={L"全校区",L"西线",L"东线"};return arr[i%3];
 }
 } // tf
-

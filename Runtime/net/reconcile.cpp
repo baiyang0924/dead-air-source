@@ -31,13 +31,15 @@ void Remote::own(Data& d,U32 tick){
  p.shield=d.byte()*.1f;p.tag=d.byte()*.1f;p.hitFlash=d.byte()*.01f;p.healGlow=d.byte()*.01f;
  p.lastHitter=d.byte()-1;p.slide=d.byte()*.01f;p.stun=d.byte()*.01f;
  readPose(d,p);p.jumpBuffer=d.byte()*.01f;p.coyote=d.byte()*.01f;
- p.nextSupport=int(d.u32());p.supportAxis=d.angle();p.markedCenter=d.posRead();
+ p.nextSupport=int(d.u32());p.supportAxis=d.angle();p.markedCenter=d.posRead();p.markedPattern=U8(d.byte());
+ if(!Sortie::validPattern(p.markedPattern))return;
  array<Sortie,2> passes{};int locks[2]{};
  for(int side=0;side<2;side++){
   auto& f=passes[side];locks[side]=int(d.u32());f.owner=d.byte()-1;
   if(locks[side]<0||locks[side]>int(tick)+SUPPORT_TEAM)return;
   if(f.active()){
-   f.start=int(d.u32());f.center=d.posRead();f.yaw=d.angle();f.released=d.u32();f.spent=d.u32();
+   f.start=int(d.u32());f.center=d.posRead();f.yaw=d.angle();f.released=d.u32();f.spent=d.u32();f.pattern=U8(d.byte());
+   if(!Sortie::validPattern(f.pattern))return;
    if(f.owner>=PLAYERS||f.owner%2!=side||f.start<0||f.start>int(tick)||int(tick)-f.start>=Sortie::END||
       (f.spent&~f.released)||f.released>>Sortie::COUNT)return;
   }

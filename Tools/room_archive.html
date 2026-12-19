@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>智慧宿舍 · 失频地带 / 44 号楼同型室内档案</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f9f8f4;color:#172728;font:16px/1.65 "Segoe UI","Microsoft Yahei",sans-serif}
+h1,h2,b,p,figure,dl,dd{margin:0}h1,h2{font-family:"STZhongsong","SimSun",serif;letter-spacing:.03em}h1{font-size:clamp(32px,5.1vw,65px);line-height:1.19}h2{font-size:clamp(25px,3vw,36px);line-height:1.25}
+main,header,footer{width:92%;max-width:1512px;margin:auto}header,footer,.tools,.caption,.spread,.bottom,dialog div{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{padding:18px 0;border-bottom:1px solid #cfcebe;font-size:13px;letter-spacing:.08em}header b{font:900 21px Arial;letter-spacing:-.04em}header b:before{content:"";display:inline-block;vertical-align:0;width:24px;height:16px;transform:skew(-20deg);margin:0 10px 0 3px;border:solid #995337;border-width:0 4px;background:linear-gradient(to right,transparent 17%,#995337 17% 36%,transparent 36% 64%,#995337 64% 83%,transparent 83%)}
+small,.kicker,.index,dt{font:600 12px/1.4 "Consolas",monospace;letter-spacing:.1em;color:#866341}
+.kicker{display:block;margin-bottom:9px}button,a{font:inherit;cursor:pointer;color:inherit}a{color:#305d63;text-underline-offset:5px}button{border:0;background:none;padding:0}button:hover,a:hover{color:#bf5525}button:focus-visible,a:focus-visible{outline:3px solid #cc5d2a;outline-offset:3px}
+.intro{margin:26px 0 24px;align-items:end}.intro p{font-size:15px;max-width:39em;color:#4c5855}
+#viewer{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 283px;grid-template-rows:1fr auto;border:1px solid #d3d2c9;background:#edece6;overflow:hidden}
+#viewer:fullscreen{width:100vw;height:100vh}#viewer:fullscreen #stage{height:100%}
+#stage{position:relative;isolation:isolate;height:clamp(490px,65vh,834px);overflow:hidden;background:radial-gradient(ellipse at 33% 49%,#fefdf8 0,#ecebe4 67%,#dcddd3)}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#state{position:absolute;top:44%;margin:0 12%;text-align:center;max-width:80%;color:#586060}@media (pointer:coarse){#stage small{font-size:0}#stage small:after{content:'单指旋转　·　双指缩放与平移';font-size:11px}}.tools{font-size:13px;position:absolute;top:14px;left:14px;right:14px;flex-wrap:wrap;gap:8px;pointer-events:none}.tools div{display:flex;gap:4px;pointer-events:auto}
+.tools button{padding:7px 12px;background:rgba(255,255,253,.9);border-radius:3px;box-shadow:0 1px 3px #132d3512}
+.tools button[aria-pressed=true]{background:#1e434c;color:white}
+#stage small{position:absolute;bottom:15px;left:20px;color:#526563;pointer-events:none;text-shadow:0 0 5px #fff}
+aside{padding:24px 20px;background:#182f33;color:white;display:flex;flex-direction:column}
+aside p{color:#cddad7;font-size:14px;line-height:1.7;margin:18px 6px 0}aside small{color:#e9b07a;margin:0 6px 14px}nav{display:grid;gap:0}nav button{padding:10px 6px;display:flex;align-items:center;gap:17px;border-bottom:1px solid #355153;text-align:left;font-size:15px}nav i{color:#a8b7b2;font:13px Consolas}nav button[aria-pressed=true],nav button:hover{color:#f8bd82}nav button[aria-pressed=true]:after{content:"●";margin-left:auto;font-size:10px}
+.caption{grid-column:1/-1;border-top:1px solid #d3d2c9;font-size:13px;padding:10px 18px;color:#59635f;background:#fbfaf6}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,293px),1fr));gap:23px 16px;margin-top:26px}
+.gallery button{display:block;text-align:left;font-weight:550;font-size:14px}.gallery img{display:block;width:100%;height:auto;aspect-ratio:16/9;margin-bottom:8px;background:#dddcd4}.gallery button:hover img{outline:3px solid #93563d}
+article{padding:46px 0 24px;border-bottom:1px solid #c9cbbf}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6em;margin:24px 0}dt{font-size:14px;letter-spacing:.02em}dd{margin-top:8px;font-size:15px}.timeline{display:grid;gap:12px;grid-template-columns:repeat(5,1fr);margin:0 0 11px;font-size:14px}
+.timeline div{border-top:3px solid #45696c;padding:9px 0}.timeline small{display:block;margin:2px 0 8px}summary{font-size:13px;cursor:pointer;margin:16px 0}
+pre{white-space:pre-wrap;font:12px/1.6 Consolas}footer{padding:24px 0 38px;font-size:13px}
+dialog{border:0;background:#102024;color:white;max-width:94vw;padding:10px;margin:auto}dialog::backdrop{background:#0b161deb}dialog img{display:block;max-height:80vh;max-width:90vw;width:100%;object-fit:contain}dialog div{padding:12px;font-size:14px}dialog button{color:white}
+@media(max-width:910px){
+  .intro{align-items:start;flex-direction:column;gap:12px}.intro p{font-size:14px}
+  #viewer{grid-template-columns:1fr}aside{padding:13px 18px 16px}aside small{display:none}nav{grid-template-columns:repeat(4,1fr)}nav button{font-size:14px;gap:6px}nav button[aria-pressed=true]:after{display:none}
+  aside p{margin:10px 0 0}#stage{height:clamp(380px,59vh,630px)}
+  dl{grid-template-columns:1fr;gap:18px}.timeline{grid-template-columns:repeat(2,1fr)}
+  #viewer:fullscreen{display:flex;flex-direction:column}#viewer:fullscreen #stage{flex:1}
+}
+@media(max-width:620px){
+  header{font-size:11px;letter-spacing:0}header b{font-size:17px}header b:before{width:16px;height:12px}
+  .tools{left:7px;right:7px;top:8px;font-size:12px}.tools button{padding:7px}
+  nav{grid-template-columns:repeat(2,1fr)}nav button{padding:7px 3px;font-size:13px}
+  .caption,.bottom,footer,article .spread{align-items:start;flex-direction:column;gap:.4em}
+  .caption{font-size:12px;padding:11px 14px}.index{display:none}dialog div{padding:8px 2px;font-size:12px}
+  #stage small{letter-spacing:0}#stage{height:405px}
+}
+</style>
+<header><b>DEAD AIR</b><span>失频地带　 /　 校园建模档案</span><span class="index">2.4.0　　INTERIOR　01</span></header>
+<main>
+<div class="intro spread">
+<div><span class="kicker">44　 /　 SMART RESIDENCE</span><h1>智慧宿舍</h1></div>
+<p>从走廊推开浅木色的门，经过衣柜和独立卫浴，四组床桌沿过道排开。尽头的推拉门通往阳台。<br>本页内嵌三维模型和实机画面，可以离线查看。</p>
+</div>
+<section id="viewer" aria-label="交互式模型">
+<div id="stage">
+<div id="state">正在载入三维模型…</div>
+<div class="tools"><div><button id="cut" aria-pressed="true">剖开外墙</button><button id="upper" aria-pressed="true">上铺</button><button id="door" aria-pressed="true">开门</button></div><div><button id="reset">复位</button><button id="full">全屏</button></div></div>
+<small>拖动旋转　·　滚轮缩放　·　右键拖动平移</small>
+</div>
+<aside>
+<small>VIEWPOINTS　 /　 08</small>
+<nav aria-label="选择视角">
+<button data-pose="0" data-note="沿走廊进门，左手是四格衣柜。旋转模型可以分别查看两侧床桌。"><i>01</i>整体剖视</button>
+<button data-pose="1" data-note="左侧为衣柜，右侧为独立卫浴。图中尺度根据原片透视和游戏楼体估算。"><i>02</i>平面布局</button>
+<button data-pose="2" data-note="浅色木门、竖向装饰槽和黑色电子门锁。点“开门”看门扇向内转动。"><i>03</i>入户门</button>
+<button data-pose="3" data-note="洗漱台与淋浴区由玻璃隔开，保留镜柜、置物架、吹风机和墙面开关。"><i>04</i>独立卫浴</button>
+<button data-pose="4" data-note="两侧各两组上床下桌，白色金属框架，木纹护板。靠窗上方装有空调。"><i>05</i>四人间</button>
+<button data-pose="5" data-note="已隐藏上铺便于查看书桌、隔板、插座和转椅。电脑屏幕与个人物品均为重绘。"><i>06</i>桌面细节</button>
+<button data-pose="6" data-note="阳台左边是叠放的洗烘机、开放格和小冰箱，上方有晾衣杆。"><i>07</i>洗烘与冷藏</button>
+<button data-pose="7" data-note="阳台右边另设洗手池和分格壁柜，和卫浴内的洗漱台分开。"><i>08</i>阳台水池</button>
+</nav>
+<p id="description" aria-live="polite"></p>
+</aside>
+<div class="caption"><span>户型示意　 /　 同型楼在游戏中按原模型比例适配</span><a download="智慧宿舍.glb" href="智慧宿舍.glb">保存独立 GLB　↘</a></div>
+</section>
+<article><div class="spread"><div><span class="kicker">01　 /　 GAME CAPTURE</span><h2>从门口到阳台</h2></div><span>点击画面放大，方向键切换</span></div><div class="gallery"><!-- GALLERY --></div></article>
+<article><span class="kicker">02　 /　 MODEL NOTES</span><h2>还原依据</h2>
+<dl>
+<div><dt>楼型范围</dt><dd>依照作者确认的 44 号楼同型规则，核对校园原有外墙、窗格和屋顶模块。只接入 41、43、44、45、46 号楼。保留楼体原位置、朝向和比例。</dd></div>
+<div><dt>实拍可见部分</dt><dd>走廊、入户门、衣柜、独立卫浴、四组床桌和阳台设备取自一段约 105 秒的室内视频。未使用实拍像素、原声、真实房号或个人信息。</dd></div>
+<div><dt>游戏补全部分</dt><dd>录制范围外的门厅、公共层、楼梯、户型重复方式和家具尺寸根据现有楼体与通行需要补齐。五栋共 1,705 个游戏房间。数量与尺寸仅供游戏使用。</dd></div>
+</dl>
+<div class="timeline">
+<div><small>00:00 — 00:16</small>走廊木格栅、条形灯、蓝白斜纹与门锁</div>
+<div><small>00:16 — 00:31</small>内开门、四格衣柜、入户次序</div>
+<div><small>00:31 — 00:57</small>镜柜、台盆、淋浴、置物架和开关</div>
+<div><small>00:57 — 01:19</small>床梯、书桌、护栏、空调与蓝色帘布</div>
+<div><small>01:19 — 01:45</small>推拉门、晾衣区、洗烘机、小冰箱和水池</div>
+</div></article>
+<footer><span>游戏制作　baiyang0924　　免费游玩，请勿购买或转售</span><span>个人非官方作品　·　作者留档</span></footer>
+<details><summary>三维查看器开源许可</summary><pre><!-- THREE --></pre></details>
+</main>
+<dialog id="dialog"><img id="enlarged" alt="引擎实机画面"><div><button id="previous">← 上一张</button><span id="legend"></span><button id="next">下一张 →</button><button id="close">关闭 ×</button></div></dialog>
+<script id="mesh" type="application/octet-stream"><!-- MODEL --></script>
+<script><!-- VIEWER --></script>
+</html>

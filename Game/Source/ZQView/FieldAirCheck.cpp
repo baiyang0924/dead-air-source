@@ -10,6 +10,8 @@
 // Off-screen only. Drive production commands and inspect the actual frame
 // components. AirCamera changes the observer, never the delivery timeline.
 void FFieldGame::AirCheck(){
+    if(ClockTest()){ClockCheck();return;}
+    if(HomeTest()){HomeCheck();return;}
     using namespace shore;
     const int N=QATime;
     const bool Convoy=Proof==TEXT("traffic");
@@ -310,6 +312,8 @@ void FFieldGame::AirCheck(){
 }
 
 void FFieldGame::AirCamera(APlayerController& PC){
+    if(ClockTest()){ClockCamera(PC);return;}
+    if(HomeTest()){HomeCamera(PC);return;}
     if(!InGame||!Me().alive())return;
     const int N=QATime;
     auto Set=[&](tf::V Eye,tf::V Focus,float Angle,float Bank=0.f){

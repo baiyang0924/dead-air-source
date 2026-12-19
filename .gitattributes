@@ -7,6 +7,7 @@
 *.pcm binary
 *.bin binary
 *.glb binary
+Docs/智慧宿舍/*.html binary
 *.ogg binary
 *.ttf binary
 *.wav binary

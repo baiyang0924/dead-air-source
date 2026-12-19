@@ -9,7 +9,8 @@
 01   工程和场景
 
 游戏系统基于本地 Tidefront，使用 Unreal Engine，另行开发画面、输入、联机和结构破坏的适配代码。
-校园采用用户现有的中侨漫游 Weather13。游戏只在运行时应用光照与损伤并展示原迎新布置，原始地图未重排。具体重建依据和估算范围见 Notices 文件夹内的原地图资料。
+校园采用用户现有的中侨漫游 Weather13。保留原迎新旗帜、彩带、建筑位置及周边布置。智慧宿舍在运行时接入同型楼，局内损伤在新对局开始时重置。具体重建依据和估算范围见 Notices 文件夹内的原地图资料。
+智慧宿舍的房间、走廊与家具依照作者提供的室内参考视频重新建模。未摄入的区域与尺度为游戏设计推定。未在游戏中使用实拍视频、录音、真实房号或私人屏幕内容。
 Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
 Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
 Noto Sans SC 与 Noto Serif SC 采用 SIL Open Font License 1.1。字体许可、FreeType 声明见 Notices 和 NOTICES.txt。
@@ -125,3 +126,13 @@ https://github.com/cktang88/3d-fps#credits--licences
     https://kenney.nl/assets/impact-sounds
     https://kenney.nl/assets/sci-fi-sounds
     枪声、操作声和撞击声取自 3d-fps 汇编，包含 Operation Steel Tide 的声音编辑。本作重采样、裁切、调节音量并实时进行距离、方向和混音处理。
+
+06   2.4.0 短片《回寝》《余响》
+
+    游戏制作  baiyang0924    /    免费游玩，请勿购买或转售。
+    两支影片均使用游戏画面，含专为短片编排的镜头和 AI 合成中文配音。剧情为虚构演绎。
+    《余响》含预设操作、不同对局中的实机跟拍和部分半速回放。
+    《回寝》使用游戏中的智慧宿舍场景，未采用实拍画面或原声。
+    中文对白使用 Qwen3-TTS 1.7B CustomVoice 的 Serena 与 Uncle_Fu 预设声音。
+    配乐为两支短片单独制作，使用合成音色及 Versilian Studios 的 VSCO 2 Community Edition 采样。
+    VSCO 2 Community Edition   ·   CC0 1.0   ·   https://github.com/sgossner/VSCO-2-CE

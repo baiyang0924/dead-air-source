@@ -1,5 +1,6 @@
 #include "Promenade.h"
 #include "FieldGame.h"
+#include "ResidenceScene.h"
 #include "PromenadeHUD.h"
 #include "Places.h"
 #include "Route.h"
@@ -12,6 +13,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 #include "InputCoreTypes.h"
 #include "CollisionQueryParams.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -194,7 +196,9 @@ void APromenadePawn::Dispatch(int32 Id,FVector2D Cursor)
         case ZQ::ShowAtlas:ChangeScreen(ZQ::Atlas);return;
         case ZQ::ShowSettings:ChangeScreen(ZQ::Options);return;
         case ZQ::ShowHelp:ShowHelp();return;
-        case ZQ::Main:Hide=false;ChangeScreen(ZQ::Title);return;
+        case ZQ::Main:
+            if(EnteredResidence){OpenResidence(false);return;}
+            Hide=false;ChangeScreen(ZQ::Title);return;
         case ZQ::Guide:StartGuide();return;
         case ZQ::Exit:ChangeScreen(ZQ::Quit);return;
         case ZQ::ExitNow:
@@ -272,6 +276,7 @@ void APromenadePawn::Tick(float DT)
     }
     if(auto* Sky=Dome.Get()) Sky->SetActorLocation(GetActorLocation());
     if(Age>WhenClock)SetTimepieces();
+    if(!Tide&&Residence)Residence->Update(DT,GetActorLocation());
     if(Survey(DT))return;
     if(!Tide)PumpAudio();
     auto* PC=Cast<APlayerController>(GetController());
@@ -280,17 +285,32 @@ void APromenadePawn::Tick(float DT)
         PauseView(Menu);InputReady=true;
     }
     if(Tide){
+        if(CheckingPortal&&++PortalFrame==60){
+            const FString Out=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("SuiteCheck"));
+            IFileManager::Get().MakeDirectory(*Out,true);
+            FScreenshotRequest::RequestScreenshot(Out/(ReturningHome?TEXT("home.png"):TEXT("start.png")),false,false);
+        }
+        if(CheckingPortal&&PortalFrame==80){
+            if(ReturningHome){
+                const FString Out=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("SuiteCheck/portal.txt"));
+                FFileHelper::SaveStringToFile(Tide->Page==shore::Page::Home&&!Tide->InGame?TEXT("PASS"):TEXT("FAILED"),*Out);
+                FPlatformMisc::RequestExit(false);
+            }else Tide->Select(shore::VisitSuite);
+            return;
+        }
         Tide->Tick(*PC,DT);
         if(Tide->TakeSample)Tide->CaptureMix();
         else if(!Tide->MakingMovie)PumpAudio();
         return;
     }
+    if(Residence&&Residence->Trial>=0&&Residence->CheckWalk())return;
     if(!LastPhoto.IsEmpty()&&Age>PhotoUntil&&!FScreenshotRequest::IsScreenshotRequested()){
         if(IFileManager::Get().FileSize(*LastPhoto)>0){
             Toast(TEXT("照片已保存    可在暂停菜单打开相册"),3.1f);LastPhoto.Reset();
         }else if(Age>Reach){Toast(TEXT("未能保存照片，请检查磁盘空间")); LastPhoto.Reset();}
     }
     auto Press=[&](const FKey& K){return PC->WasInputKeyJustPressed(K);};
+    if(EnteredResidence&&Press(EKeys::F10)){OpenResidence(false);return;}
     if(Press(EKeys::Escape)){Return();return;}
     if(Page==ZQ::Title)CoverCamera(DT);
     if(Menu&&Press(EKeys::LeftMouseButton)){
@@ -351,6 +371,8 @@ void APromenadePawn::Tick(float DT)
         }
         return;
     }
+    if(Residence&&Press(EKeys::F6)){Residence->Shortcut();return;}
+    if(Residence&&!Aerial&&Press(EKeys::E))Residence->Interact();
     if(Press(EKeys::F))ToggleFlight();
     // Input verification holds keys for a known number of simulated frames.
     Field(InputTest?1.f/60.f:FMath::Min(DT,.05f),PC);

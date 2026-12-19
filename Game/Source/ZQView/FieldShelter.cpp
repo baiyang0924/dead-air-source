@@ -34,8 +34,8 @@ void FFieldScene::InitShelter(){
     for(int I=1;I<3;++I)for(const auto& Mat:Films[I])Mat.Finish->SetTextureParameterValue(TEXT("Weather roof"),Shelter);
     // Stamps are sorted by height, north, then east. Keep an immutable
     // linked list per column, shared by all subsequent rounds.
-    ColumnTop.Init(-1,Columns);ColumnNext.SetNumUninitialized(S.world.cellCount);
-    for(int I=0;I<S.world.cellCount;++I){
+    ColumnTop.Init(-1,Columns);ColumnNext.SetNumUninitialized(S.world.masonry);
+    for(int I=0;I<S.world.masonry;++I){
         const int Column=S.world.parts[I].stampKey%Columns;
         ColumnNext[I]=ColumnTop[Column];ColumnTop[Column]=I;
     }
@@ -106,4 +106,3 @@ void FFieldScene::UpdateShelter(int Begin){
         UploadHeights(Shelter,Roof,T%Pitch*Block,T/Pitch*Block,Block);
     }
 }
-

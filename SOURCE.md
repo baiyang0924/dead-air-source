@@ -1,4 +1,4 @@
-# 失频地带  DEAD AIR　/　中侨校区 · 2.3.0 源码
+# 失频地带  DEAD AIR　/　中侨校区 · 2.4.0 源码
 
 作者 [baiyang0924](https://github.com/baiyang0924)　·　[公开下载页](https://github.com/baiyang0924/dead-air)　·　[免费声明](Docs/免费声明.txt)
 
@@ -7,6 +7,8 @@
 **构建入口**　[构建与复测](Docs/构建与复测.md)　·　[快速开始](Docs/快速开始.txt)　·　[测试报告](Docs/测试报告.md)　·　[素材署名](CREDITS.txt)
 
 这是独立的 Windows x64 项目。UE 5.9 工程、对局和局域网代码、原校园资源、游戏资源、模型制作和测试工具都已包含。预编译客户端与实机影片另行打包。
+
+在本地浏览器打开 [智慧宿舍建模档案](Docs/智慧宿舍/智慧宿舍建模档案.html) 可查看交互模型与实机图。在建模软件里用[分组 GLB](Docs/智慧宿舍/智慧宿舍.glb)。两份资料仅随私有工程保存。
 
 ## 第一次构建
 
@@ -24,6 +26,8 @@ pwsh -NoProfile -File .\Tools\publish.ps1 Build -Rebuild
 | 工作 | 入口 |
 | --- | --- |
 | 选择或修改随机天气 | `Runtime/core/climate.hpp`　·　`Runtime/core/sim.hpp` |
+| 智慧宿舍、楼梯和房间 | `Tools/residence.py`　·　`Tools/suite.py`　·　`Runtime/core/residence.hpp`　·　`Game/Source/ZQView/ResidenceScene.cpp` |
+| 漫游入口与门状态验证 | `Tools/walk_suite.ps1`　·　`Tests/residence.cpp`　·　`Tests/airlink.cpp` |
 | 对局、AI、载具和建筑受损 | `Runtime/core` |
 | 本机和局域网协议 | `Runtime/net` |
 | UE 界面、镜头、材质、动作与声音 | `Game/Source/ZQView` 中的 `Field*.cpp` |

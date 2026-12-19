@@ -171,8 +171,11 @@ void FFieldScene::RenderTrails(float DT){
                 float D=float(K)/8.f;
                 FVector B=Pos(Pass.bomb(N,Body.Cursor-Span*D));
                 B+=FVector(35.*FMath::Sin(N*9.f+D*11.f),33.*FMath::Cos(N*3.f+D*7.f),24.)*D*D;
+                if(Pass.pattern){
+                    B+=FVector(43.*FMath::Sin(.043f*Body.Cursor+N+7*D),17.*FMath::Cos(.08f*Body.Cursor+N*4.f+D*11.f),0)*D;
+                }
                 float WB=Width(B,21+64*D,2.2f+3.f*D);
-                FColor CB(229,227,218,Byte(Fire*(1.f-D*D)*.86f));
+                FColor CB(229,227,218,Byte(Fire*(1.f-D*D)*(Pass.pattern?.52f:.86f)));
                 Stroke(WakeLines,A,B,WA,WB,CA,CB,N+(K-1)*1.64f,N+K*1.64f);
                 CA=CB;A=B;WA=WB;
             }

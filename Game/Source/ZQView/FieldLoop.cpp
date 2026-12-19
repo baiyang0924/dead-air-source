@@ -169,9 +169,10 @@ void FFieldGame::View(APlayerController& PC,float DT){
         // turns their head; releasing it restores the player's own aim.
         float Age=FMath::Clamp(Scene->Flights[Q.team].Cursor+DT*60.f,float(S->tick-Pass.start)-1,float(S->tick-Pass.start)+3);
         auto At=Pass.ship(Age);
-        float T=tf::smooth(317.f,451.f,Age);
-        float Along=tf::clamp((Age-tf::Sortie::middle()-tf::Sortie::FALL)*tf::Sortie::SPEED*tf::STEP,-48.f,48.f);
+        float T=tf::smooth(float(Pass.dropAt(0)-1),Pass.dropAt(0)+Pass.fallTime()+1,Age);
+        float Along=tf::clamp((Age-Pass.middle()-Pass.fallTime())/Pass.gap(),-6.f,6.f)*Pass.spacing();
         tf::V Aim=Pass.center+tf::forward(Pass.yaw)*Along+tf::UP*4.8f;
+        if(Pass.pattern)Aim.y=Pass.center.y*(.91f-.36f*tf::smooth(Pass.dropAt(0)+Pass.fallTime(),Pass.middle()+180.f,Age));
         auto To=tf::mix(At,Aim,T);
         auto Look=(Pos(To)-Pos(Body)).Rotation();
         float Weight=Ease(ObserveWeight);
@@ -225,4 +226,3 @@ void FFieldGame::Events(float DT){
     }
     Alerts.RemoveAll([&](const shore::Alert& V){return Clock-V.At>3.35f;});
 }
-

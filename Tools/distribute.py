@@ -33,7 +33,7 @@ def files(folder):
             if f.suffix.lower() not in ('.pdb','.ilk','.log','.pyc','.partial','.part','.tmp') and not name.startswith('.'): yield f
 if args.kind=='game':
     base=Path('Release')/args.build/'Windows'
-    for mandatory in ('启动游戏.cmd','TidefrontZQ.exe','CREDITS.txt','Notices/中侨校园原始建模资料.txt','请先阅读.txt','免费声明.txt','NOTICES.txt'):
+    for mandatory in ('启动游戏.cmd','智慧宿舍.cmd','TidefrontZQ.exe','CREDITS.txt','Notices/中侨校园原始建模资料.txt','请先阅读.txt','免费声明.txt','NOTICES.txt'):
         if not (base/mandatory).is_file(): raise FileNotFoundError(base/mandatory)
     if version not in (base/'请先阅读.txt').read_text('utf8'):raise ValueError('Unmatched package version')
     for f in files(base):
@@ -45,6 +45,7 @@ elif args.kind=='source':
         for f in files(d):source(f)
     add('SOURCE.md' if Path('SOURCE.md').is_file() else 'README.md','TidefrontZQ/README.md')
     for f in ('.gitignore','CMakeLists.txt','CREDITS.txt','Game/TidefrontZQ.uproject','Game/Build/Windows/Application.ico','Game/Content/Zhongqiao.umap',
+              'Docs/智慧宿舍/智慧宿舍建模档案.html','Docs/智慧宿舍/智慧宿舍.glb',
               'Docs/campus.sha256','Docs/免费声明.txt','Docs/快速开始.txt','Docs/构建与复测.md','Docs/测试报告.md','Art/origin/LICENSE',
               'Art/origin/operation-LICENSE','Art/origin/README.md','Art/origin/Weather13.txt','Art/origin/dannzjs/license.txt',
               'Art/LICENSE.txt','Art/CREDITS.txt','Art/README.txt','Art/tree.json','Art/plan.png','Art/intact.png'):
@@ -77,4 +78,3 @@ out.replace(pack)
 sig=digest(pack)
 pack.with_suffix('.zip.sha256').write_text(f'{sig}  {pack.name}\n',encoding='utf-8')
 print('CRC PASS',len(items),'files',pack.stat().st_size,'bytes',sig)
-

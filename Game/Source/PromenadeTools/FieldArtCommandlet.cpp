@@ -209,10 +209,9 @@ int32 UFieldArtCommandlet::Main(const FString& Args){
     if(What==TEXT("Actors")||What==TEXT("FieldArt"))FieldKit::BakeActors();
     if(What==TEXT("Scorch")||What==TEXT("FieldArt"))FieldKit::BakeScorch();
     if(What==TEXT("Hangar"))FieldKit::BakeHangar();
+    if(What==TEXT("Residence"))FieldKit::BakeResidence();
     if(What==TEXT("Trails"))FieldKit::BakeParticles();
     if(What==TEXT("Trails")||What==TEXT("FieldArt"))FieldKit::BakeTrails();
     FAssetCompilingManager::Get().FinishAllCompilation();
     return 0;
 }
-
-

@@ -12,7 +12,7 @@ void FFieldScene::InitMask(){
     using namespace atlas;
     Texels.Init(255,TW*TH);
     Surfaces.Init(false,TW*TH);
-    for(int N=0;N<S.world.cellCount;++N)Surfaces[S.world.parts[N].stampKey]=true;
+    for(int N=0;N<S.world.masonry;++N)Surfaces[S.world.parts[N].stampKey]=true;
     Damage=Keep(UTexture2D::CreateTransient(TW,TH,PF_G8,NAME_None,Texels));
     Damage->SRGB=false;Damage->NeverStream=true;Damage->Filter=TF_Bilinear;
     Damage->AddressX=TA_Clamp;Damage->AddressY=TA_Clamp;
@@ -150,6 +150,7 @@ void FFieldScene::UpdateMask(){
                 SetFixture(Id-World.cellCount,!World.parts[Id].live());
                 continue;
             }
+            if(Id>=World.masonry&&Id<World.cellCount)continue;
             if(Id<0||Id>=World.cellCount){Rubble=true;RestCount=-1;continue;}
             const auto& Q=World.parts[Id];const int Key=Q.stampKey;
             if(Key<0||Key>=W*H*D)continue;
@@ -204,4 +205,3 @@ void FFieldScene::Debris(bool Refresh){
         }
     }
 }
-

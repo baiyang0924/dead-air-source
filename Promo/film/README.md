@@ -78,3 +78,34 @@ pwsh -File .\Promo\film\capture_sortie.ps1 -Build Airfield -Tag take230 -Width 3
 - 每段编码后校验帧数和音轨，再删除本次生成的原始 image.bgra。用 `-KeepRaw` 可保留它们，四段共约 181 GiB。用 `-Width 1920` 可在 1080p 下试剪。成片在 `Runs/<Tag>/gameplay.mp4`。同目录的 `overflight.png` 是夕阳下歼击机掠过校区的原始游戏帧，可用作横屏封面。
 - `sortie.py` 按时间码剪辑，保留游戏原声的声像和相对距离，加入原预告配乐与两位角色的中文对白。对白使用本地 Qwen 预设合成声音。选段放在 `Promo/voice/sortie`，其中“收到”和片名复用首支预告的干声。剪辑时无需运行语音模型。
 - 需要逐帧复核时执行 `python Promo/film/review_sortie.py take230`。它核对时长、显示时间戳、颜色、署名和免费声明，完整解码后报告意外黑帧、停帧、切点附近的画面变化与音频响度。若同目录有 720p 的 preview.mp4，追加 `--preview` 可一起检查。建议使用 Python 3.11 或更新版本。
+
+## 2.4.0　《回寝》与《余响》
+
+两支片子都从 Windows 客户端按固定时间步采集，保留 3840 × 2160 的 60 Hz 中间片及独立声轨。游戏原声和另外制作的配音、拟音、配乐分轨混合。成片使用 H.264、BT.709、48 kHz 双声道 AAC 和内嵌中文画面字幕。SRT 另放一份便于剪辑。封面使用同组实机镜头和游戏字标。
+
+| 片名 | 画面 | 声音与时长 |
+| --- | --- | --- |
+| 《回寝》 | 从楼外进大堂、走廊和房间，经书桌到阳台，最后看傍晚的楼面 | 一条给妈妈的报平安语音。60 秒，60 帧 |
+| 《余响》 | 空走廊和队员接听，钟面转入带界面的操作实录，低楼和钟楼的不同局次半速回放，画面回到房间 | 无线电断开后用两次轻敲回应。48 秒，30 帧 |
+
+片中走廊、家具、人物、飞行器、尾迹和命中均由游戏绘制。摄影机和剧情动作见 `FieldResidenceFilm.inl`。第 15 秒起的界面操作用 `FieldClockCheck.cpp` 的预设输入。屋顶与钟楼段是不同条件下的实机跟拍，含剪辑和调色。两段慢放均以 60 帧原始素材逐帧转 30 帧。过场仅供影片使用。
+
+### 复制作业
+
+使用完整私有仓库，在根目录运行。依赖 PowerShell 7、Python 3.12、`Promo/film/requirements.txt`、FFprobe 及带 zscale、libass、lut3d、libx264、h264_nvenc 的 FFmpeg。先准备可运行的 Shipping 客户端，并将示例中的 Residence 换成构建名。Tag 选未使用的英文名，预留约 85 GiB 临时空间。旧工程中的 .work 只用于本地工具，干净环境可把 python 改成安装了依赖的解释器路径。
+
+```powershell
+pwsh -NoProfile -File Promo/film/capture_rooms.ps1 -Build Residence -Tag rooms240 -Width 3840 -Python python
+python Promo/film/chamber.py
+python Promo/film/room_mix.py rooms240
+python Promo/film/residence_cut.py home rooms240
+python Promo/film/residence_cut.py echo rooms240
+python Promo/film/room_cover.py rooms240
+```
+
+- 采集分八次启动。每段先检查客户端的输出字节、帧数与声道，再作 4:4:4 中间片，完整解码成功后清理该次未压缩画面。需要保留时可用 `-KeepRaw`。可用 `-Takes entry+study+evening` 单拍《回寝》。临时文件在 `Runs/标签`。
+- `chamber.py` 核验原有 89 条 VSCO CE 采样清单，在本机编配两个主题和钟声。`room_mix.py` 增加声音细节，协调无线电通话、脚步、门锁与两次敲击，按两轮响度测量导出母带。分轨在 `Runs/sound240`。配音使用已选好的 `Promo/voice/room` 文件，不需要运行语音模型。
+- `room_edit.py` 统一帧号、对白和片长，`room_type.py` 用游戏字体和 SVG 生成 ASS 与 SRT。剪辑命令可附加 `cut`、`join`、`web`、`review`，或用 `cut=0,1` 重做指定段。review 对母版和预览均检查每帧时标、空白、停顿、声画长度、峰值、声道、署名和免费声明。原始记录存放在 `Runs/edit240`。
+- 成片、字幕和封面在 `宣传片` 文件夹。不要把私人参考影片、未发布材料或生成模型混入公开发行包。
+
+用 `python Promo/film/screening.py --pack` 在本地生成放映页和影片专用压缩包。发布前请先执行两个 `review`。压缩包包含 4K 版、预览、封面、对白、文案和署名，打开“2.4.0-放映厅.html”即可放映。复制文案仅写入本机剪贴板，未授权或不受支持时会选中文案。

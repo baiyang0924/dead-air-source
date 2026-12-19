@@ -87,6 +87,9 @@ def main():
     assert count>0
     (out/'mask.list').write_text('\n'.join(sorted(render)),'utf8')
     (out/'groups.list').write_text('\n'.join(labels),'utf8')
+    from residence import assemble
+    from home_cells import augment
+    augment(assemble())
     data=path.read_bytes()
     magic,num,d,n=struct.unpack_from('<4I',data)
     cells=np.frombuffer(data,'u2',count=num*8,offset=16+56*n+1793*1281*3).reshape((-1,8))
@@ -97,4 +100,3 @@ def main():
     print('cells',num,'details',d,'fixtures',len(fixtures),'labels',n,'size',len(data),'sha256',hashlib.sha256(data).hexdigest())
     print([(l,int(bins[i])) for i,l in enumerate(labels)])
 if __name__=='__main__':main()
-

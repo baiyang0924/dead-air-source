@@ -8,7 +8,7 @@ void World::reset(){
  }
  std::fill(resting.begin(),resting.end(),0);nResting=nSecondary=0;supportCheck=0;detached.clear();
  for(auto& l:lattice){l.damage=0;l.dirty=-1;}std::fill(queued.begin(),queued.end(),U8(0));
- pits.clear();changes.clear();falling.clear();effects.clear();toCheck.clear();
+ doorChecks.clear();pits.clear();changes.clear();falling.clear();effects.clear();toCheck.clear();
  nBlast=nBreak=nCollapse=nDoor=0;revision++;terrainRev++;
  roadDirty.clear();partDirty.clear();
 }
@@ -146,11 +146,12 @@ bool World::visible(V a,V b,bool glass)const{
  return l<.04f||!cast(a,d/l,l-.02f,-1,true,glass).hit();
 }
 int World::doorNear(V eye,V dir,float dist)const{
- int found=-1;float best=dist;
+ int found=-1;float best=min(dist,1.95f);
+ dist=best;
  nearBox({eye,{dist,dist,dist}},[&](int i){
   auto& p=parts[i];if(p.kind!=Kind::Door||!p.live())return;
   V gap=p.nearest(eye)-eye;float l=gap.len();
-  if(l>=best||dot((p.c-eye).unit(),dir)<.15f)return;
+  if(l>=best||dot((p.c-eye).unit(),dir)<(l<.55f?.12f:.48f))return;
   if(l<.15f||!cast(eye,gap/l,l,i,false).hit()){found=i;best=l;}
  });
  return found;

@@ -109,6 +109,7 @@ void View::Home(){
     for(int I=0;I<4;++I)
         if(Hit(TitleKeys[I+3],Slots[I],655,Slots[I+1]-Slots[I],55)&&Moved)H.HomeFocus=I+3;
 
+    if(Hit(shore::VisitSuite,Left,723,Width,52)&&Moved)H.HomeFocus=7;
     // Keep the middle of the frame open for the clock tower.
     Bar(X0,Y0,344-X0,Y1-Y0,With(Night,.976f),With(Night,.871f));
     Bar(344,Y0,271,Y1-Y0,With(Night,.871f),With(Night,.605f));
@@ -170,6 +171,14 @@ void View::Home(){
         if(Lit)Rect(Slots[I]+1,706,Slots[I+1]-Slots[I]-23,2.5,Signal);
     }
 
+    const bool Visit=H.HomeFocus==7;
+    Bar(Left,724,Width,49,With(Signal,Visit?.31f:.10f),With(Night,0.f));
+    Rect(Left,724,3,49,Visit?Ivory:Signal);
+    Keycap(Left+16,748,44,TEXT("F6"),Visit?Ivory:Signal,26);
+    Text(Left+78,748,TEXT("智慧宿舍"),20,Visit?Signal:Ivory,Strong);
+    Rect(Left+182,741,1,14,With(Ivory,.38f));
+    Text(Left+201,748,TEXT("校园漫游"),16,With(Ivory,.83f),Regular);
+    Chevron(Left+394+(Visit?8:0),748,.92,Visit?Signal:With(Ivory,.64f));
     Rect(Left,796,1600-2*Left,1,With(Ivory,.28f));
     const bool Edit=Hit(shore::Options,Left,808,345,56);
     Icon(0,Left+12,836,.88,Signal);
@@ -179,7 +188,7 @@ void View::Home(){
     Text(1078,836,TEXT("baiyang0924  制作"),18,Ivory,Strong);
     Rect(1237,829,1,14,With(Ivory,.4f));
     Text(1258,836,TEXT("免费游玩"),18,Signal,Strong);
-    Text(1382,836,TEXT("V E R   2.3.0"),16,With(Ivory,.8f),Strong);
+    Text(1382,836,TEXT("V E R   2.4.0"),16,With(Ivory,.8f),Strong);
     Rect(1497,829,5,14,Signal);
 }
 
@@ -327,5 +336,3 @@ void View::Draw(){
     }
 }
 }
-
-

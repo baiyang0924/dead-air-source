@@ -5,7 +5,7 @@ namespace tf {
 // by its lowest point until that point is broken.
 void World::structure(){
  lattice.resize(buildings.size());
- for(int i=0;i<cellCount;i++){
+ for(int i=0;i<masonry;i++){
   auto& p=parts[i];if(p.building<1||(p.style&4))continue;
   lattice[p.building].ids.push_back(i);
  }
@@ -60,6 +60,12 @@ void World::rebuildSupport(int bid,bool initial){
 }
 void World::checkSupports(int id){
  auto& q=parts[id];if(q.node<0||q.building<1)return;
+ if(buildings[q.building].use==Use::Residence){
+  nearBox({q.c,q.h+V{1,1,1}},[&](int k){
+   if(k>=masonry&&k<cellCount&&parts[k].live()&&(q.c-parts[k].c).len2()<10.f)
+    doorChecks.push_back(k);
+  });
+ }
  auto& l=lattice[q.building];
  if(l.dirty<0)l.dirty=.165f;
  l.damage++;
@@ -84,6 +90,16 @@ void World::collapse(float dt){
    release(id,f.seed);
   }
  }
+ // Destroy a detached leaf if both jambs and the threshold have gone.
+ for(int id:doorChecks){
+  auto& p=parts[id];
+  if(!p.live())continue;
+  bool supported=false;
+  for(float dx:{-p.h.x-.067f,p.h.x+.067f})
+   if(blocked({p.c+X*dx,{.047f,.84f,.045f}},id)){supported=true;break;}
+  if(!supported)state(id,{1,0,0},true);
+ }
+ doorChecks.clear();
  integrateFalls(dt,true);
 }
 } // tf

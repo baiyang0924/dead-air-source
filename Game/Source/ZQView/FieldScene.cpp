@@ -1,4 +1,5 @@
 #include "FieldScene.h"
+#include "ResidenceScene.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
@@ -80,6 +81,8 @@ void FFieldScene::Init(){
     Additive=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Fire"));
     Quad=Keep(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane")));
     InitMask();InitWeather();InitShelter();InitFixtures();InitTrails();
+    P.Residence=MakeShared<FResidenceScene>(P);
+    if(!P.Residence->Init(&S.world,Damage))Missing.Add(TEXT("Residence"));
     UE_LOG(LogTemp,Display,TEXT("Tidefront scene loaded %d static models, %d motions, %d missing."),Library.Num(),Clips.Num(),Missing.Num());
 }
 void FFieldScene::Reset(){
@@ -102,10 +105,12 @@ void FFieldScene::Reset(){
     for(auto& F:FX){if(F.Plane)F.Plane->SetVisibility(false);F.Life=0;}
     for(auto& F:Sparks){if(F.Light)F.Light->SetVisibility(false);F.Life=0;}
     ResetTrails();ResetAir();ClearScorch();ResetFixtures();ResetMask();
+    if(P.Residence)P.Residence->Reset();
 }
 void FFieldScene::FrameUpdate(float DT){
     Time+=DT;++Frame;
     UpdateMask();MoveFixtures(DT);
+    if(P.Residence)P.Residence->Update(DT,G.Camera);
     if(G.ShowKit||DisplayKey>=0)Inspection();
     if(!DT)return;
     for(const auto& Q:S.players)Animate(Soldiers[Q.id],Q,DT);
@@ -218,4 +223,3 @@ void FFieldScene::Drive(shore::Motor& Motor,const tf::Vehicle& V,float DT){
         if(Wreck||V.hp<.18f*V.maxHp())Sprite(Location,{.11f,1.f,.12f},2,2.7f,1.22f,1.2f);
     }
 }
-

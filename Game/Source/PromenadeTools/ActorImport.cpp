@@ -1,4 +1,7 @@
 #include "FieldKit.h"
+#include "Materials/MaterialExpressionWorldPosition.h"
+#include "Materials/MaterialExpressionCameraVectorWS.h"
+#include "Materials/MaterialExpressionVertexColor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
 #include "Animation/Skeleton.h"
@@ -117,12 +120,14 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
     const int Verts=Spec->GetIntegerField(TEXT("vertices")),Tris=Spec->GetIntegerField(TEXT("faces"));
     TArray<uint8> Buffer;
     if(!FFileHelper::LoadFileToArray(Buffer,*(Root()/TEXT("bake")/(Name+TEXT(".tri")))))UE_LOG(LogTemp,Fatal,TEXT("Missing mesh %s"),*Name);
-    const int Stride=Rig?16:8;
+    const bool Residence=Name.StartsWith(TEXT("Home_"));
+    const int Stride=(Rig||Residence)?16:8;
     if(Buffer.Num()!=Verts*Stride*4+Tris*16)UE_LOG(LogTemp,Fatal,TEXT("Bad mesh size"));
     FMeshDescription MD;
     if(Rig)FSkeletalMeshAttributes(MD).Register();else FStaticMeshAttributes(MD).Register();
     FStaticMeshAttributes Attr(MD);
-    auto Points=Attr.GetVertexPositions();auto UV=Attr.GetVertexInstanceUVs();UV.SetNumChannels(1);
+    auto Points=Attr.GetVertexPositions();auto UV=Attr.GetVertexInstanceUVs();UV.SetNumChannels(Residence?3:1);
+    auto Tint=Attr.GetVertexInstanceColors();
     auto Normals=Attr.GetVertexInstanceNormals();
     auto Slots=Attr.GetPolygonGroupMaterialSlotNames();
     TArray<FPolygonGroupID> Groups;
@@ -159,6 +164,14 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
             const float* P=Data+int(T[K])*Stride;
             Normals[IDs[K]]=FVector3f(P[3],P[4],P[5]).GetSafeNormal();
             UV.Set(IDs[K],0,FVector2f(P[6],P[7]));
+            if(Residence){
+                // MeshBuilder encodes linear vertex colours as sRGB. Keep
+                // exterior data unaltered and decode the authored interior.
+                if(Spec->HasField(TEXT("shell")))Tint[IDs[K]]=FVector4f(P[8],P[9],P[10],P[11]);
+                else Tint[IDs[K]]=FVector4f(FMath::Pow(P[8],2.2f),FMath::Pow(P[9],2.2f),FMath::Pow(P[10],2.2f),P[11]);
+                UV.Set(IDs[K],1,FVector2f(P[12],P[13]));
+                UV.Set(IDs[K],2,FVector2f(P[14],P[15]));
+            }
         }
         MD.CreateTriangle(Groups[int(T[3])],MakeArrayView(IDs));
     }
@@ -192,6 +205,11 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
         B.bBuildReversedIndexBuffer=false;B.bUseFullPrecisionUVs=true;B.bGenerateLightmapUVs=false;
         B.DistanceFieldResolutionScale=0;Mesh->SetLightMapCoordinateIndex(0);
         Mesh->GetNaniteSettings().bEnabled=false;
+        if(Residence){
+            B.DistanceFieldResolutionScale=Spec->GetNumberField(TEXT("sdf"));
+            B.bUseMikkTSpace=false;B.bUseHighPrecisionTangentBasis=true;
+            B.bRemoveDegenerates=true;
+        }
         for(auto* V:Table)Mesh->GetStaticMaterials().Add(FStaticMaterial(V,V->GetFName(),V->GetFName()));
         Mesh->CreateMeshDescription(0,MoveTemp(MD));Mesh->CommitMeshDescription(0);
         TArray<FText> Notes;
@@ -200,6 +218,7 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
         Save(Mesh);Mesh->ClearMeshDescriptions();
     }
 }
+#include "FieldResidence.inl"
 // Import only the new meshes, with the existing two-sided PBR master.
 void BakeHangar(){
     FString Text;Dict Spec;
@@ -253,5 +272,3 @@ void BakeActors(){
     UE_LOG(LogTemp,Display,TEXT("Field art complete."));
 }
 }
-
-

@@ -122,6 +122,9 @@ void FFieldGame::Select(int Code){
     }
     switch(Code){
         case shore::Confirm:case shore::Back:Back();break;
+        case shore::VisitSuite:
+            if(Page==Pg::Home&&!InGame)P.OpenResidence(true);
+            break;
         case shore::Local:case shore::Create:
             CreateLan=Code==shore::Create;
             if(P.Light!=PreviewSky())P.Environment(PreviewSky());
@@ -248,6 +251,7 @@ void FFieldGame::Input(APlayerController& PC,float DT){
             Value=FilterEdit(Value,Ip);return;
         }
         if(Page==Pg::Home){
+            if(Press(EKeys::F6)){Select(shore::VisitSuite);return;}
             if(auto* HUD=Cast<APromenadeHUD>(PC.GetHUD())){
                 const bool Up=Press(EKeys::Up)||Press(EKeys::W)||Press(EKeys::MouseScrollUp);
                 const bool Downward=Press(EKeys::Down)||Press(EKeys::S)||Press(EKeys::MouseScrollDown);
@@ -307,7 +311,7 @@ void FFieldGame::Input(APlayerController& PC,float DT){
     if(Press(EKeys::V)&&Self.vehicle>=0)Chase=!Chase;
     const auto& Pass=S->flights[Self.team];
     ObservePass=Self.vehicle<0&&Self.alive()&&Pass.owner==Self.id&&Down(EKeys::V)&&!BigMap&&!Table&&
-        S->tick-Pass.start<tf::Sortie::dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL+75;
+        S->tick-Pass.start<Pass.dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL+75;
     if(ObservePass&&Down(EKeys::LeftMouseButton))IgnoreClick=true;
     float Dx=0,Dy=0;PC.GetInputMouseDelta(Dx,Dy);
     float K=(.052f+P.LookSetting*.017f)*tf::DEG*FMath::Lerp(1.f,.37f,Zoom);
@@ -346,5 +350,3 @@ void FFieldGame::Input(APlayerController& PC,float DT){
     }
     Cmd.clampInput();
 }
-
-

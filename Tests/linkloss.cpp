@@ -18,12 +18,18 @@ int main(int argc,char** argv){
     auto impair=[](Channel& io){
         io.delay=.012;io.jitter=.009;io.loss=.065;
     };
+    // Each simulated client must have its map in memory before joining.
+    // Serial world construction for the other 30 machines must not hold up
+    // the first peer's socket pump, particularly on the detailed campus.
+    auto loaded=now();
+    for(int i=0;i<n;++i)sims.push_back(std::make_unique<Sim>());
+    printf("loaded %d independent maps in %.2fs\n",n,now()-loaded);fflush(stdout);
     auto add=[&](){
-        int i=int(sims.size());
-        auto sim=std::make_unique<Sim>();auto r=std::make_unique<Remote>(*sim);
+        int i=int(clients.size());
+        auto r=std::make_unique<Remote>(*sims[i]);
         check(r->connect({home,0},"Client "+std::to_string(i+1)),"client");
         impair(r->io);
-        sims.push_back(std::move(sim));clients.push_back(std::move(r));
+        clients.push_back(std::move(r));
     };
     auto pump=[&](int delay=5){
         h->step();
@@ -33,6 +39,7 @@ int main(int argc,char** argv){
             if(clocks==52)c.pressed=Sidearm;
             if(clocks==111){c.pressed=Trigger;c.buttons=Fire;} // same edge as FieldLoop
             r.step(c);r.advance(STEP);r.s.world.effects.clear();r.s.world.partDirty.clear();
+            if(!r.active)fprintf(stderr,"id=%d failure=%d connected=%d age=%.2f\n",i,int(r.fail),int(r.connected),now()-r.began);
             check(r.active,"client active");
         }
         if(clocks>0)clocks++;
@@ -125,4 +132,3 @@ int main(int argc,char** argv){
     for(auto& r:clients){r->io.loss=r->io.delay=r->io.jitter=0;r->disconnect();}
     h->poll();check(h->count()==1,"leave");h->shutdown();printf("PASS\n");
 }
-

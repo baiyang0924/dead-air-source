@@ -318,8 +318,10 @@ void View::Kit(){
     }
     if(!Car&&!Scoped){
         int Rescue=S.closestDown(Me),Ride=S.nearestRide(Me);
+        const int Door=S.world.doorNear(Me.eyes(),Me.dir());
         FString Hint;
         if(!Me.carrying()&&Rescue>=0)Hint=TEXT("救援   ")+G.Name(Rescue);
+        else if(!Me.carrying()&&Door>=0)Hint=S.world.parts[Door].state.open?TEXT("关门"):TEXT("开门");
         else if(!Me.carrying()&&Ride>=0)Hint=FString(TEXT("进入   "))+tf::driveText(S.vehicles[Ride].kind);
         if(!Hint.IsEmpty()){
             Rect(613,618,374,48,With(Deep,.77f));Keycap(631,642,66,G.KeyName(EKeys::F),Sky);

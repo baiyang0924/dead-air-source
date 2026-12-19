@@ -4,7 +4,7 @@ namespace tideui {
 void View::Support(){
     using tf::Sortie;
     const bool Paint=Me.designating()&&Me.raiseTime<=0&&Me.recovery<=0;
-    // A line on the ground, an endpoint arrow, and the matching radar strip.
+    // Draw the same stroke and timings used by the authoritative pass.
     // Sample along the projected surface so the overlay doesn't float on a
     // level plane in the middle of a building.
     if(Paint){
@@ -19,14 +19,14 @@ void View::Support(){
         for(int D:{-1,1}){
             Vec Old=Vec::ZeroVector;bool Last=false;
             for(int I=0;I<=28;I++){
-                tf::V Sample=Plan.center+Direction*(4.f*I-56.f)+Side*(D*7.5f);
+                tf::V Sample=Plan.center+Direction*(Plan.laneLength()*(I/28.f-.5f))+Side*(D*Plan.halfWidth());
                 Vec B=Vec::ZeroVector;bool Can=Project(Surface(Sample),B);
                 if(Can&&Last&&I%2&&(B-Old).SizeSquared()<200.*200.){
                     Line(Old,B,4.7,With(Ink,.65f));Line(Old,B,2.1,Col);
                 }
                 if(I==28&&Can){
                     Vec End;
-                    if(Project(Surface(Plan.center+Direction*63.f),End)&&(End-B).SizeSquared()<225.*225.){
+                    if(Project(Surface(Plan.center+Direction*(Plan.laneLength()*.5f+Plan.halfWidth())),End)&&(End-B).SizeSquared()<225.*225.){
                         Line(B,End,4,With(Ink,.74f));Line(B,End,2.2,Col);
                     }
                 }
@@ -38,9 +38,18 @@ void View::Support(){
             Ring(At,13,3.8,With(Ink,.8f));Ring(At,13,2,Col);
             Diamond(At.X,At.Y,3.7,Col);
         }
+        if(Plan.pattern){
+            for(int I=0;I<Sortie::COUNT;I+=2){
+                Vec Point;
+                if(Project(Surface(Plan.bomb(I,Plan.dropAt(I)+Plan.fallTime())),Point)){
+                    Rect(Point.X-1.6,Point.Y-1.6,3.2,3.2,Col);
+                }
+            }
+        }
         const int Heading=FMath::RoundToInt(Plan.yaw/tf::DEG+360.f)%360;
         FString Bearings=FString::Printf(TEXT("航向  %03d°      /      距离  %d m"),Heading,FMath::RoundToInt((Plan.center-Me.p).flat()));
-        Rect(666,510,268,34,With(Deep,.76f));
+        Bearings=(Plan.pattern?FString(TEXT("建筑集中    /    ")):FString(TEXT("地面长线    /    ")))+Bearings;
+        Rect(612,510,376,34,With(Deep,.76f));
         Text(800,527,Bearings,16,Col,Strong,true);
     }
     // The incoming warning uses lane position, not distance to its centre.
@@ -54,15 +63,15 @@ void View::Support(){
         tf::V Local=Me.p-F.center;
         float Along=tf::dot(Local,tf::forward(F.yaw));
         bool Own=Me.id==F.owner,Friendly=Side==Me.team;
-        bool Close=Me.p.y<42&&FMath::Abs(Along)<72&&FMath::Abs(tf::dot(Local,tf::right(F.yaw)))<21;
+        bool Close=Me.p.y<tf::max(42.f,F.center.y+9.f)&&FMath::Abs(Along)<F.laneLength()*.5f+16&&FMath::Abs(tf::dot(Local,tf::right(F.yaw)))<F.halfWidth()+13.5f;
         if(!Own&&!Close)continue;
         if(Own&&Me.vehicle<0&&!Close){
             auto Watch=G.ObservePass?TEXT("松开返回瞄准"):TEXT("按住观察空中支援");
             Rect(671,157,258,33,With(Deep,.66f));
             Text(800,173,G.KeyName(EKeys::V)+FString(TEXT("     "))+Watch,16,Ice,Strong,true);
         }
-        float Due=Close?Sortie::middle()+tf::clamp(Along,-52.f,52.f)/Sortie::SPACING*Sortie::GAP:float(Sortie::FIRST);
-        float Until=(Due+Sortie::FALL-Age)*tf::STEP;
+        float Due=Close?F.middle()+tf::clamp(Along/F.spacing(),-6.5f,6.5f)*F.gap():float(F.dropAt(0));
+        float Until=(Due+F.fallTime()-Age)*tf::STEP;
         auto Tone=Close&&(!Friendly||Own)?Signal:Ice;
         FString Title=Close?(!Friendly?TEXT("敌方轰炸区"):Own?TEXT("离开轰炸区"):TEXT("友军轰炸区")):TEXT("轰炸机进场");
         if(Until>0)Title+=FString::Printf(TEXT("     /     约 %.1f s"),Until);
