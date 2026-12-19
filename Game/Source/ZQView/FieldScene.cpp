@@ -19,6 +19,7 @@ UStaticMeshComponent* FFieldScene::NewMesh(bool FP,bool Shadow){
     C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     C->SetGenerateOverlapEvents(false);
     C->SetAffectDistanceFieldLighting(false);
+    C->SetReceivesDecals(false);
     C->SetCastShadow(!FP&&Shadow);
     C->SetVisibility(false);
     if(FP){
@@ -66,7 +67,7 @@ void FFieldScene::Init(){
     if(Read(TEXT("mounts.tsv")))for(const FString& Line:Lines){
         TArray<FString> Cols;Line.ParseIntoArray(Cols,TEXT("\t"),false);
         if(Cols.Num()!=5)continue;
-        for(int I=0;I<4;++I)if(Cols[0]==shore::Vehicle[I]){
+        for(int I=0;I<tf::DRIVE_KINDS;++I)if(Cols[0]==shore::Vehicle[I]){
             Mounts[I].Emplace(FCString::Atod(*Cols[2]),FCString::Atod(*Cols[3]),FCString::Atod(*Cols[4]));
         }
     }
@@ -74,6 +75,7 @@ void FFieldScene::Init(){
     LoadClips();
     Plan=Asset<UTexture2D>(TEXT("Textures/"),TEXT("T_Campus"));
     for(int K=0;K<3;++K)Sprites[K]=Asset<UTexture2D>(TEXT("Textures/"),FString::Printf(TEXT("T_FX%d"),K));
+    Scorch=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Scorch"));
     Dust=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Sprite"));
     Additive=Asset<UMaterialInterface>(TEXT(""),TEXT("M_Fire"));
     Quad=Keep(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane")));
@@ -99,7 +101,7 @@ void FFieldScene::Reset(){
     for(auto& F:Fragments){if(F.Shape)F.Shape->SetVisibility(false);F.Life=0;}
     for(auto& F:FX){if(F.Plane)F.Plane->SetVisibility(false);F.Life=0;}
     for(auto& F:Sparks){if(F.Light)F.Light->SetVisibility(false);F.Life=0;}
-    ResetTrails();ResetFixtures();ResetMask();
+    ResetTrails();ResetAir();ClearScorch();ResetFixtures();ResetMask();
 }
 void FFieldScene::FrameUpdate(float DT){
     Time+=DT;++Frame;
@@ -108,7 +110,7 @@ void FFieldScene::FrameUpdate(float DT){
     if(!DT)return;
     for(const auto& Q:S.players)Animate(Soldiers[Q.id],Q,DT);
     for(int I=0;I<tf::MAX_VEH;++I)Drive(Rides[I],S.vehicles[I],DT);
-    Weapon(DT);
+    Weapon(DT);AirSupport(DT);
     Effects(DT);RenderTrails(DT);
 }
 void FFieldScene::Drive(shore::Motor& Motor,const tf::Vehicle& V,float DT){
@@ -120,7 +122,7 @@ void FFieldScene::Drive(shore::Motor& Motor,const tf::Vehicle& V,float DT){
         return;
     }
     const int Type=int(V.kind);
-    if(Type<0||Type>=4||Mounts[Type].Num()<3)return;
+    if(Type<0||Type>=tf::DRIVE_KINDS||Mounts[Type].Num()<3)return;
     const auto& Joints=Mounts[Type];
     if(Motor.Model!=Type){
         Motor.Model=Type;Motor.Damage=0;Motor.Wash=Motor.Spool=0;
@@ -159,7 +161,14 @@ void FFieldScene::Drive(shore::Motor& Motor,const tf::Vehicle& V,float DT){
         FVector Offset=Joints[K];FQuat Delta=FQuat::Identity;
         if(V.rotor()){
             if(K==1)Delta=FRotator(0,Motor.Rotor,0).Quaternion();
-            if(K==2)Delta=FRotator(Motor.Rotor*3,0,0).Quaternion();
+            if(K==2)Delta=(V.kind==tf::Drive::Gunship?FRotator(0,-Motor.Rotor,0):FRotator(Motor.Rotor*3,0,0)).Quaternion();
+        }else if(V.jet()){
+            if(K>0){
+                float T=tf::smooth(2.f,13.f,V.p.y-S.world.ground(V.p));
+                if(T>.985f){C->SetVisibility(false);continue;}
+                Offset.Z+=T*44.f;
+                Delta=FRotator((K==1?-1:1)*81.f*T,0,0).Quaternion();
+            }
         }else{
             if(K==1)Delta=Turn;
             if(K==2){
@@ -188,7 +197,7 @@ void FFieldScene::Drive(shore::Motor& Motor,const tf::Vehicle& V,float DT){
             }
             Motor.Wash=.093f;
         }
-        if(!V.rotor()&&FMath::Abs(V.speed)>4.5f&&Clearance<.45f){
+        if(!V.air()&&FMath::Abs(V.speed)>4.5f&&Clearance<.45f){
             float Spray=tf::sat((FMath::Abs(V.speed)-4.5f)/10.f);
             const auto Fwd=tf::forward(V.yaw)*(V.speed>=0?1.f:-1.f);
             for(float Side:{-1.f,1.f}){

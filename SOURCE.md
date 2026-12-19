@@ -1,4 +1,4 @@
-# 失频地带  DEAD AIR　/　中侨校区 · 2.2.0 源码
+# 失频地带  DEAD AIR　/　中侨校区 · 2.3.0 源码
 
 作者 [baiyang0924](https://github.com/baiyang0924)　·　[公开下载页](https://github.com/baiyang0924/dead-air)　·　[免费声明](Docs/免费声明.txt)
 
@@ -28,6 +28,8 @@ pwsh -NoProfile -File .\Tools\publish.ps1 Build -Rebuild
 | 本机和局域网协议 | `Runtime/net` |
 | UE 界面、镜头、材质、动作与声音 | `Game/Source/ZQView` 中的 `Field*.cpp` |
 | 装备生成与导入 | `Tools/equipment.py`　·　`Game/Source/PromenadeTools/ActorImport.cpp` |
+| 飞行、支援与驾驶 | `Runtime/core/wing.cpp`　·　`flight.cpp`　·　`support.cpp`　·　`driving.cpp` |
+| 新增机型、手持物与特效 | `Tools/hangar.py`　·　`Game/Source/ZQView/FieldAir.cpp`　·　`FieldTrajectories.cpp` |
 | 校园文件自查 | `python Tools/verify_campus.py` |
 | 功能与联机复测 | `Tools/test.ps1`　·　`Tools/accept.ps1`　·　`Tools/shortcuts.ps1` |
 

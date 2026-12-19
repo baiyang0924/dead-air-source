@@ -14,15 +14,16 @@ template<class Shape> bool clearOfPeople(const Sim& s,const Shape& space,int ign
 }
 // The ground footprint alone cannot catch a roof protruding above a pad.
 bool openColumn(const Sim& s,const Vehicle& v,V at){
- if(!v.rotor())return true;
- Box column{at+UP*27.18f,{4.64f,27.f,4.64f}};
+ if(!v.air())return true;
+ float span=v.jet()?6.f:v.kind==Drive::Scout?4.45f:4.95f;
+ Box column{at+UP*31.18f,{span,31.f,span}};
  return !s.world.blocked(column)&&clearOfVehicles(s,column,v.id);
 }
 // Keep the original pad where possible. When occupied, look for a level
 // nearby surface and verify the actual rotated footprint before committing.
 bool parkFree(const Sim& s,const Vehicle& v,V desired,float yaw,V& dst){
  for(int n=0;n<96;n++){
-  V q=bound(desired+forward(n*2.399963f)*(2.16f*std::sqrt(float(n))),4.45f);
+  V q=bound(desired+forward(n*2.399963f)*(2.16f*std::sqrt(float(n))),v.jet()?7.f:4.45f);
   q.y=s.world.ground(q);if(q.y<-.3f)continue;
   auto hull=v.hull(q,yaw);
   hull.h.x+=.16f;hull.h.z+=.16f;
@@ -49,13 +50,30 @@ void Sim::initVehicles(){
  vehicleCursor=BASE_VEH;
  for(int team=0;team<2;team++){
   float sign=team?-1.f:1.f;
-  for(int k=0;k<6;k++){
-   auto& v=vehicles[team*6+k];
-   v.id=team*6+k;v.valid=true;v.kind=Drive(k<4?k:k==4?2:0);v.team=v.home=team;
+  for(int k=0;k<10;k++){
+   int index=k<6?team*6+k:12+team*4+k-6;
+   auto& v=vehicles[index];
+   static constexpr Drive fleet[]={Drive::Crawler,Drive::Infantry,Drive::Carrier,Drive::Rotor,Drive::Carrier,Drive::Crawler,Drive::Gunship,Drive::Scout,Drive::Jet,Drive::Jet};
+   v.id=index;v.valid=true;v.kind=fleet[k];v.team=v.home=team;
    v.yaw=v.turret=team?PI:0;v.hp=float(v.maxHp());v.resetMount();
-   V spots[]={{-6,0,5},{6,0,5},{-17,0,-1},{18,0,-3},{-34,0,11},{34,0,9}};
+   V spots[]={{-6,0,5},{6,0,5},{-17,0,-1},{18,0,-3},{-34,0,11},{34,0,9},{-22,0,-14},{25,0,-16},{-43,0,-14},{43,0,-14}};
    V pos=world.bases[team]+spots[k]*sign;
-   V dst=world.stand(pos,3.6f,3.2f,16);
+   V dst{};
+   if(k>=6){
+    bool placed=false;
+    for(int n=0;n<720;n++){
+     V q=bound(pos+forward(2.399963f*n)*(2.35f*std::sqrt(float(n))),7.f);
+     q.y=world.ground(q);
+     if(q.y<-.3f||!openColumn(*this,v,q)||world.blocked(v.hull(q,v.yaw)))continue;
+     bool separated=true;
+     for(auto& other:vehicles)if(other.valid&&other.id!=index&&(other.p-q).flat2()<sq(other.air()?16.4f:11.9f)){separated=false;break;}
+     if(!separated)continue;
+     v.p=v.spawn=q;placed=true;break;
+    }
+    if(!placed)v.valid=false;
+    continue;
+   }
+   dst=world.stand(pos,3.6f,3.2f,16);
    for(int n=0;n<50;n++){
     bool free=dst.y>-.31f&&openColumn(*this,v,dst)&&!world.blocked(v.hull(dst,v.yaw));
     for(auto& other:vehicles)if(other.valid&&other.id!=v.id&&(other.p-dst).flat2()<sq(7.4f))free=false;
@@ -74,7 +92,7 @@ void Sim::initVehicles(){
 }
 int Sim::nearestRide(const Player& p,float distance)const{
  int best=-1;
- for(auto& v:vehicles)if(v.live()&&(v.team==p.team||v.empty())&&(v.occup[0]<0||v.occup[1]<0||v.occup[2]<0)){
+ for(auto& v:vehicles)if(v.live()&&(v.team==p.team||v.empty())&&v.hasSeat()){
   V pt=v.hull(v.p,v.yaw).nearest(p.chest());float d=(p.chest()-pt).len();
   if(d<distance&&world.visible(p.chest(),pt,false)){
    best=v.id;distance=d;
@@ -88,8 +106,8 @@ bool Sim::enter(int id,int vid,int seat){
  if(!p.alive()||p.vehicle>=0||!v.live()||(!v.empty()&&p.team!=v.team))return false;
  V q=v.hull(v.p,v.yaw).nearest(p.chest());
  if((p.chest()-q).len()>3.86f||!world.visible(p.chest(),q,false))return false;
- if(seat<0){for(int i=0;i<3;i++)if(v.occup[i]<0){seat=i;break;}}
- if(seat<0||seat>2||v.occup[seat]>=0)return false;
+ if(seat<0){for(int i=0;i<v.seats();i++)if(v.occup[i]<0){seat=i;break;}}
+ if(seat<0||seat>=v.seats()||v.occup[seat]>=0)return false;
  v.vacant=0;v.team=p.team;v.occup[seat]=id;p.vehicle=vid;p.seat=seat;p.load=0;p.p=v.center();p.vel={};p.shield=0;
  p.resetMotion();p.yaw=v.turret;p.pitch=v.tilt;p.kick=p.sway=0;p.burst=0;
  metrics.vehicleUse++;fx({PickUp,v.p,{},0,id,1});return true;
@@ -100,7 +118,7 @@ void Sim::exit(int id,bool force){
  bool ok=false;
  for(int i=0;i<16;i++){
   V pos=bound(v.p+forward(v.yaw+(i%2?1:-1)*(PI*.5f+i*.2f))*(v.dims().x+1.33f+i*.26f),1.f);
-  pos.y=v.rotor()?v.p.y:world.floorAt(pos,BODY,v.p.y+.85f);
+  pos.y=v.air()?v.p.y:world.floorAt(pos,BODY,v.p.y+.85f);
   Box landing{pos+UP*.9f,{.36f,.9f,.36f}};
   if(!clearOfVehicles(*this,landing,-1)||!clearOfPeople(*this,landing,id)||!world.free(pos))continue;
   if(!world.visible(v.center(),pos+UP,false))continue;
@@ -108,18 +126,18 @@ void Sim::exit(int id,bool force){
  }
  if(!ok&&!force)return;
  v.occup[p.seat]=-1;p.vehicle=-1;p.seat=0;p.p=ok?dest:world.stand(v.p+X*4);
- p.vel=v.vel*.35f;p.grounded=!v.rotor();p.height=1.78f;p.aim=false;
+ p.vel=v.vel*.35f;p.grounded=!v.air();p.height=1.78f;p.aim=false;
  if(!force)fx({PickUp,p.p,{},0,id,2});
 }
 void Sim::switchSeat(int id){
  auto& p=players[id];if(p.vehicle<0)return;auto& v=vehicles[p.vehicle];
- for(int j=1;j<3;j++){
-  int seat=(p.seat+j)%3;
+ for(int j=1;j<v.seats();j++){
+  int seat=(p.seat+j)%v.seats();
   if(v.occup[seat]<0){v.occup[p.seat]=-1;v.occup[seat]=id;p.seat=seat;fx({PickUp,p.p,{},0,id,1});break;}
  }
 }
 void Sim::spawnVehicle(int id,int kind){
- if(id<0||id>=rules.capacity||!players[id].alive()||kind<0||kind>3)return;
+ if(id<0||id>=rules.capacity||!players[id].alive()||kind<0||kind>=DRIVE_KINDS)return;
  if(!rules.party&&localId<0)return;
  auto& p=players[id];int slot=-1;
  for(int i=0;i<MAX_VEH-BASE_VEH;i++){
@@ -130,7 +148,7 @@ void Sim::spawnVehicle(int id,int kind){
  auto& v=vehicles[slot];
  Vehicle placed;placed.id=slot;placed.valid=placed.bonus=true;placed.team=placed.home=p.team;placed.kind=Drive(kind);
  placed.yaw=placed.turret=p.yaw;placed.hp=float(placed.maxHp());placed.resetMount();
- V center=p.p+forward(p.yaw)*7.f,pos;
+ V center=p.p+forward(p.yaw)*(placed.air()?14.5f:7.f),pos;
  if(!parkFree(*this,placed,center,p.yaw,pos))return;
  placed.p=placed.spawn=pos;v=placed;
  vehicleCursor=slot+1;
@@ -149,7 +167,12 @@ void Sim::damageVehicle(int id,float amount,int from,V point){
  }
  if(from>=0){players[from].hitFlash=.24f;players[from].stats.points+=int(amount*.11f);}
  if(v.hp>0)return;
- v.wreck=26;v.speed=0;v.vel={};metrics.carDeaths++;
+ v.wreck=26;v.speed=0;
+ // A lost aircraft keeps its forward inertia. Stopping it in midair
+ // turns it into a stationary obstacle directly in front of its pursuer.
+ if(v.air()&&v.p.y>world.ground(v.p)+4.f)v.vel.y=-WRECK_FALL;
+ else v.vel={};
+ metrics.carDeaths++;
  fx({Destroyed,v.center(),{},rng.next(),id,from,4});
  for(int i=0;i<3;i++)if(v.occup[i]>=0){
   int k=v.occup[i];exit(k,true);players[k].shield=0;
@@ -171,8 +194,9 @@ void Sim::mountFire(Vehicle& v,Player& p){
   bullets.push_back({pos,dir*274.f,p.id,VEHICLE_MG,-1,Round::Pulse,22,9,1.6f,0,0,0,rng.next()});
  }else{
   --v.shells;v.cooldown=interval;v.recoil=1;
-  bullets.push_back({pos,dir*(heavy?103.f:91.f),p.id,21,-1,Round::Turret,0,heavy?5.f:2.9f,4.6f,0,
-    heavy?7.5f:light?2.45f:v.rotor()?4.36f:4.76f,heavy?760.f:light?105.f:v.rotor()?305.f:360.f,rng.next()});
+  bullets.push_back({pos,dir*v.mainVelocity(),p.id,21,-1,Round::Turret,0,heavy?5.f:2.9f,4.6f,0,
+    heavy?7.5f:light?2.45f:v.jet()?4.95f:v.rotor()?4.36f:4.76f,
+    heavy?760.f:light?105.f:v.jet()?335.f:v.kind==Drive::Gunship?346.f:v.kind==Drive::Scout?217.f:v.rotor()?287.f:360.f,rng.next()});
  }
  fx({Shot,pos,dir,rng.next(),p.id,mg?VEHICLE_MG:21,mg?.82f:heavy?1.45f:.95f});
  metrics.shots++;p.fired=true;p.tag=1.9f;
@@ -180,7 +204,21 @@ void Sim::mountFire(Vehicle& v,Player& p){
 void Sim::updateVehicle(Vehicle& v){
  if(v.hp<=0){
   v.wreck-=STEP;
-  V next=v.p;next.y=max(world.ground(v.p),v.p.y-STEP*12);
+  if(v.air()&&v.vel.flat2()>.01f){
+   V drift=bound(v.p+v.vel.xz()*STEP,7.f);
+   auto sweep=v.hull(drift,v.yaw);
+   bool stop=world.blocked(sweep);
+   for(auto& other:vehicles)if(other.valid&&other.id!=v.id&&(other.p-v.p).len2()<sq(16.f)&&
+       sweep.overlap(other.hull(other.p,other.yaw)))stop=true;
+   if(stop)v.vel=UP*v.vel.y;
+   else{
+    v.p=drift;
+    v.vel=v.vel.xz()*(1.f-.87f*STEP)+UP*v.vel.y;
+    v.pitch=approach(v.pitch,-.65f,.35f*STEP);
+    v.roll=approach(v.roll,v.id%2?1.33f:-1.33f,.91f*STEP);
+   }
+  }
+  V next=v.p;next.y=max(world.ground(v.p),v.p.y-STEP*WRECK_FALL);
   auto body=v.hull(next,v.yaw);float clearance=body.lo().y-next.y;
   float floor=next.y;
   for(auto& other:vehicles)if(other.valid&&other.id!=v.id){
@@ -198,6 +236,12 @@ void Sim::updateVehicle(Vehicle& v){
       floor=max(floor,shape.hi().y-clearance+.001f);
     });
    });
+  }
+  if(v.air()){
+   if(floor>=v.p.y-.001f){
+    if(v.vel.y< -6.f)fx({Blast,v.center(),{},scramble(U32(tick+v.id)),0,22,3.8f});
+    v.vel={};
+   }else v.vel.y=(floor-v.p.y)/STEP;
   }
   v.p.y=floor;
   if(v.wreck<=0){
@@ -233,7 +277,11 @@ void Sim::updateVehicle(Vehicle& v){
  if(gunner>=0){
   auto& q=players[gunner];float turn=v.mount>0?(v.mount<28?1.15f:3.7f):0;
   v.turret=angleApproach(v.turret,q.yaw,STEP*turn);
-  v.tilt=approach(v.tilt,clamp(q.pitch,v.rotor()?-1.39f:-.53f,1.03f),STEP*turn);
+  v.tilt=approach(v.tilt,clamp(q.pitch,v.air()?-1.39f:-.53f,1.03f),STEP*turn);
+  if(v.jet()){
+   v.turret=v.yaw+clamp(angleDelta(v.yaw,v.turret),-.17f,.17f);
+   v.tilt=clamp(v.tilt,v.pitch-.42f,v.pitch+.24f);
+  }
   auto& control=input[gunner];
   if(control.held(Service)&&!control.held(Fire)&&v.canRestock(world.bases[v.team])){
    v.service+=STEP;
@@ -249,13 +297,20 @@ void Sim::updateVehicle(Vehicle& v){
   if(!q.load&&!q.ammo[q.slot]&&q.reserve[q.slot])q.load=q.kit.reloadTime(q.slot);
  }
  Command c=driver>=0?input[driver]:Command{};
+ if(v.jet()){jetMotion(v,c);return;}
  V prev=v.p;float a=v.yaw;
  bool hover=v.rotor(),small=v.kind==Drive::Carrier;
- float maxSpeed=hover?31.f:small?23.f:v.kind==Drive::Infantry?17.f:14.f;
+ float maxSpeed=hover?v.cruise():small?23.f:v.kind==Drive::Infantry?17.f:14.f;
+ // A pilot lifting off while holding forward should not drift directly
+ // into a nearby overhang. Only assist while ascending from the pad.
+ if(hover&&driver>=0&&players[driver].human&&c.held(Jump)&&v.vel.flat()<7.f&&
+    (v.p-v.spawn).flat2()<sq(11.f)&&v.p.y<min(31.f,nav.clearance(v.p,24.f)+3.25f)){
+  c.drive=0;c.strafe=0;c.buttons|=Brake;
+ }
  float goal=c.drive*maxSpeed*(.2f+.8f*sat(v.wheels/56));
  v.speed=approach(v.speed,goal,STEP*(c.held(Brake)?27:small||hover?12:9));
  if(hover&&driver>=0){
-  a=angleApproach(a,players[driver].yaw,STEP*1.55f);
+  a=angleApproach(a,players[driver].yaw,STEP*(v.kind==Drive::Scout?2.2f:v.kind==Drive::Gunship?1.42f:1.55f));
   v.vel.y=approach(v.vel.y,(c.held(Jump)?9.f:c.held(Duck)?-8.f:0.f),STEP*13);
  }else{
   float steer=small?1.8f:1.3f;
@@ -263,7 +318,7 @@ void Sim::updateVehicle(Vehicle& v){
   v.vel.y=max(-17.f,v.vel.y-STEP*18);
  }
  V drive=forward(a)*v.speed;
- if(hover)drive+=right(a)*(c.strafe*13);
+ if(hover)drive+=right(a)*(c.strafe*v.sideSpeed());
  drive.y=v.vel.y;
  V to=bound(prev+drive*STEP,4.15f);
  float floor=world.floorAt(to,hover?1.12f:.66f,v.p.y+.41f);

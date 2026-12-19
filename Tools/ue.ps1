@@ -21,7 +21,7 @@ if($Action -eq 'Package' -or $Action -eq 'Stage'){
     & "$Engine\Build\BatchFiles\RunUAT.bat" @a
     exit $LASTEXITCODE
 }
-if($Action -eq 'Trails' -or $Action -eq 'Shelter' -or $Action -eq 'Front' -or $Action -eq 'FieldArt' -or $Action -eq 'Damage' -or $Action -eq 'Actors'){
+if($Action -eq 'Scorch' -or $Action -eq 'Hangar' -or $Action -eq 'Trails' -or $Action -eq 'Shelter' -or $Action -eq 'Front' -or $Action -eq 'FieldArt' -or $Action -eq 'Damage' -or $Action -eq 'Actors'){
    & "$Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $project -run=FieldArt "-Make=$Action" -unattended -nosound -nosplash -NoLiveCoding -NullRHI -NoP4 -NoSourceControl -stdout -utf8output -culture=en "-abslog=$base\Runs\bake$Action.log"
    exit $LASTEXITCODE
 }

@@ -94,7 +94,7 @@ void View::Tools(){
     Rect(929,180,1,599,Rule);
     Text(999,199,TEXT("调入载具"),23,White,Strong);
     Text(1158,199,TEXT("步行时可在附近的空地调入"),16,Ash);
-    for(int I=0;I<4;++I)Btn(shore::Order+I,997+(I%2)*255,236+(I/2)*56,246,47,tf::driveText(tf::Drive(I)),false,false,18,Me.alive()&&Me.vehicle<0);
+    for(int I=0;I<tf::DRIVE_KINDS;++I)Btn(shore::Order+I,997+(I%2)*255,222+(I/2)*35,246,31,tf::driveText(tf::Drive(I)),false,false,18,Me.alive()&&Me.vehicle<0);
     Rect(997,365,501,1,Rule);
     Text(997,398,TEXT("局内天气"),23,White,Strong);
     const int Selected=G.PendingSky>=0?G.PendingSky:int(S.rules.weather);

@@ -33,10 +33,11 @@ namespace shore {
     constexpr int Sizes[]={8,16,32,48,64};
     constexpr int RoundSeconds[]={0,300,600,900,1800,3600};
     constexpr const TCHAR* TeamNames[]={TEXT("潮汐"),TEXT("岬角")};
-    constexpr const TCHAR* Gear[]={TEXT("遥控炸药"),TEXT("发射器"),TEXT("弹药箱"),TEXT("感应器")};
+    constexpr const TCHAR* Gear[]={TEXT("遥控炸药"),TEXT("火箭筒"),TEXT("弹药箱"),TEXT("感应器")};
     constexpr const TCHAR* Tool[]={TEXT("急救"),TEXT("维修"),TEXT("医疗箱"),TEXT("侦测")};
     constexpr const TCHAR* Guns[]={TEXT("m4a1"),TEXT("scarl"),TEXT("ak47"),TEXT("shotgun"),TEXT("mp5a5"),TEXT("m4a1"),TEXT("mp5a5"),TEXT("shotgun"),TEXT("ak47"),TEXT("scarl"),TEXT("ak47"),TEXT("vss"),TEXT("vss"),TEXT("m24"),TEXT("awm"),TEXT("scarl"),TEXT("p226"),TEXT("m1911")};
-    constexpr const TCHAR* Vehicle[]={TEXT("Tank"),TEXT("APC"),TEXT("MRAP"),TEXT("Heli")};
+    constexpr const TCHAR* Vehicle[]={TEXT("Tank"),TEXT("APC"),TEXT("MRAP"),TEXT("Heli"),TEXT("Gunship"),TEXT("Scout"),TEXT("Jet")};
+    static_assert(UE_ARRAY_COUNT(Vehicle)==tf::DRIVE_KINDS);
     struct Alert {FString Text;float At;int Points;};
 }
 struct FFieldGame {
@@ -64,6 +65,8 @@ struct FFieldGame {
     FKey KeyFor(const FKey& Default)const;
     FString KeyName(const FKey& Default)const;
     int SpawnAt=-1,NumSlot=4,Duration=0,Editing=0,Fov=90,LastRound=0,Seat=-1,ScreenNo=0,ModsTarget=0,MapZoom=0;
+    bool ObservePass=false;
+    float ObserveWeight=0;
     bool InGame=false,CreateLan=false,MatchAlive=false,Chase=true,BigMap=false,Table=false,Paused=false,Hide=false,IgnoreClick=false,LiveEdit=false;
     float Clock=0,Accum=0,Zoom=0,Stride=0,Pace=0,Bob=0,Dip=0,NoticeTime=0,LastSpawn=-10,StartPage=0,LastAction=-1,ReloadAt=-1,Firing=0;
     float ScoreAt=-10,HurtAt=-10,HitAt=-10,FragAt=-10,BlastAt=-10,Rumble=0,ChaseRange=-1,Frames=60,UntilScan=0;
@@ -91,6 +94,9 @@ struct FFieldGame {
     void InteractionCheck(float DT);
     void MatchCheck(float DT);
     void FeedbackCheck();
+    bool AirTest()const{return Proof==TEXT("sortie")||Proof==TEXT("lookout")||Proof==TEXT("flightdeck")||Proof==TEXT("traffic");}
+    void AirCheck();
+    void AirCamera(APlayerController& PC);
     void RecordFeedback();
     bool SoundHealthy()const;
     void VehiclesCheck();

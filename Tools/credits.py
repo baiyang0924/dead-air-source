@@ -42,7 +42,7 @@ MIT         相关项目许可全文见 Notices
 https://github.com/cktang88/3d-fps/tree/{commit}
 https://github.com/cktang88/3d-fps#credits--licences
 
-上游曾进行网格合并、重新摆姿与绑定、简化、调整比例、移去部分标识、烘焙环境遮蔽和 WebP 转码。本作进一步调整坐标、蒙皮、握持、瞄具和材质，制作头盔、护目镜、携行包、不同涂装的武器衍生外形、配件及配套手部姿势，将动作重定向到角色骨架并用于游戏。第一人称动画由本作程序驱动。仅使用列出的素材，没有导入上游游戏玩法代码或地图。
+上游曾进行网格合并、重新摆姿与绑定、简化、调整比例、移去部分标识、烘焙环境遮蔽和 WebP 转码。本作进一步调整坐标、蒙皮、握持、瞄具和材质，制作头盔、护目镜、携行包、不同涂装的武器衍生外形、配件及配套手部姿势，将动作重定向到角色骨架并用于游戏。起爆器操作用的左手沿用已署名的 FPS 手臂和手枪握持资源，镜像后重新摆指并调整蒙皮。第一人称动画由本作程序驱动。仅使用列出的素材，没有导入上游游戏玩法代码或地图。
 """)
 credit('DanlyVostok (1799danly)','Military tactical suit (LowPolyGameReady)','ef698ce36b1545a78ce592dd3db4c7ed')
 credit('BAMEN','FREE [Military Soldier] RIGGED','e9c56308a67d4a3db62e914fafa4d198')
@@ -66,6 +66,7 @@ credit('valterjherson1','EoTech EXPS3-0 Holographic Weapon Sight Lowpoly','45e4f
 credit('Argentavisss','Advanced Combat Optical Gunsight | Game Ready','4675fc83ccc54c018d4d03ee1709e8f5')
 credit('ense7en','Nightforce ATACR 4-20x50 F1 Riflescope','2ae2ddbc7ee049e3afcc3117f4ce6aa5')
 add('04   载具与投掷物\n')
+add('    本作制作了飞翼轰炸机、可开合弹舱、投放物、短距起降歼击机、武装及侦察直升机的外形、活动部件和涂装，也制作了空中支援标记器、遥控炸药、起爆器、火箭筒瞄环与备用弹。部分细节沿用已有装备的材质与贴图。\n')
 credit('helijah','Sikorsky UH-60 Black Hawk','ee81eb66006b4d8980d0cf9ff6304b69')
 add('    经上述 3d-fps 汇编简化和转码，本作调整材质、旋翼、尾桨和比例，增加舷窗封边、舱门滑轨、驾驶舱内饰与机身附件。\n')
 add('    '+(origin/'dannzjs/license.txt').read_text('utf8').strip().splitlines()[-1])

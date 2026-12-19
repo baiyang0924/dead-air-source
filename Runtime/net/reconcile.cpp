@@ -2,9 +2,10 @@
 namespace tf::net {
 static void readPose(Data& d,Player& p){
  int bits=d.byte();
- p.equipped=Equipment(bits&3);p.queuedUse=bits&4;p.releaseFirst=bits&8;
- p.raiseTime=d.byte()*.01f;float action=d.byte()*.01f;p.recovery=bits&16?action:0;p.commitTime=bits&16?0:action;p.lean=clamp((d.byte()-128)/125.f,-1.f,1.f);
- if((bits&3)>2)d.good=false;
+ p.equipped=Equipment(bits&7);p.queuedUse=bits&8;p.releaseFirst=bits&16;
+ p.remoteOut=bits&64;p.remoteReady=bits&128;
+ p.raiseTime=d.byte()*.01f;float action=d.byte()*.01f;p.recovery=bits&32?action:0;p.commitTime=bits&32?0:action;p.lean=clamp((d.byte()-128)/125.f,-1.f,1.f);
+ if((bits&7)>int(Equipment::Designator))d.good=false;
 }
 void Remote::own(Data& d,U32 tick){
  U32 probe=d.u32(),inputAck=d.u32(),press=d.u32(),action=d.u32(),end=d.u32();
@@ -30,6 +31,18 @@ void Remote::own(Data& d,U32 tick){
  p.shield=d.byte()*.1f;p.tag=d.byte()*.1f;p.hitFlash=d.byte()*.01f;p.healGlow=d.byte()*.01f;
  p.lastHitter=d.byte()-1;p.slide=d.byte()*.01f;p.stun=d.byte()*.01f;
  readPose(d,p);p.jumpBuffer=d.byte()*.01f;p.coyote=d.byte()*.01f;
+ p.nextSupport=int(d.u32());p.supportAxis=d.angle();p.markedCenter=d.posRead();
+ array<Sortie,2> passes{};int locks[2]{};
+ for(int side=0;side<2;side++){
+  auto& f=passes[side];locks[side]=int(d.u32());f.owner=d.byte()-1;
+  if(locks[side]<0||locks[side]>int(tick)+SUPPORT_TEAM)return;
+  if(f.active()){
+   f.start=int(d.u32());f.center=d.posRead();f.yaw=d.angle();f.released=d.u32();f.spent=d.u32();
+   if(f.owner>=PLAYERS||f.owner%2!=side||f.start<0||f.start>int(tick)||int(tick)-f.start>=Sortie::END||
+      (f.spent&~f.released)||f.released>>Sortie::COUNT)return;
+  }
+ }
+ if(p.nextSupport<0||p.nextSupport>int(tick)+SUPPORT_RECHARGE)return;
  std::deque<LogEntry> recent;int n=d.byte();
  for(int i=0;i<n&&d.good;i++){
   LogEntry e{d.byte()-1,d.byte(),d.byte(),tick*STEP-d.byte()*.1f};
@@ -44,7 +57,7 @@ void Remote::own(Data& d,U32 tick){
  probes=probe;received++;latencyLine.sent=probes;latencyLine.received=received;remotePing=probe;
  s.rules=updated;s.tick=int(tick);s.time=tick*STEP;lastTick=tick;ack=inputAck;
  s.phase=Phase(phase);s.winner=winner;s.stage=stage;s.points=flags;s.kills=std::move(recent);
- for(int i=0;i<2;i++){s.score[i]=scores[i];s.controlled[i]=counts[i];}
+ for(int i=0;i<2;i++){s.score[i]=scores[i];s.controlled[i]=counts[i];s.teamReady[i]=locks[i];s.flights[i]=passes[i];}
  if(press>pressSeq&&press-pressSeq<=presses.size()){
   while(pressSeq<press){++pressSeq;presses.pop_front();}
  }
@@ -81,7 +94,7 @@ void Remote::updateOthers(Data& d,U32 tick){
 }
 void Remote::motors(Data& d,U32 tick){
  U32 frame=d.u32(),active=d.u32();
- if(!d.good||(lastVehicles&&int32_t(frame-lastVehicles)<=0))return;
+ if(!d.good||(lastVehicles&&int32_t(frame-lastVehicles)<0))return;
  lastVehicles=frame;
  for(int i=0;i<MAX_VEH;i++)if(!(active&(U32(1)<<i))&&s.vehicles[i].valid){
   s.vehicles[i]={};s.vehicles[i].id=i;vtween[i]={};
@@ -96,10 +109,10 @@ void Remote::motors(Data& d,U32 tick){
   v.weapon=d.byte();v.shells=d.byte();v.belt=d.u16();
   v.machineCD=d.byte()*.01f;v.switchCD=d.byte()*.01f;
   v.recoil=d.byte()*.01f;v.rattle=d.byte()*.01f;v.service=d.byte()*.1f;
-  if(v.weapon>1||v.shells>v.shellCapacity()||v.belt>v.beltCapacity())return;
+  if(kind>=DRIVE_KINDS||v.weapon>1||v.shells>v.shellCapacity()||v.belt>v.beltCapacity())return;
   auto& t=vtween[i];
-  if(!d.good||t.at>tick||kind>3||v.team>1)continue;
-  if(!v.valid||!t.at||(v.p-pos).len2()>sq(7)){v.p=pos;v.yaw=yaw;v.turret=turret;}
+  if(!d.good||t.at>tick||v.team>1)continue;
+  if(!v.valid||!t.at||(v.p-pos).len2()>sq(v.jet()?23.f:7.f)){v.p=pos;v.yaw=yaw;v.turret=turret;}
   t={pos,yaw,turret,tick};v.valid=true;s.vehicles[i]=v;
  }
 }

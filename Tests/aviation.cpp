@@ -45,5 +45,5 @@ int main(){
   }
  }
  printf("Pilot routes %d/%d, longest takeoff %.1fs arrival %.1fs return + service %.1fs\n",passes,all,maxLaunch,maxTrip,maxReturn);
- check(passes==all&&all==228,"navigation and full service cycle");
+ check(passes==all&&all==228*3,"navigation and full service cycle");
 }

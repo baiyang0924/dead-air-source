@@ -33,6 +33,11 @@ struct FFieldSound {
     }
     tf::Rng Random;
     float Drop=0,NextImpact=0,Phase=0,Wind=0,MotorLow=0,Low=0,Traffic=0,Squash=1,Tone=0,Music=0;
+    struct Turbine {
+        float Level=0,Rate=85,Pan=0,Phase=0,Hiss=0,Rumble=0,Upper=0;
+    };
+    Turbine Fly,Jet,DropTone;
+    float Radio=0;
     void Read(){
         TArray<uint8> File;
         if(!FFileHelper::LoadFileToArray(File,*shore::Data(TEXT("sound.pcm"))))return;
@@ -101,6 +106,14 @@ void FFieldGame::Chime(int Sfx,float Level){
 }
 void FFieldGame::Cue(const tf::Effect& E){
     if(!Audio||P.Volume==0)return;
+    if(E.a==S->localId){
+        if(E.type==tf::Supply&&E.b==10){Audio->Radio=.44f;return;}
+        if(E.type==tf::PickUp){
+            if(E.b==10){Chime(7,.65f);return;}
+            if(E.b==11){Audio->Play(TEXT("switch"),.72f,0,0,.73f);return;}
+            if(E.b==12){Audio->Radio=.12f;return;}
+        }
+    }
     if(E.type==tf::Tracer){
         if(E.a==S->localId||E.b==18||E.b==19||!Me().alive())return;
         bool Shell=E.b==20||E.b==21;
@@ -155,6 +168,7 @@ void FFieldGame::Cue(const tf::Effect& E){
     }else if(E.type==tf::Blast){
         float Size=FMath::Clamp(E.strength/7.5f,.21f,1.3f);
         float Gain=(.76f+.57f*Size)/(1.f+Distance*.045f);
+        if(E.b==tf::SUPPORT_WEAPON)Gain*=.59f;
         if(Distance>9&&Distance<76&&!S->world.visible(shore::From(Camera),E.p,true))Gain*=.69f;
         Play(FString::Printf(TEXT("explosionCrunch_%03d"),int(E.seed%5)),Gain,1.26f-.32f*Size);
         Audio->Play(TEXT("lowFrequency_explosion_000"),Gain*(.54f+.38f*Size),Pan*.55f,Distance+5,.98f-.23f*Size);
@@ -219,7 +233,33 @@ void FFieldGame::Mix(int16* Buffer,int Count){
     }
     float Target=0,Speed=0,Pan=0,Frequency=0;
     bool Heli=false;
+    struct Source {float Level=0,Rate=85,Pan=0;};
+    Source Plane,Fighter,Pod;
+    const auto Ear=shore::From(Camera);
+    const auto Right=Facing.Quaternion().GetRightVector();
+    auto Track=[&](Source& Input,tf::V At,tf::V Motion,float Strength,float Falloff,float Base){
+        tf::V Rel=At-Ear;
+        float Amp=Strength/(1.f+Rel.len2()/(Falloff*Falloff));
+        if(Amp<=Input.Level)return;
+        auto Unit=Rel.unit();
+        Input.Level=Amp;
+        Input.Pan=tf::clamp(float(shore::Dir(Unit)|Right),-1.f,1.f);
+        Input.Rate=Base*(1.f-.22f*tf::clamp(tf::dot(Motion,Unit)/65.f,-1.f,1.f));
+    };
+    if(InGame&&!Paused)for(auto& Pass:S->flights)if(Pass.active()){
+        float Age=float(S->tick-Pass.start);
+        Track(Plane,Pass.ship(Age),tf::forward(Pass.yaw)*Pass.SPEED,1.35f,145.f,64.f);
+        for(int J=0;J<tf::Sortie::COUNT;++J)if(Pass.falling(J)){
+            auto At=Pass.bomb(J,Age);
+            Track(Pod,At,(Pass.bomb(J,Age+1)-At)/tf::STEP,tf::smooth(10.f,59.f,Age-Pass.dropAt(J)),65.f,366.f);
+        }
+    }
     if(InGame&&!Paused)for(auto& V:S->vehicles)if(V.live()&&!V.empty()){
+        if(V.jet()){
+            bool Inside=Me().vehicle==V.id;
+            Track(Fighter,V.center(),Inside?tf::V{}:V.vel,Inside?.66f:.94f,Inside?240.f:63.f,93.f+42.f*tf::sat(V.vel.flat()/72.f));
+            continue;
+        }
         auto Rel=V.center()-shore::From(Camera);
         bool Own=Me().vehicle==V.id;
         float Amp=Own?1.f:.86f/(1+Rel.len()*.145f);
@@ -228,8 +268,37 @@ void FFieldGame::Mix(int16* Buffer,int Count){
             Speed=FMath::Clamp(V.vel.len()*.052f,0.f,1.f);
             Pan=Own?0.f:float(shore::Dir(Rel.unit())|Facing.Quaternion().GetRightVector());
             Target=Amp;
-            Frequency=Heli?17.2f+Speed*1.4f:31.f+Speed*39.f;
+            Frequency=Heli?(V.kind==tf::Drive::Scout?22.6f:V.kind==tf::Drive::Gunship?14.5f:17.2f)+Speed*1.4f:31.f+Speed*39.f;
         }
+    }
+    // A low rumble, a narrow turbine and filtered air noise move independently
+    // of the nearest ground engine. Smooth level, pan and pitch between mixes.
+    auto EngineLayer=[&](const Source& Input,FFieldSound::Turbine& Voice,int Kind){
+        if(Input.Level<.003f&&Voice.Level<.003f)return;
+        for(int I=0;I<Count;I++){
+            Voice.Level+=(Input.Level-Voice.Level)*.00087f;
+            Voice.Pan+=(Input.Pan-Voice.Pan)*.0013f;
+            Voice.Rate+=(Input.Rate-Voice.Rate)*.00095f;
+            Voice.Phase+=Voice.Rate/32000.f;if(Voice.Phase>=1)Voice.Phase-=1;
+            const float T=Voice.Phase*tf::TAU;
+            Voice.Hiss+=(A.Random.range(-1.f,1.f)-Voice.Hiss)*(Kind==0?.143f:.282f);
+            Voice.Upper+=(Voice.Hiss-Voice.Upper)*.092f;
+            Voice.Rumble+=(Voice.Upper-Voice.Rumble)*.039f;
+            float Signal=Kind==2?(.34f*FMath::Sin(T*2)+.12f*FMath::Sin(T*3)+.9f*(Voice.Hiss-Voice.Upper)):
+                (Voice.Rumble*6.6f+Voice.Upper*2.3f+Voice.Hiss*.57f+.18f*FMath::Sin(T)+
+                 .052f*FMath::Sin(T*(Kind==0?6.f:8.f))+.046f*FMath::Sin(3*T));
+            Signal*=Voice.Level*(Kind==2?2900.f:Kind==0?6500.f:5400.f);
+            Stereo[2*I]+=Signal*(1-Voice.Pan*.61f);Stereo[2*I+1]+=Signal*(1+Voice.Pan*.61f);
+        }
+    };
+    EngineLayer(Plane,A.Fly,0);EngineLayer(Fighter,A.Jet,1);EngineLayer(Pod,A.DropTone,2);
+    for(int I=0;I<Count&&A.Radio>0;++I){
+        A.Radio-=1.f/32000.f;
+        float T=A.Radio;
+        float Envelope=tf::smooth(0,.012f,T)*(1-tf::smooth(.093f,.12f,T))+
+            tf::smooth(.19f,.21f,T)*(1-tf::smooth(.30f,.33f,T));
+        float Tone=Envelope*FMath::Sin(tf::TAU*T*(T>.16f?660.f:984.f));
+        Stereo[2*I]+=Tone*1860.f;Stereo[2*I+1]+=Tone*1860.f;
     }
     const float Gain=P.Volume*.092f;
     for(int I=0;I<Count;++I){

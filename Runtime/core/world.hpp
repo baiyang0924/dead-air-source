@@ -161,7 +161,7 @@ struct World {
  void crater(V pos,float radius,float depth);
  void carve(U64 data);
  bool impact(int id,V pos,float amount,U32 seed,bool splash=false,float radius=0,V dir={});
- void explode(V pos,float radius,float power,U32 seed,V dir={},bool dig=true);
+ void explode(V pos,float radius,float power,U32 seed,V dir={},bool dig=true,int source=0);
  U64 digest()const;
 };
 float resistance(Mat m);

@@ -43,7 +43,7 @@ void Sim::damage(int target,float amount,int by,int source,V origin){
   fx({Hit,p.chest(),{},rng.next(),by,target,amount});metrics.hits++;
  }
  if(p.hp<=0){
-  p.stats.deaths++;p.dead=RESPAWN_WAIT+RESCUE_TIME;p.resetMotion();
+  p.remoteReady=p.remoteOut=false;p.stats.deaths++;p.dead=RESPAWN_WAIT+RESCUE_TIME;p.resetMotion();
   // Same rescue + redeploy phases as a human. AI then take 3-6 s to select
   // the next spawn. This time is neither a rescue window nor skippable.
   p.reinforceTick=p.human?0:tick+15*60+int(scramble(U32(p.id+1)^U32(tick)^rules.seed)%181);
@@ -81,7 +81,7 @@ void Sim::boom(V pos,float r,float power,int by,int source,V dir,bool dig){
   float scale=source==20?.335f:source==21?.405f:.38f;
   damageVehicle(v.id,f*power*scale,by,pos);
  }
- world.explode(pos,r,power,rng.next(),dir,dig);
+ world.explode(pos,r,power,rng.next(),dir,dig,source);
  if(world.nBreak>prev)metrics.breaches++;
 }
 bool Sim::advance(Bullet& b,float dt,int historyOffset){
@@ -128,8 +128,20 @@ bool Sim::advance(Bullet& b,float dt,int historyOffset){
  if(world.effects.size()<1400||source.human||explosive)
   fx({Tracer,b.pos,pos,b.seed,b.from,b.gun,b.travel});
  b.pos=pos;
+ if(b.type==Round::Pack&&(std::abs(pos.x)>HW||std::abs(pos.z)>HD||pos.y< -8.f)){
+  source.remoteReady=source.remoteOut=false;return false;
+ }
  if(b.type==Round::Pack&&(struck||b.ttl<=0)){
-  devices.push_back({Device::Charge,pos-dir*.065f,b.from,32});return false;
+  if(source.alive()&&source.remoteOut){
+   Pack pack{Device::Charge,pos-dir*.065f,b.from,180};
+   if(car>=0&&vehicles[car].live()){
+    auto& v=vehicles[car];pack.vehicle=car;
+    pack.offset=v.hull(v.p,v.yaw).local(pack.p-v.center());
+   }
+   devices.push_back(pack);source.remoteReady=true;
+   fx({PickUp,pack.p,{},b.seed,b.from,12});
+  }
+  return false;
  }
  if(b.type==Round::Arc&&struck&&b.ttl>0&&car<0){
   V n=impact.normal;

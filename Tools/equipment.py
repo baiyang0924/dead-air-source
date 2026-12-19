@@ -149,6 +149,8 @@ if __name__=='__main__':
     devices()
     effects()
     fragments()
+    from hangar import build
+    build()
     (content/'models.list').write_text('\n'.join(sorted(k for k in spec['models'] if not k.startswith('SK_')))+'\n','utf8')
     (cache/'field.json').write_text(json.dumps(spec,ensure_ascii=False,indent=1),'utf8')
     print('PBR textures',len(spec['textures']),'materials',len(spec['materials']),'models',len(spec['models']))

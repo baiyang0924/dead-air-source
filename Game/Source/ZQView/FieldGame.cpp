@@ -101,7 +101,7 @@ bool FFieldGame::Init(){
     if(FParse::Param(Args,TEXT("CreateLan"))){Select(shore::Create);}
     MakingMovie=QA&&(Proof==TEXT("season")||Proof==TEXT("reel")||Proof==TEXT("spot"));
     FeedbackRoll=QA&&FParse::Param(Args,TEXT("FieldRoll"))&&
-        (Proof==TEXT("feedback")||Proof==TEXT("wetfx")||Proof==TEXT("duskfx"));
+        (Proof==TEXT("feedback")||Proof==TEXT("wetfx")||Proof==TEXT("duskfx")||AirTest());
     if(MakingMovie||FeedbackRoll){
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(FeedbackRoll?1./60.:1./30.);
         SheetOnly=FParse::Param(Args,TEXT("FieldSheet"));
@@ -121,7 +121,7 @@ void FFieldGame::Reset(){
     Accum=Zoom=Stride=Pace=Bob=Dip=Rumble=Firing=0;
     LastPoints=DeathCount=0;LastHp=100;Seat=-1;SpawnAt=-1;ModsTarget=0;
     IncomingAt=LastAction=LastSpawn=ReloadAt=HurtAt=HitAt=FragAt=BlastAt=-10;
-    Cmd={};MatchAlive=false;Chase=true;Alerts.Reset();
+    Cmd={};MatchAlive=false;Chase=true;ObservePass=false;ObserveWeight=0;Alerts.Reset();
     Scene->Reset();
 }
 void FFieldGame::Start(){
@@ -248,6 +248,11 @@ FString FFieldGame::Name(int ID)const{
 FString FFieldGame::SpawnName(int At)const{
     if(At<0)return TEXT("本队基地");
     if(At<tf::FLAGS)return FString::Printf(TEXT("据点 %c"),TCHAR(65+At));
+    if(At>=tf::VEHICLE_PICK){
+        int Id=At-tf::VEHICLE_PICK;
+        if(Id>=tf::BASE_VEH)return TEXT("本队基地");
+        return tf::driveText(S->vehicles[Id].kind);
+    }
     return Name(At-tf::FLAGS);
 }
 void FFieldGame::Alert(const FString& Msg,int Points){

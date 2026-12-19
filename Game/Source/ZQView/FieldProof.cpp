@@ -61,11 +61,12 @@ void FFieldGame::Check(float DT){
         }else Showcase();
         return;
     }
-    if(Proof==TEXT("feedback")||Proof==TEXT("duskfx")||Proof==TEXT("wetfx")){
+    if(Proof==TEXT("feedback")||Proof==TEXT("duskfx")||Proof==TEXT("wetfx")||AirTest()){
         if(QAStage==99){
             Record(FString::Printf(TEXT("passed=%d failed=%d"),Passed,Failures));Finish();
         }else {
-            FeedbackCheck();
+            if(AirTest())AirCheck();
+            else FeedbackCheck();
             if(FeedbackRoll)RecordFeedback();
         }
         return;

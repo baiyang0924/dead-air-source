@@ -33,7 +33,7 @@ using U32 = uint32_t;
 using U64 = uint64_t;
 constexpr float PI = 3.14159265359f, TAU = 2*PI, DEG=PI/180.f;
 constexpr float STEP=1.f/60.f, HW=448, HD=320, STORY=3.6f;
-constexpr int PLAYERS=64, MAX_VEH=24, BASE_VEH=12, FLAGS=9, SECTORS=5;
+constexpr int PLAYERS=64, MAX_VEH=32, BASE_VEH=20, FLAGS=9, SECTORS=5;
 template<class T> inline T mix(T a,T b,float k){return a+(b-a)*k;}
 inline float sat(float x){return clamp(x,0.f,1.f);}
 inline float sq(float a){return a*a;}

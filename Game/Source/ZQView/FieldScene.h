@@ -7,6 +7,7 @@ class UPoseableMeshComponent;
 class UProceduralMeshComponent;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
+class UDecalComponent;
 class UStaticMesh;
 class USkeletalMesh;
 class UTexture2D;
@@ -67,6 +68,20 @@ namespace shore {
         float Position=0,NextTime=0,Updated=0,Volley=0,Pitch=0,Yaw=0;
         FVector Muzzle=FVector::ZeroVector,Previous=FVector::ZeroVector;
     };
+    struct AirPass {
+        int Start=-1;
+        float Cursor=0,Light=-1;
+        UStaticMeshComponent* Hull=nullptr;
+        UStaticMeshComponent* Door[2]={};
+        UStaticMeshComponent* Payload[tf::Sortie::COUNT]={};
+        void Hide();
+    };
+    struct ThrownPack {
+        UStaticMeshComponent* Shape=nullptr;
+        tf::V Latest{},Velocity{},Display{};
+        float At=-2,Travel=0;
+        uint32 ID=0;
+    };
     struct Motor {
         TArray<UStaticMeshComponent*> Pieces;
         int Model=-1;
@@ -105,7 +120,7 @@ namespace shore {
         uint32 Seed=0;
         int Who=-1,Gun=0;
         float Seen=0;
-        bool Heavy=false,Local=false,Threat=false;
+        bool Heavy=false,Local=false,Threat=false,Missile=false,Stopped=false;
         TArray<Sample,TInlineAllocator<32>> Nodes;
     };
     struct Firebrand {
@@ -165,7 +180,7 @@ struct FFieldScene {
     static FString TipName(int Style){
         return Style==2?TEXT("A_Can"):Style==1?TEXT("A_Brake"):TEXT("");
     }
-    TArray<FVector> Mounts[4];
+    TArray<FVector> Mounts[tf::DRIVE_KINDS];
     TArray<shore::Facade> Campus;
     TArray<shore::Fixture> Fixtures;
     TArray<shore::Topple> Dropped;
@@ -193,6 +208,11 @@ struct FFieldScene {
     int ActiveFacades=0,Holes=0,ChangedCells=0,Covered=0;
     shore::Trooper Soldiers[tf::PLAYERS];
     shore::Motor Rides[tf::MAX_VEH];
+    shore::AirPass Flights[2];
+    shore::ThrownPack Satchels[tf::PLAYERS];
+    void AirSupport(float DT);
+    void Thrown(const tf::Effect& E);
+    void ResetAir();
     UStaticMeshComponent* Hands[8]={};
     UStaticMeshComponent* Cockpit=nullptr;
     UInstancedStaticMeshComponent* Concrete[5]={};
@@ -204,6 +224,8 @@ struct FFieldScene {
     void FractureEdges();
     shore::Ribbon LightLines,WakeLines;
     TArray<shore::Track> Tracks;
+    UStaticMeshComponent* Ordnance[32]={};
+    int FlyingRounds=0;
     TArray<shore::Firebrand> HotDebris;
     int SeenShots=0,SeenShells=0;
     void InitTrails();
@@ -212,6 +234,17 @@ struct FFieldScene {
     void RenderTrails(float DT);
     void Burst(tf::V Point,tf::V Speed,float Life,float Width,int Type);
     TArray<shore::Fragment> Fragments;
+    struct BurnMark {
+        UDecalComponent* Shape=nullptr;
+        UMaterialInstanceDynamic* Mat=nullptr;
+        float Age=0,Life=0;
+    };
+    BurnMark Marks[72];
+    uint32 NextMark=0;
+    UMaterialInterface* Scorch=nullptr;
+    void MarkGround(tf::V At,float Size,uint32 Seed);
+    void UpdateScorch(float DT);
+    void ClearScorch();
     TArray<shore::Billboard> FX;
     shore::Flash Sparks[10];
     UMaterialInterface* Additive=nullptr;

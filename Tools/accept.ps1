@@ -4,7 +4,7 @@ Set-Location "$PSScriptRoot\.."
 if($Id -notmatch '^[A-Za-z0-9_]+$' -or $Prefix -notmatch '^[A-Za-z0-9_]+$'){throw 'Invalid build or prefix'}
 if(!$Game){$Game=(Resolve-Path "Release/$Id/Windows/TidefrontZQ/Binaries/Win64/TidefrontZQ-Win64-Shipping.exe").Path}
 if(!(Test-Path -LiteralPath $Game)){throw "Missing game $Game"}
-$cases='scene','skylab','weather','loadouts','menus','rides','feedback','wetfx','duskfx','patrol','structures','roof','inspect','skyhost','link'
+$cases='scene','skylab','weather','loadouts','menus','rides','sortie','lookout','flightdeck','traffic','feedback','wetfx','duskfx','patrol','structures','roof','inspect','skyhost','link'
 if(!$NoMatch){$cases+='match'}
 foreach ($name in $cases) {
   $tag=$Prefix+$name

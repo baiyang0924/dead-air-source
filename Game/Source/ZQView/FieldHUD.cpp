@@ -179,7 +179,7 @@ void View::Home(){
     Text(1078,836,TEXT("baiyang0924  制作"),18,Ivory,Strong);
     Rect(1237,829,1,14,With(Ivory,.4f));
     Text(1258,836,TEXT("免费游玩"),18,Signal,Strong);
-    Text(1382,836,TEXT("V E R   2.2.0"),16,With(Ivory,.8f),Strong);
+    Text(1382,836,TEXT("V E R   2.3.0"),16,With(Ivory,.8f),Strong);
     Rect(1497,829,5,14,Signal);
 }
 

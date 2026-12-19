@@ -33,7 +33,7 @@ def run(meta):
     result["team1"]=second
     for key,value in re.findall(r"(\w+)=([0-9.]+)",line):
         if key not in ("score","wall","steps","mean","max","paths"):result[key]=float(value)
-    result["airSeconds"]=sum(map(int,re.findall(r"slot +\d+ 3 .*?airborne +(\d+)",data)))
+    result["airSeconds"]=sum(map(int,re.findall(r"slot +\d+ [3-6] .*?airborne +(\d+)",data)))
     return result
 
 jobs=[(n,mode,front,seed) for n in args.players for mode in args.modes
@@ -52,7 +52,7 @@ for key,rows in stats.items():
     print(*key,len(rows),"rounds. duration",*(round(fn(values("t")),1) for fn in (min,median,max)),
         "mean goals",round(mean(values("goals")),2),"highest mean share",max(values("maxShare")),
         "late boards",min(values("lateBoards")),max(values("lateBoards")),
-        "flights hit structures",sum(values("impacts")),"seconds aloft",sum(values("airSeconds")),
+        "air contacts",sum(values("impacts")),"seconds aloft",sum(values("airSeconds")),
         "redeploy",min(values("minRedeploy")),max(values("longest")),"returns",sum(values("returns")),
         "team 0 wins",values("winner").count(0))
 passed=sum(row["passed"] for rows in stats.values() for row in rows)

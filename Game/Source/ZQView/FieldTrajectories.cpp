@@ -45,6 +45,8 @@ void FFieldScene::ResetTrails(){
     for(auto* Layer:{&LightLines,&WakeLines}){
         Layer->Clear();if(Layer->Mesh)Layer->Mesh->SetVisibility(false);
     }
+    for(auto* M:Ordnance)if(M)M->SetVisibility(false);
+    FlyingRounds=0;
     Tracks.Reset();HotDebris.Reset();SeenShots=SeenShells=0;G.IncomingAt=-10;
 }
 void FFieldScene::Trace(const tf::Effect& E,float Dist){
@@ -63,6 +65,8 @@ void FFieldScene::Trace(const tf::Effect& E,float Dist){
         }
         T=&Tracks.AddDefaulted_GetRef();
         T->Who=E.a;T->Gun=E.b;T->Seed=E.seed;T->Local=Local;T->Heavy=Heavy;
+        const int Mounted=S.players[E.a].vehicle;
+        T->Missile=E.b==20||(E.b==21&&Mounted>=0&&S.vehicles[Mounted].air());
         tf::V Origin=E.p;
         if(E.strength<=Step.len()+.12f&&E.b!=21&&E.b!=tf::VEHICLE_MG){
             // The eye defines hit testing. Join the visible muzzle only to the
@@ -119,6 +123,78 @@ void FFieldScene::RenderTrails(float DT){
         if(Axis.IsNearlyZero())return;
         Layer.Quad(A,B,Axis*WA,Axis*WB,CA,CB,U0,U1);
     };
+    // Share two ribbon batches with weapon tracers. Wakes are sampled on
+    // the same curve as the pod, including the turn just below the rack.
+    auto Thermal=[&](FTransform Hull,FVector Local,float Power,int N){
+        auto B=Hull.TransformPosition(Local);
+        FVector Back=-Hull.GetRotation().GetForwardVector();
+        float Flicker=.93f+.06f*FMath::Cos(73.f*Time+N);
+        auto A=B+Back*(Power*Flicker*247.f);
+        auto C=B+Back*(Power*Flicker*94.f);
+        Stroke(LightLines,A,B,8,43,FColor(125,98,248,0),FColor(148,195,255,Byte(.65f*Power)),0,1);
+        Stroke(LightLines,C,B,13,29,FColor(255,166,97,0),FColor(255,186,93,Byte(Power)),0,1);
+        Head(B,Width(B,56,2.8f),FColor(255,157,74,Byte(.67f*Power)));
+    };
+    for(int Side=0;Side<2;++Side){
+        const auto& Pass=S.flights[Side];
+        const auto& Body=Flights[Side];
+        if(!Pass.active()||!Body.Hull||!Body.Hull->IsVisible())continue;
+        auto Hull=Body.Hull->GetComponentTransform();
+        for(float D:{-1.f,1.f}){
+            for(int K=0;K<2;++K){
+                FVector Noz(-788,D*(K?647:461),78);
+                Thermal(Hull,Noz,.81f,K);
+                auto A=Hull.TransformPosition(Noz);
+                auto End=A-Hull.GetRotation().GetForwardVector()*7600.;
+                Stroke(WakeLines,A,End,66,316,FColor(191,209,222,115),FColor(225,229,238,0),Time*7.f,Time*7.f+37.f);
+            }
+            auto Tip=Hull.TransformPosition(FVector(-977,D*1963,68));
+            auto End=Tip-Hull.GetRotation().GetForwardVector()*5700.;
+            Stroke(WakeLines,Tip,End,19,119,FColor(230,237,255,101),FColor(255,255,255,0),Time*5.f,Time*5.f+25.f);
+        }
+        for(int N=0;N<tf::Sortie::COUNT;++N)if(Pass.falling(N)){
+            float Start=float(Pass.dropAt(N)),Age=Body.Cursor-Start;
+            if(Age<2)continue;
+            const auto At=Pass.bomb(N,Body.Cursor);
+            auto Tail=(Pass.bomb(N,Body.Cursor-1.f)-At).unit();
+            FVector A=Pos(At+Tail*1.02f);
+            float Fire=tf::smooth(2,14,Age);
+            float Radius=Width(A,25,2.54f);
+            FColor Tip(255,158,58,Byte(.89f*Fire));
+            Stroke(LightLines,A,Pos(At+Tail*3.1f),Radius,Radius*.42f,Tip,FColor(255,88,23,0),1,0);
+            Head(A,Radius*1.71f,Tip);
+            Head(A,Radius*.85f,FColor(255,251,213,Byte(Fire)));
+            float Span=tf::min(Age-2.f,74.f);
+            float WA=Width(A,22.f,2.2f);
+            FColor CA(252,244,214,Byte(Fire));
+            for(int K=1;K<=8;K++){
+                float D=float(K)/8.f;
+                FVector B=Pos(Pass.bomb(N,Body.Cursor-Span*D));
+                B+=FVector(35.*FMath::Sin(N*9.f+D*11.f),33.*FMath::Cos(N*3.f+D*7.f),24.)*D*D;
+                float WB=Width(B,21+64*D,2.2f+3.f*D);
+                FColor CB(229,227,218,Byte(Fire*(1.f-D*D)*.86f));
+                Stroke(WakeLines,A,B,WA,WB,CA,CB,N+(K-1)*1.64f,N+K*1.64f);
+                CA=CB;A=B;WA=WB;
+            }
+        }
+    }
+    for(const auto& V:S.vehicles)if(V.live()&&V.jet()&&!V.empty()){
+        const auto& Motor=Rides[V.id];
+        if(Motor.Pieces.IsEmpty()||!Motor.Pieces[0]->IsVisible())continue;
+        auto Hull=Motor.Pieces[0]->GetComponentTransform();
+        float Speed=tf::sat(V.vel.flat()/V.cruise());
+        for(float D:{-1.f,1.f}){
+            Thermal(Hull,FVector(-486,D*91,157),.37f+Speed*.87f,D>0?0:1);
+            if(Speed<.43f)continue;
+            auto Tip=Hull.TransformPosition(FVector(-307,D*487,170));
+            auto End=Tip-Dir(V.vel)*37.;
+            float Strength=tf::sat((Speed-.43f)*2.f)*(.55f+tf::min(.42f,FMath::Abs(V.roll)));
+            Stroke(WakeLines,Tip,End,12,74,FColor(218,232,251,Byte(.62f*Strength)),FColor(210,229,253,0),Time*9.f,Time*9.f+28.f);
+        }
+    }
+    // Pooled models point along the last authoritative segment. Both the
+    // visible nose and the glow stop at the hit, with only the wake fading.
+    int Count=0;
     for(int I=Tracks.Num()-1;I>=0;--I){
         auto& T=Tracks[I];float Age=Time-T.Seen;
         auto& Trail=T.Nodes;
@@ -128,7 +204,24 @@ void FFieldScene::RenderTrails(float DT){
         if(Trail.Num()<2)continue;
         FVector B=Pos(Trail.Last().P);
         float Fade=1-tf::smooth(.022f,Shell?.105f:Life,tf::max(0.f,Age-DT));
-        if(Fade>.01f){
+        if(Shell&&!T.Stopped&&Age<=DT+(G.Remote?.067f:.022f)&&Count<int(UE_ARRAY_COUNT(Ordnance))&&
+           (B-Eye).SizeSquared()<27000.*27000.&&Trail.Last().Travel>(T.Local?1.38f:.68f)){
+            const auto Travel=(B-Pos(Trail[Trail.Num()-2].P)).GetSafeNormal();
+            if(!Travel.IsNearlyZero()){
+                auto*& ModelPart=Ordnance[Count++];
+                SetMesh(ModelPart,T.Missile?TEXT("V_Payload"):TEXT("W_Refill"));
+                double Half=T.Missile?(T.Gun==20?34.:49.):20.;
+                auto Orientation=Travel.Rotation();
+                Orientation.Roll=T.Seed%360+Trail.Last().Travel*3.6;
+                ModelPart->SetWorldTransform(FTransform(Orientation,B-Travel*Half,FVector(Half/(T.Missile?112.:22.))));
+                if(T.Missile){
+                    B-=Travel*Half*1.91;
+                    float Jet=.84f+.15f*FMath::Cos(Time*94.f+I);
+                    Stroke(LightLines,B-Travel*106.*Jet,B,2.8f,10.4f,FColor(255,77,4,0),FColor(255,227,156,224),0,1);
+                }
+            }
+        }
+        if(Fade>.01f&&!T.Stopped){
             int Last=Trail.Num()-1;
             int First=FMath::Max(0,Last-(Shell?8:T.Local?4:2));
             if(T.Local&&!Shell&&Trail[0].Travel<.18f&&Time-Trail[0].At<.105f)First=0;
@@ -169,6 +262,8 @@ void FFieldScene::RenderTrails(float DT){
             A=P1;CA=CB;WA=WB;UA=Phase;
         }
     }
+    for(int I=Count;I<FlyingRounds;++I)Ordnance[I]->SetVisibility(false);
+    FlyingRounds=Count;
     for(int I=HotDebris.Num()-1;I>=0;--I){
         auto& Ember=HotDebris[I];Ember.Age+=DT;
         float T=Ember.Age/Ember.Life;

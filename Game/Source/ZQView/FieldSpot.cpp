@@ -30,8 +30,8 @@ struct FSpot {
     }
 };
 
-// Synchronous, unmodified HUD and player camera. This hook only records an
-// unattended feedback test. Both audio and video start at simulation frame 0.
+// Record the game viewport, including any scripted QA observer cuts.
+// Both audio and video start at simulation frame 0.
 void FFieldGame::RecordFeedback(){
     if(!Spot){
         Spot=MakeShared<FSpot>();

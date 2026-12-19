@@ -62,4 +62,19 @@ pwsh -File .\Promo\film\capture_update.ps1 -Build Refit -Tag take220 -Width 3840
 ```
 
 - 用 `-Take Day` 或 `-Take Dark` 可以分开录制并编码。两段用同一 Tag，最后用 `-Take Finish` 合并、核对帧数并完整解码。
-- 录制入口为 `FieldFeedback.cpp` 和 `FieldSpot.cpp`，分镜、片尾与导出在 `Promo/film/update.py`。原始声画保存在 `Runs/User_<Tag>Day/Saved/FieldQA/<Tag>Day` 和对应的 Dark 目录，成片在 `Runs/<Tag>/gameplay.mp4`。
+- 录制入口为 `FieldFeedback.cpp` 和 `FieldSpot.cpp`，分镜、片尾与导出在 `Promo/film/update.py`。原始声画保存在 `Runs/User_<Tag>Day/Saved/FieldQA/<Tag>Day` 和对应的 Dark 目录，成片在 `Runs/<Tag>/gameplay.mp4`。同目录的 `overflight.png` 是夕阳下歼击机掠过校区的原始游戏帧，可用作横屏封面。
+
+## 2.3.0 更新短片《抬头》
+
+这支 48 秒的横屏短片由四段游戏内录制组成。采用 3840 × 2160、60 fps、BT.709 和 48 kHz 立体声。前 8 秒的无线电对话串起 AI 车队和飞行员的跟拍镜头。随后切入驾驶、火箭筒、遥控炸药和标记器的第一人称操作，再从地面与空中分别跟拍轰炸机。结尾保留 baiyang0924 署名与免费声明。左上标明引擎镜头或实机操作。游戏以固定模拟步长出帧，录制帧率与游玩帧率独立。
+
+先构建 Windows 版。需要 PowerShell 7、Python 3、NumPy、SciPy、SoundFile、ffprobe，以及支持 libass、h264_nvenc 的 FFmpeg 和 NVIDIA 编码器。片头和字幕需本机中文字体。将下面的 Airfield 换成实际构建名，Tag 选一个未用过的英文目录名，建议留出至少 75 GiB 空间。
+
+```powershell
+pwsh -File .\Promo\film\capture_sortie.ps1 -Build Airfield -Tag take230 -Width 3840
+```
+
+- 按 traffic、flightdeck、sortie、lookout 的顺序录制。每段使用同一套正式游戏程序和 FieldAirCheck.cpp 的预设操作。用 `-Take traffic` 等选项能单独录制。四段准备好后用同一个 Tag 和 `-Take finish` 重新混音和合并。
+- 每段编码后校验帧数和音轨，再删除本次生成的原始 image.bgra。用 `-KeepRaw` 可保留它们，四段共约 181 GiB。用 `-Width 1920` 可在 1080p 下试剪。成片在 `Runs/<Tag>/gameplay.mp4`。同目录的 `overflight.png` 是夕阳下歼击机掠过校区的原始游戏帧，可用作横屏封面。
+- `sortie.py` 按时间码剪辑，保留游戏原声的声像和相对距离，加入原预告配乐与两位角色的中文对白。对白使用本地 Qwen 预设合成声音。选段放在 `Promo/voice/sortie`，其中“收到”和片名复用首支预告的干声。剪辑时无需运行语音模型。
+- 需要逐帧复核时执行 `python Promo/film/review_sortie.py take230`。它核对时长、显示时间戳、颜色、署名和免费声明，完整解码后报告意外黑帧、停帧、切点附近的画面变化与音频响度。若同目录有 720p 的 preview.mp4，追加 `--preview` 可一起检查。建议使用 Python 3.11 或更新版本。

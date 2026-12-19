@@ -24,7 +24,7 @@ void FFieldGame::Select(int Code){
         Editing=0;if(Nickname.IsEmpty())Nickname=TEXT("北辰");
     }
     Chime(0,.55f);
-    if(Page==Pg::Help&&Code>=shore::Assign&&Code<shore::Assign+27){
+    if(Page==Pg::Help&&Code>=shore::Assign&&Code<shore::Assign+28){
         Rebinding=Code-shore::Assign;NoticeTime=0;return;
     }
     if(Page==Pg::Outfit){
@@ -73,7 +73,7 @@ void FFieldGame::Select(int Code){
     if(Code>=shore::Volume&&Code<=shore::Volume+10){P.Volume=Code-shore::Volume;return;}
     if(Code>=shore::FOV&&Code<shore::FOV+8){Fov=75+(Code-shore::FOV)*5;return;}
     if(Code>=shore::MapSize&&Code<shore::MapSize+3){MapZoom=Code-shore::MapSize;return;}
-    if(Code>=shore::Spawn&&Code<shore::Spawn+1+tf::FLAGS+tf::PLAYERS){
+    if(Code>=shore::Spawn&&Code<shore::Spawn+1+tf::VEHICLE_PICK+tf::BASE_VEH){
         int Index=Code-shore::Spawn-1;
         if(S->availableSpawn(Me(),Index)==Index)SpawnAt=Index;
         else Toast(TEXT("该位置正在交战或已不可用"));
@@ -97,7 +97,7 @@ void FFieldGame::Select(int Code){
             ResolveForecast();return;
         }
         if(Code>=shore::ToolSide&&Code<shore::ToolSide+4){ModsTarget=Code-shore::ToolSide;return;}
-        if(Code>=shore::Order&&Code<shore::Order+4){
+        if(Code>=shore::Order&&Code<shore::Order+tf::DRIVE_KINDS){
             if(!Me().alive()||Me().vehicle>=0){Toast(TEXT("请先步行部署"));return;}
             int Before=S->vehicleCursor;
             S->spawnVehicle(S->localId,Code-shore::Order);
@@ -305,29 +305,39 @@ void FFieldGame::Input(APlayerController& PC,float DT){
     BigMap=Down(EKeys::M);Table=Down(EKeys::Tab);
     auto& Self=Me();
     if(Press(EKeys::V)&&Self.vehicle>=0)Chase=!Chase;
+    const auto& Pass=S->flights[Self.team];
+    ObservePass=Self.vehicle<0&&Self.alive()&&Pass.owner==Self.id&&Down(EKeys::V)&&!BigMap&&!Table&&
+        S->tick-Pass.start<tf::Sortie::dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL+75;
+    if(ObservePass&&Down(EKeys::LeftMouseButton))IgnoreClick=true;
     float Dx=0,Dy=0;PC.GetInputMouseDelta(Dx,Dy);
     float K=(.052f+P.LookSetting*.017f)*tf::DEG*FMath::Lerp(1.f,.37f,Zoom);
-    if(Clock-LastSpawn>.06f){
+    if(!ObservePass&&Clock-LastSpawn>.06f){
         Cmd.yaw+=Dx*K+(Down(EKeys::Right)-Down(EKeys::Left))*DT*1.95f;
         Cmd.pitch+=Dy*(P.InvertLook?-K:K)+(Down(EKeys::Up)-Down(EKeys::Down))*DT*1.45f;
     }
     Cmd.drive=float(Down(EKeys::W))-float(Down(EKeys::S));
     Cmd.strafe=float(Down(EKeys::D))-float(Down(EKeys::A));
+    if(Self.vehicle>=0&&S->vehicles[Self.vehicle].jet()){
+        const auto& Jet=S->vehicles[Self.vehicle];
+        Cmd.yaw+=Cmd.strafe*DT*1.45f;
+        Cmd.yaw=Jet.yaw+tf::clamp(tf::angleDelta(Jet.yaw,Cmd.yaw),-.89f,.89f);
+        Cmd.pitch=tf::clamp(Cmd.pitch,-.99f,.84f);
+    }
     Cmd.buttons=0;
     auto Hold=[&](uint32 B,bool On){if(On)Cmd.buttons|=B;};
     auto Edge=[&](uint32 B,const FKey& Key){if(Press(Key))Cmd.pressed|=B;};
-    Hold(tf::Zoom,Down(EKeys::RightMouseButton));
+    Hold(tf::Zoom,!ObservePass&&Down(EKeys::RightMouseButton));
     Hold(tf::Run,Down(EKeys::LeftShift));Hold(tf::Duck,Ctrl||Down(EKeys::C));
     Hold(tf::Prone,Down(EKeys::Z));Hold(tf::Jump,Down(EKeys::SpaceBar));Hold(tf::Brake,Down(EKeys::SpaceBar));
     Hold(tf::LeanLeft,Down(EKeys::Q));Hold(tf::LeanRight,Down(EKeys::E));
     Hold(tf::Utility,Down(EKeys::Four));Hold(tf::Service,Down(EKeys::R));
-    if(!IgnoreClick&&!BigMap&&!Table){
+    if(!IgnoreClick&&!BigMap&&!Table&&!ObservePass&&ObserveWeight<.05f){
         Hold(tf::Fire,Down(EKeys::LeftMouseButton));
         Edge(tf::Trigger,EKeys::LeftMouseButton);
         if(Press(EKeys::LeftMouseButton)&&Self.vehicle<0&&!Self.carrying()&&!Self.ammo[Self.slot]&&!Self.reserve[Self.slot])Chime(7,.78f);
     }
     Edge(tf::Jump|tf::Skip,EKeys::SpaceBar);Edge(tf::Slide,EKeys::LeftControl);Edge(tf::Slide,EKeys::C);
-    Edge(tf::Primary,EKeys::One);Edge(tf::Sidearm,EKeys::Two);Edge(tf::Gadget,EKeys::Three);Edge(tf::Utility,EKeys::Four);
+    Edge(tf::Primary,EKeys::One);Edge(tf::Sidearm,EKeys::Two);Edge(tf::Gadget,EKeys::Three);Edge(tf::Utility,EKeys::Four);Edge(tf::CallAir,EKeys::Five);
     Edge(tf::UseKey,EKeys::F);Edge(tf::Reload,EKeys::R);Edge(tf::Grenade,EKeys::G);Edge(tf::FireMode,EKeys::B);
     Edge(tf::Seat,EKeys::X);Edge(tf::Ping,EKeys::MiddleMouseButton);
     if(Press(EKeys::MouseScrollUp)||Press(EKeys::MouseScrollDown)){

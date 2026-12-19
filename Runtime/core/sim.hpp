@@ -1,25 +1,29 @@
 #pragma once
 #include "motion.hpp"
 #include "climate.hpp"
+#include "support.hpp"
 namespace tf {
 enum class Mode:U8 {Conquest,Breakthrough,TeamMatch};
 enum class Role:U8 {Assault,Engineer,Support,Recon};
 enum class Round:U8 {Pulse,Scatter,Arc,Pack,Heavy,Turret};
-enum class Equipment:U8 {Firearm,Grenade,Launcher};
+enum class Equipment:U8 {Firearm,Grenade,Launcher,Satchel,Detonator,Designator};
 constexpr int VEHICLE_MG=25;
 constexpr float RESPAWN_WAIT=6.f,RESCUE_TIME=6.f;
 constexpr float OBJECTIVE_RADIUS=14.f;
 enum class Device:U8 {Ammo,Medical,Sensor,Charge};
-enum class Drive:U8 {Crawler,Infantry,Carrier,Rotor};
+enum class Drive:U8 {Crawler,Infantry,Carrier,Rotor,Gunship,Scout,Jet};
+constexpr int DRIVE_KINDS=int(Drive::Jet)+1;
+constexpr int VEHICLE_PICK=FLAGS+PLAYERS;
+constexpr float WRECK_FALL=12.f;
 enum class Phase:U8 {Staging,Playing,Results};
 enum Action:U32 {
  Fire=1,Zoom=2,Run=4,Jump=8,Duck=16,Prone=32,Reload=64,UseKey=128,
  Grenade=256,Gadget=512,Utility=1024,Ping=2048,Seat=4096,Primary=8192,Sidearm=16384,
- FireMode=32768,Skip=65536,Slide=131072,Brake=262144,LeanLeft=1u<<19,LeanRight=1u<<20,Service=1u<<21,Trigger=1u<<22
+ FireMode=32768,Skip=65536,Slide=131072,Brake=262144,LeanLeft=1u<<19,LeanRight=1u<<20,Service=1u<<21,Trigger=1u<<22,CallAir=1u<<23
 };
 enum Bonus:U16 {Shield=1,Infinite=2,NoSwap=4,Steady=8,Leap=16,Float=32,Speed=64,
  Endless=128,Amplify=256,AllKits=512};
-constexpr U32 PRESS_MASK=Jump|Reload|UseKey|Grenade|Gadget|Utility|Ping|Seat|Primary|Sidearm|FireMode|Skip|Slide|Trigger;
+constexpr U32 PRESS_MASK=Jump|Reload|UseKey|Grenade|Gadget|Utility|Ping|Seat|Primary|Sidearm|FireMode|Skip|Slide|Trigger|CallAir;
 constexpr int GUNS=18;
 struct Gun {
  const wchar_t *name,*family;
@@ -133,6 +137,10 @@ struct Player:Body{
  Equipment equipped=Equipment::Firearm;
  float raiseTime=0,commitTime=0,recovery=0,lean=0,jumpBuffer=0,coyote=0;
  bool queuedUse=false,releaseFirst=false;
+ int nextSupport=0;
+ float supportAxis=0;
+ V markedCenter{};
+ bool remoteReady=false,remoteOut=false;
  Kit kit;Scores stats;
  float yaw=0,pitch=0,hp=0,kick=0,sway=0,delay=0,load=0,injury=0,shield=0,dead=0,tag=0,spotDelay=0;
  float rescueCD=0,revivedCD=0,gadgetCD=0,toolCD=0,footPhase=0,hitFlash=0,tookAngle=0,stun=0,healGlow=0;
@@ -143,8 +151,12 @@ struct Player:Body{
  bool deploying()const{return !alive()&&!down()&&dead>0;}
  bool carrying()const{return equipped!=Equipment::Firearm;}
  bool launcher()const{return equipped==Equipment::Launcher;}
- float raiseDuration()const{return launcher()?.78f:.40f;}
- float commitDuration()const{return launcher()?.21f:.29f;}
+ bool satchel()const{return equipped==Equipment::Satchel;}
+ bool detonator()const{return equipped==Equipment::Detonator;}
+ bool designating()const{return equipped==Equipment::Designator;}
+ bool throwable()const{return satchel()||equipped==Equipment::Grenade;}
+ float raiseDuration()const{return launcher()?.76f:detonator()?.50f:designating()?.51f:satchel()?.54f:.40f;}
+ float commitDuration()const{return launcher()?.15f:detonator()?.32f:designating()?.19f:satchel()?.37f:.29f;}
  void stow(){equipped=Equipment::Firearm;raiseTime=commitTime=recovery=0;queuedUse=false;}
  void resetMotion(){lean=jumpBuffer=coyote=slide=0;stow();releaseFirst=false;}
  V leanOffset()const{return right(yaw)*(lean*.435f)-UP*(lean*lean*.105f);}
@@ -165,9 +177,9 @@ struct Vehicle {
      cooldown=0,wreck=0,smoke=0,travel=0,lastCrash=0;
  int weapon=0,shells=0,belt=0;
  float vacant=0,unavailable=0,machineCD=0,switchCD=0,recoil=0,rattle=0,service=0;
- int maxHp()const{return kind==Drive::Crawler?880:kind==Drive::Infantry?430:kind==Drive::Rotor?250:220;}
- int shellCapacity()const{return kind==Drive::Crawler?18:kind==Drive::Infantry?32:kind==Drive::Rotor?24:45;}
- int beltCapacity()const{return kind==Drive::Crawler?300:kind==Drive::Infantry?240:180;}
+ int maxHp()const{constexpr int values[]={880,430,220,265,325,166,215};return values[int(kind)];}
+ int shellCapacity()const{constexpr int values[]={18,32,45,20,36,14,14};return values[int(kind)];}
+ int beltCapacity()const{constexpr int values[]={300,240,180,180,260,220,260};return values[int(kind)];}
  int stock()const{return weapon?belt:shells;}
  float cycle()const{return weapon?machineCD:cooldown;}
  int controller()const{return occup[1]>=0?occup[1]:occup[0];}
@@ -177,10 +189,19 @@ struct Vehicle {
  static constexpr float serviceTime=5.f;
  bool atBase(V homeBase)const{return (p-homeBase).len2()<sq(22.f)||(home==team&&(p-spawn).len2()<sq(6.f)&&!bonus);}
  bool canRestock(V homeBase)const{return !stocked()&&atBase(homeBase)&&vel.len2()<.25f&&smoke<=0&&cooldown<=0&&machineCD<=0;}
- float cadence()const{return weapon?.084f:kind==Drive::Crawler?2.04f:rotor()?.84f:kind==Drive::Carrier?.32f:.64f;}
+ float cadence()const{
+  if(weapon)return jet()?.054f:kind==Drive::Scout?.063f:.084f;
+  constexpr float values[]={2.04f,.64f,.32f,.93f,.41f,.78f,.43f};return values[int(kind)];
+ }
+ int seats()const{return jet()?1:kind==Drive::Scout||kind==Drive::Gunship?2:3;}
+ bool hasSeat()const{for(int i=0;i<seats();i++)if(occup[i]<0)return true;return false;}
+ float cruise()const{return kind==Drive::Scout?36.f:kind==Drive::Gunship?28.f:jet()?72.f:31.f;}
+ float sideSpeed()const{return kind==Drive::Scout?16.f:kind==Drive::Gunship?12.f:13.f;}
+ float mainVelocity()const{return jet()?178.f:kind==Drive::Crawler?103.f:91.f;}
  V bore()const{return forward(turret,tilt);}
  V mountOrigin()const{
-  if(rotor())return p+UP*.97f+forward(yaw)*2.11f;
+  if(jet())return p+UP*1.14f+forward(yaw,pitch)*4.68f;
+  if(rotor())return p+UP*.97f+forward(yaw)*(kind==Drive::Scout?1.52f:2.11f);
   // Vehicle artwork is in centimetres. Use its hull pivot, trunnion,
   // local bore offset and elevation so the visible barrel and fire agree.
   const bool heavy=kind==Drive::Crawler,small=kind==Drive::Carrier;
@@ -195,10 +216,16 @@ struct Vehicle {
  V port(bool mg)const{return mountOrigin()+(mg?right(turret)*.355f+UP*.14f:V{});}
  float tubeLength(bool mg)const{return mg?.62f:kind==Drive::Crawler?3.37f:kind==Drive::Infantry?1.8635f:rotor()?1.52f:.623f;}
  V muzzle(bool mg)const{return port(mg)+bore()*tubeLength(mg);}
- bool rotor()const{return kind==Drive::Rotor;}
+ bool rotor()const{return kind==Drive::Rotor||kind==Drive::Gunship||kind==Drive::Scout;}
+ bool jet()const{return kind==Drive::Jet;}
+ bool air()const{return rotor()||jet();}
  bool live()const{return valid&&hp>0;}
  bool empty()const{return occup[0]<0&&occup[1]<0&&occup[2]<0;}
- V dims()const{return kind==Drive::Carrier?V{1.1f,1.12f,2.58f}:rotor()?V{1.19f,1.51f,3.46f}:kind==Drive::Infantry?V{1.28f,1.13f,3.41f}:V{1.625f,1.21f,3.48f};}
+ V dims()const{
+  if(jet())return {2.56f,1.47f,5.34f};
+  if(kind==Drive::Scout)return {1.01f,1.33f,2.92f};
+  if(kind==Drive::Gunship)return {1.45f,1.58f,3.81f};
+  return kind==Drive::Carrier?V{1.1f,1.12f,2.58f}:rotor()?V{1.19f,1.51f,3.46f}:kind==Drive::Infantry?V{1.28f,1.13f,3.41f}:V{1.625f,1.21f,3.48f};}
  V center()const{return p+UP*dims().y;}
  Footprint hull(V q,float ang)const{
   V d=dims();return {q+UP*(d.y+.1f),{d.x,d.y-.14f,d.z},ang};
@@ -215,12 +242,13 @@ struct Bullet {
  float damage=0,gravity=0,ttl=0,travel=0,radius=0,power=0;
  U32 seed=0;
 };
-struct Pack {Device kind;V p;int owner;float life;float pulse=0;};
+struct Pack {Device kind;V p;int owner;float life;float pulse=0;int vehicle=-1;V offset{};};
 struct LogEntry{int from,to,weapon;float time;};
 struct Telemetry{
  int shots=0,hits=0,revives=0,resupply=0,scans=0,repairs=0,carHits=0,carDeaths=0;
  int crushed=0,vehicleUse=0,repaths=0,navUpdates=0,spawned=0,flagChanges=0,breaches=0,badPosition=0;
  int blast=0,grenades=0,covered=0,rescues=0;
+ int rockets=0,thrown=0,detonations=0,calls=0,payloads=0,landed=0;
  int stairPlans=0,stairReturns=0,stairInterrupts=0;
  array<int,MAX_VEH> terrainHits{};
  array<float,PLAYERS> upperTime{};
@@ -232,6 +260,10 @@ struct Brain {
  float orderUntil=0,rideUntil=0,airHeight=0,airCheck=0,orbit=0,avoidUntil=0;
  V detour{},landing{};
  float padUntil=0;
+ float breakAway=0,laneYaw=0;
+ float rethinkDrive=0,reverseUntil=0,blockedFor=0,blockedSide=0,parking=0;
+ float nextScan=0,desiredTurn=0,desiredSpeed=0,lastHeading=0;
+ int failedTurns=0;
  V flight{};
  V objective{},last{},cover{};
  float slowUntil=0,avoidRide=0,escape=0,rethink=0,aimAge=0,bias=0,stuck=0,courage=0,coverTime=0,patrol=0,offCourse=0,evade=0;
@@ -246,6 +278,8 @@ struct Brain {
 struct Nav {
  static constexpr int NX=897,NZ=641,N=NX*NZ;
  vector<U8> solid,cost,mark,pristineSolid,pristineCost;
+ vector<U8> room,pristineRoom,traffic;
+ vector<int> markedTraffic;
  vector<float> roof;
  float clearance(V p,float radius)const;
  vector<int> parent,g,visited,closed,work;
@@ -264,6 +298,7 @@ struct Nav {
  bool open(int i,bool vehicle)const;
  bool line(int a,int b,bool vehicle)const;
  vector<V> find(V a,V b,bool vehicle=false);
+ vector<V> road(const Vehicle& v,const array<Vehicle,MAX_VEH>& fleet,V goal);
  bool internal(const World& w,int house,V a,V b,vector<V>& path)const;
 };
 struct Sim {
@@ -282,6 +317,8 @@ struct Sim {
  array<array<float,PLAYERS>,16> historicHeight{};
  vector<Bullet> bullets;
  vector<Pack> devices;
+ array<Sortie,2> flights{};
+ int teamReady[2]{},aiRequest[2]{};
  std::deque<LogEntry> kills;
  Telemetry metrics;
  int localId=-1;
@@ -310,6 +347,11 @@ struct Sim {
  bool heldEquipment(Player& p,const Command& c);
  float clearLean(const Player& p,float desired)const;
  void stepPacks();
+ bool requestPass(Player& p,V point,float angle);
+ Sortie preview(const Player& p)const;
+ int supportWait(const Player& p)const;
+ void airStep();
+ void clearCharges(int id);
  void fire(Player& p);
  void stepShots();
  bool advance(Bullet& b,float dt,int historyOffset);
@@ -334,15 +376,18 @@ struct Sim {
  int decideGoal(int id)const;
  int findRide(const Player& p,bool atBase)const;
  void fly(Player& p,Brain& b,Command& c,Vehicle& v);
+ void flyWing(Player& p,Brain& b,Command& c,Vehicle& v);
+ void jetMotion(Vehicle& v,const Command& c);
  void route(Player& p,Brain& b,V goal,bool driving);
  void aiDrive(Player& p,Brain& b,Command& c);
+ void roadDrive(Player& p,Brain& b,Command& c,Vehicle& v);
  bool levelTrip(Player& p,Brain& b,int house,V destination);
  bool stairStep(Player& p,Brain& b,Command& c);
  void fx(Effect e){world.effects.push_back(e);}
 };
 inline const wchar_t* modeText(Mode m){return m==Mode::Conquest?L"征服":m==Mode::Breakthrough?L"突破":L"团队死斗";}
 inline const wchar_t* driveText(Drive d){
- constexpr const wchar_t* arr[]={L"磐石 · 主战坦克",L"玄甲 · 步兵战车",L"飞渡 · 轮式运输车",L"雨燕 · 直升机"};return arr[int(d)];
+ constexpr const wchar_t* arr[]={L"磐石 · 主战坦克",L"玄甲 · 步兵战车",L"飞渡 · 轮式运输车",L"雨燕 · 通用直升机",L"玄蜂 · 武装直升机",L"雀隼 · 侦察直升机",L"岚锋 · 喷气歼击机"};return arr[int(d)];
 }
 inline const wchar_t* roleText(int i){
  constexpr const wchar_t* arr[]={L"突击",L"工程",L"支援",L"侦察"};return arr[i%4];

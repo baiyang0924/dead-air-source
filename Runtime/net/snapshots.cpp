@@ -3,7 +3,7 @@ namespace tf::net {
 static int q10(float x){return clamp(int(std::round(x*10)),0,255);}
 static int q100(float x){return clamp(int(std::round(x*100)),0,65535);}
 static void pose(Data& d,const Player& p){
- d.byte(int(p.equipped)|(p.queuedUse<<2)|(p.releaseFirst<<3)|((p.recovery>0)<<4));
+ d.byte(int(p.equipped)|(p.queuedUse<<3)|(p.releaseFirst<<4)|((p.recovery>0)<<5)|(p.remoteOut<<6)|(p.remoteReady<<7));
  d.byte(q100(p.raiseTime));d.byte(q100(p.recovery>0?p.recovery:p.commitTime));d.byte(int(std::round(p.lean*125))+128);
 }
 static U32 hashData(const Data& d){
@@ -29,6 +29,13 @@ void Host::snapshot(Peer& peer){
  d.byte(q10(p.shield));d.byte(q10(p.tag));d.byte(q100(p.hitFlash));d.byte(q100(p.healGlow));
  d.byte(p.lastHitter+1);d.byte(q100(p.slide));d.byte(q100(p.stun));
  pose(d,p);d.byte(q100(p.jumpBuffer));d.byte(q100(p.coyote));
+ d.u32(p.nextSupport);d.angle(p.supportAxis);d.pos(p.markedCenter);
+ for(int side=0;side<2;side++){
+  const auto& f=s.flights[side];d.u32(s.teamReady[side]);d.byte(f.owner+1);
+  if(f.active()){
+   d.u32(f.start);d.pos(f.center);d.angle(f.yaw);d.u32(f.released);d.u32(f.spent);
+  }
+ }
  d.byte(int(min(size_t(6),s.kills.size())));
  for(int i=0;i<min(6,int(s.kills.size()));i++){
   auto& k=s.kills[i];d.byte(k.from+1);d.byte(k.to);d.byte(k.weapon);d.byte(q10(s.time-k.time));
@@ -61,7 +68,7 @@ void Host::actors(Peer& peer){
 void Host::motors(Peer& peer){
  Data d(Vehicles);header(d,peer);
  static_assert(MAX_VEH<=32);
- static_assert(29+MAX_VEH*48<=DATA_SIZE,"single complete update for all active vehicle slots");
+ static_assert(29+BASE_VEH*48<=DATA_SIZE,"standard fleet fits in one datagram");
  U32 active=0;
  for(int i=0;i<MAX_VEH;i++){
   if(s.vehicles[i].valid)active|=U32(1)<<i;
@@ -71,7 +78,7 @@ void Host::motors(Peer& peer){
  auto& p=s.players[peer.id];
  for(auto& v:s.vehicles)if(v.valid){
   int age=int(frame-peer.vat[v.id]);
-  if((v.p-p.p).flat2()>sq(130)&&peer.vat[v.id]&&age<15+loadTier*4)continue;
+  if(!v.air()&&(v.p-p.p).flat2()>sq(130)&&peer.vat[v.id]&&age<15+loadTier*4)continue;
   Data item;item.byte(v.id);item.byte(v.team);item.byte(int(v.kind));item.pos(v.p);item.pos(v.vel,50);
   item.angle(v.yaw);item.angle(v.pitch);item.angle(v.roll);item.angle(v.turret);item.angle(v.tilt);
   item.u16(int(std::ceil(v.hp)));item.byte(int(v.wheels));item.byte(int(v.mount));item.u16(int(v.speed*100));
@@ -82,6 +89,9 @@ void Host::motors(Peer& peer){
   item.byte(q100(v.recoil));item.byte(q100(v.rattle));item.byte(q10(v.service));
   U32 hash=hashData(item);
   if(hash==peer.vhash[v.id]&&age<(s.phase==Phase::Results?18:50))continue;
+  if(d.len+item.len>DATA_SIZE){
+   send(peer.dest,d);d=Data(Vehicles);header(d,peer);d.u32(frame);d.u32(active);
+  }
   peer.vhash[v.id]=hash;peer.vat[v.id]=frame;
   d.nest(item);
  }

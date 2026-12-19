@@ -8,6 +8,9 @@ from functools import lru_cache
 @lru_cache(None)
 def material(key):
     from fieldart import finish
+    if key.startswith('air_'):
+        from hangar import aircraft_paint
+        return aircraft_paint(key[4:])
     paints={
      'ink':((28,31,31),.62,.24),'bolt':((90,93,89),.43,.84),'band':((58,61,53),.69,.21),
      'web':((104,97,74),.89,.01),'shell':((100,104,82),.8,.08),'lens':((19,41,47),.15,.53),

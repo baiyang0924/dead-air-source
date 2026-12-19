@@ -88,12 +88,15 @@ int main(){
  for(int mode=0;mode<3;mode++)for(int map=0;map<3;map++){
   Rules r;r.map=map;r.mode=Mode(mode);a->start(r,0,false);a->deploy(0,{});
   for(auto& p:a->players)check(w.free(p.p)&&p.p.y>-.31f,"valid character start");
+  int total=0;
   for(auto& v:a->vehicles)if(v.valid){
+   total++;
    check(!w.blocked(v.hull(v.p,v.yaw))&&v.p.y>-.31f,"valid vehicle start");
    for(auto& t:a->vehicles)if(t.valid&&v.id!=t.id)check(!t.hull(t.p,t.yaw).overlap(v.hull(v.p,v.yaw)),"vehicles separated");
   }
+  check(total==BASE_VEH,"complete fleet");
  }
- printf("64 players and 12 vehicles x 9 starts OK\n");fflush(stdout);
+ printf("64 players and %d vehicles x 9 starts OK\n",BASE_VEH);fflush(stdout);
  auto host=std::make_unique<Host>(*a);auto remote=std::make_unique<Remote>(*b);
  Settings cfg;cfg.name="Local";cfg.bind=0x7f000001;cfg.port=0;cfg.rules.party=true;cfg.rules.bots=false;cfg.rules.weather=Weather::Mixed;
  check(host->open(cfg,0),"local host");

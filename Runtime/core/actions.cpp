@@ -23,7 +23,7 @@ float Sim::clearLean(const Player& p,float desired)const{
  return accepted;
 }
 void Sim::move(Player& p,const Command& c,float dt,bool prediction){
- p.yaw=c.yaw;p.pitch=c.pitch;p.aim=c.held(Zoom)&&!p.load&&p.equipped!=Equipment::Grenade&&p.recovery<=0;
+ p.yaw=c.yaw;p.pitch=c.pitch;p.aim=c.held(Zoom)&&!p.load&&(!p.carrying()||p.launcher()||p.designating())&&p.raiseTime<=0&&p.recovery<=0;
  if(p.vehicle>=0)return;
  V wish=forward(p.yaw)*c.drive+right(p.yaw)*c.strafe;
  if(wish.len2()>1)wish=wish.unit();
@@ -79,7 +79,7 @@ void Sim::move(Player& p,const Command& c,float dt,bool prediction){
    if(!world.free(p.p,BODY,p.height))p.p=start;
   }
  }
- if(!p.grounded||p.slide>0||c.held(Prone)||p.height<1.f)peek=0;
+ if(p.designating()||!p.grounded||p.slide>0||c.held(Prone)||p.height<1.f)peek=0;
  p.lean=clearLean(p,approach(p.lean,peek,dt*6.5f));
  p.footPhase+=(start-p.p).flat()*2.15f;
  if(!prediction&&p.grounded&&vy<-14&&!p.effect(Leap))damage(p.id,(-vy-13)*5,p.id,24,start);
@@ -199,18 +199,21 @@ void Sim::scan(Player& p,V center,float r){
  }
  if(count){metrics.scans++;fx({Beacon,center,{},0,p.id,count,r});}
 }
-// Gear selection never spends inventory. A new trigger press can be
-// queued while raising the item, then completes its own wind-up. Holster,
-// death and boarding cancel it without spending an item.
+// The player must see the item fully raised before a trigger edge can
+// commit an action. Keep the legacy short grenade preparation window.
 bool Sim::heldEquipment(Player& p,const Command& c){
  const bool endless=p.effect(Endless);
- if(!c.tap(Primary|Sidearm)&&(c.tap(Grenade)||(c.tap(Gadget)&&p.kit.role==1))){
-  Equipment pick=c.tap(Grenade)?Equipment::Grenade:Equipment::Launcher;
+ bool special=c.tap(Gadget)&&p.kit.role<=1;
+ if(!c.tap(Primary|Sidearm)&&(c.tap(Grenade|CallAir)||special)){
+  Equipment pick=c.tap(CallAir)?Equipment::Designator:c.tap(Grenade)?Equipment::Grenade:
+    p.kit.role==1?Equipment::Launcher:p.remoteOut?Equipment::Detonator:Equipment::Satchel;
   if(p.equipped==pick){
    p.stow();p.delay=.19f;p.releaseFirst=c.held(Fire);
-  }else if((pick==Equipment::Grenade?p.grenades:p.special)>0||endless){
+  }else if(pick==Equipment::Designator||pick==Equipment::Detonator||
+           (pick==Equipment::Grenade?p.grenades:p.special)>0||endless){
    p.stow();p.equipped=pick;p.raiseTime=p.raiseDuration();
    p.load=0;p.burst=0;p.aim=false;p.releaseFirst=c.held(Fire);
+   if(p.designating())p.supportAxis=p.yaw;
    fx({PickUp,p.p,{},0,p.id,3});
   }
   return true;
@@ -218,36 +221,85 @@ bool Sim::heldEquipment(Player& p,const Command& c){
  if(!p.carrying())return false;
  if(p.recovery>0){
   p.recovery=max(0.f,p.recovery-STEP);
-  if(!p.recovery){p.stow();p.releaseFirst=c.held(Fire);}
+  if(!p.recovery){
+   if(p.satchel()&&p.remoteOut){
+    p.equipped=Equipment::Detonator;p.raiseTime=p.raiseDuration();
+    fx({PickUp,p.p,{},0,p.id,3});
+   }else if(!p.launcher())p.stow();
+   p.releaseFirst=c.held(Fire);
+  }
   return true;
  }
- bool rocket=p.launcher();
- int& count=rocket?p.special:p.grenades;
- if(count<=0&&!endless){p.stow();return true;}
+ if(p.detonator()&&!p.remoteOut){p.stow();p.releaseFirst=c.held(Fire);return true;}
+ const bool grenade=p.equipped==Equipment::Grenade;
+ if(p.designating()&&!p.commitTime)
+  p.supportAxis=std::remainder(p.supportAxis+STEP*1.58f*(int(c.held(LeanRight))-int(c.held(LeanLeft))),TAU);
  if(p.commitTime<=0){
+  bool lifting=p.raiseTime>0;
   p.raiseTime=max(0.f,p.raiseTime-STEP);
-  if(!p.releaseFirst&&(c.tap(Trigger)||(c.held(Fire)&&!p.heldFire)))p.queuedUse=true;
-  if(p.queuedUse&&p.raiseTime<=0&&p.gadgetCD<=0){
+  bool edge=!p.releaseFirst&&(c.tap(Trigger)||(c.held(Fire)&&!p.heldFire));
+  if(edge&&grenade)p.queuedUse=true;
+  bool ready=p.designating()?supportWait(p)==0:
+    p.detonator()?p.remoteReady:p.gadgetCD<=0&&(endless||(grenade?p.grenades:p.special)>0);
+  if((!lifting&&edge&&ready)||(p.queuedUse&&p.raiseTime<=0&&ready)){
+   if(p.designating())p.markedCenter=preview(p).center;
    p.commitTime=p.commitDuration();p.queuedUse=false;
-   fx({PickUp,p.p,{},0,p.id,4});
-  }
+   fx({PickUp,p.p,{},0,p.id,p.detonator()?11:4});
+  }else if(edge&&!grenade){
+   // A press during the draw or recharge never queues a shot. A short
+   // prompt on the HUD tells a player still holding fire how to retry.
+   p.releaseFirst=c.held(Fire);
+   if(!lifting&&!ready)fx({PickUp,p.p,{},0,p.id,10});
+  }else if(!lifting&&edge&&!ready)fx({PickUp,p.p,{},0,p.id,10});
   return true;
  }
  p.commitTime=max(0.f,p.commitTime-STEP);
  if(p.commitTime>0)return true;
+ p.releaseFirst=c.held(Fire);p.aim=false;
+ if(p.designating()){
+  if(requestPass(p,p.markedCenter,p.supportAxis)){p.recovery=.45f;p.delay=.56f;}
+  return true;
+ }
+ if(p.detonator()){
+  for(size_t i=0;i<devices.size();++i)if(devices[i].owner==p.id&&devices[i].kind==Device::Charge){
+   V at=devices[i].p;
+   devices[i]=devices.back();devices.pop_back();
+   p.remoteReady=p.remoteOut=false;p.recovery=.39f;p.gadgetCD=.60f;p.delay=.43f;
+   metrics.detonations++;p.shield=0;boom(at,7.3f,775,p.id,19,p.dir());return true;
+  }
+  p.remoteReady=false;
+  return true;
+ }
+ int& count=grenade?p.grenades:p.special;
+ if(count<=0&&!endless)return true;
  if(!endless)--count;
- p.shield=0;p.gadgetCD=rocket?2.45f:1.15f;
- if(rocket){
-  bullets.push_back({p.eyes(),p.dir()*53,p.id,20,-1,Round::Heavy,0,1.7f,5.5f,0,6.4f,600,rng.next()});
-  fx({Shot,p.eyes(),p.dir(),rng.next(),p.id,20,1});p.tag=max(p.tag,1.5f);
+ p.shield=0;
+ if(p.launcher()){
+  // The tube stays on the shoulder throughout the reload. A fresh click
+  // after the ready signal is required even when the button was held.
+  p.gadgetCD=2.35f;p.recovery=p.gadgetCD;
+  V at=p.eyes()+right(p.yaw)*.14f-UP*.11f;
+  if(!world.visible(p.eyes(),at,false))at=p.eyes();
+  bullets.push_back({at,p.dir()*53,p.id,20,-1,Round::Heavy,0,1.7f,5.5f,0,6.4f,600,rng.next()});
+  fx({Shot,at,p.dir(),rng.next(),p.id,20,1});p.tag=max(p.tag,1.5f);
   if(!p.effect(Steady))p.kick+=.068f;
-  fx({Supply,p.p,{},0,p.id,1});
+  metrics.rockets++;
+ }else if(p.satchel()){
+  p.remoteOut=true;p.remoteReady=false;p.recovery=.24f;p.gadgetCD=.48f;
+  bullets.push_back({p.eyes(),p.dir()*15+UP*.85f,p.id,19,-1,Round::Pack,0,13,3,0,0,0,rng.next()});
+  fx({PickUp,p.p,{},0,p.id,4});metrics.thrown++;
  }else{
+  p.gadgetCD=1.15f;p.recovery=.335f;
   bullets.push_back({p.eyes(),p.dir()*21+UP*3.1f,p.id,18,-1,Round::Arc,0,16,1.7f,0,5.45f,290,rng.next()});
   fx({PickUp,p.p,{},0,p.id,4});metrics.grenades++;
  }
- p.recovery=.335f;p.delay=.40f;p.releaseFirst=c.held(Fire);p.aim=false;
+ p.delay=.40f;
  return true;
+}
+void Sim::clearCharges(int id){
+ players[id].remoteReady=players[id].remoteOut=false;
+ std::erase_if(devices,[id](const Pack& d){return d.kind==Device::Charge&&d.owner==id;});
+ std::erase_if(bullets,[id](const Bullet& b){return b.type==Round::Pack&&b.from==id;});
 }
 void Sim::useGear(Player& p,const Command& c){
  if(c.tap(Ping)&&p.spotDelay<=0){
@@ -261,23 +313,12 @@ void Sim::useGear(Player& p,const Command& c){
   if(target>=0){players[target].tag=6;fx({Beacon,players[target].chest(),{},0,p.id,1,2});}
  }
  bool endless=p.effect(Endless);
- if(c.tap(Gadget)&&p.kit.role!=1&&p.gadgetCD<=0){
-  if(p.kit.role==0){
-   for(size_t i=0;i<devices.size();i++)if(devices[i].owner==p.id&&devices[i].kind==Device::Charge){
-    V pos=devices[i].p;devices.erase(devices.begin()+i);
-    boom(pos,7.3f,775,p.id,19,p.dir());p.gadgetCD=.5f;return;
-   }
-  }
-  if(p.special||endless){
-   if(!endless)p.special--;
-   p.gadgetCD=p.kit.role==0?.52f:4.f;
-   switch(p.kit.role){
-    case 0:bullets.push_back({p.eyes(),p.dir()*15+UP*.85f,p.id,19,-1,Round::Pack,0,13,3,0,0,0,rng.next()});break;
-    case 2:devices.push_back({Device::Ammo,p.p,p.id,20});break;
-    case 3:devices.push_back({Device::Sensor,p.p,p.id,26});break;
-   }
-   fx({Supply,p.p,{},0,p.id,p.kit.role});p.shield=0;
-  }
+ if(c.tap(Gadget)&&p.kit.role>=2&&p.gadgetCD<=0&&(p.special||endless)){
+  if(!endless)p.special--;
+  p.gadgetCD=4.f;
+  if(p.kit.role==2)devices.push_back({Device::Ammo,p.p,p.id,20});
+  else devices.push_back({Device::Sensor,p.p,p.id,26});
+  fx({Supply,p.p,{},0,p.id,p.kit.role});p.shield=0;
  }
  if((c.tap(Utility)||(p.kit.role==1&&c.held(Utility)))&&!p.toolCD){
   switch(p.kit.role){
@@ -301,8 +342,17 @@ void Sim::useGear(Player& p,const Command& c){
 void Sim::stepPacks(){
  for(size_t i=0;i<devices.size();){
   auto& d=devices[i];d.life-=STEP;d.pulse-=STEP;
+  if(d.kind==Device::Charge){
+   auto& owner=players[d.owner];
+   if(!owner.alive()||!owner.remoteOut)d.life=0;
+   if(d.vehicle>=0){
+    auto& v=vehicles[d.vehicle];
+    if(v.live())d.p=v.center()+v.hull(v.p,v.yaw).vec(d.offset);
+    else d.life=0;
+   }
+   if(d.life<=0)owner.remoteReady=owner.remoteOut=false;
+  }
   if(d.life<=0){
-   if(d.kind==Device::Charge)boom(d.p,6.3f,660,d.owner,19);
    devices[i]=devices.back();devices.pop_back();continue;
   }
   if(d.pulse<=0){

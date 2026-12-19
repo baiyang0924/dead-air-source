@@ -200,6 +200,42 @@ static void BuildMesh(const FString& Name,const Dict& Spec,const MatMap& Mats){
         Save(Mesh);Mesh->ClearMeshDescriptions();
     }
 }
+// Import only the new meshes, with the existing two-sided PBR master.
+void BakeHangar(){
+    FString Text;Dict Spec;
+    if(!FFileHelper::LoadFileToString(Text,*(Root()/TEXT("bake/hangar.json")))||
+       !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Spec))UE_LOG(LogTemp,Fatal,TEXT("Run Tools/hangar.py first"));
+    TexMap Textures;MatMap Mats;
+    auto* Master=LoadObject<UMaterial>(nullptr,TEXT("/Game/Field/M_Field.M_Field"));
+    if(!Master)UE_LOG(LogTemp,Fatal,TEXT("Build the field materials first"));
+    for(auto& Entry:Spec->GetObjectField(TEXT("textures"))->Values){
+        const FString Key(*Entry.Key);
+        if(!Key.StartsWith(TEXT("T_Air_")))continue;
+        auto* T=Picture(TEXT("Textures/")+Key,Root()/TEXT("bake")/(Key+TEXT(".png")),Entry.Value->AsString());
+        Textures.Add(Key,T);
+    }
+    for(auto& Entry:Spec->GetObjectField(TEXT("materials"))->Values){
+        const FString Key(*Entry.Key);
+        if(!Key.StartsWith(TEXT("I_Air_"))){
+            FString Path=TEXT("/Game/Field/Materials/")+Key+TEXT(".")+Key;
+            auto* Existing=LoadObject<UMaterialInterface>(nullptr,*Path);
+            if(!Existing)UE_LOG(LogTemp,Fatal,TEXT("Unknown detail finish %s"),*Key);
+            Mats.Add(Key,Existing);
+            continue;
+        }
+        const auto& Channels=Entry.Value->AsArray();
+        auto* MI=NewObject<UMaterialInstanceConstant>(Pkg(TEXT("Materials/")+Key),FName(*Key),RF_Public|RF_Standalone);
+        MI->SetParentEditorOnly(Master,false);
+        const TCHAR* Names[]={TEXT("Weave"),TEXT("Grain"),TEXT("ORM")};
+        for(int N=0;N<3;++N)MI->SetTextureParameterValueEditorOnly(FMaterialParameterInfo(Names[N]),Textures.FindChecked(Channels[N]->AsString()));
+        MI->PostEditChange();Save(MI);Mats.Add(Key,MI);
+    }
+    for(auto& Entry:Spec->GetObjectField(TEXT("models"))->Values){
+        const FString Key(*Entry.Key);
+        UE_LOG(LogTemp,Display,TEXT("New flight model %s"),*Key);
+        BuildMesh(Key,Entry.Value->AsObject(),Mats);
+    }
+}
 void BakeActors(){
     FString Text;Dict Spec;
     if(!FFileHelper::LoadFileToString(Text,*(Root()/TEXT("bake/field.json")))||

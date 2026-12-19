@@ -14,7 +14,7 @@ void FFieldGame::ResolveForecast(){
 void FFieldGame::Tick(APlayerController& PC,float DT){
     if(!S)return;
     DT=FMath::Clamp(DT,.0001f,.25f);
-    if(QA&&(Proof==TEXT("rides")||Proof==TEXT("patrol")||Proof==TEXT("feedback")||Proof==TEXT("wetfx")||Proof==TEXT("duskfx")))DT=tf::STEP;
+    if(QA&&(AirTest()||Proof==TEXT("rides")||Proof==TEXT("patrol")||Proof==TEXT("feedback")||Proof==TEXT("wetfx")||Proof==TEXT("duskfx")))DT=tf::STEP;
     if(MakingMovie)DT=1.f/30.f;
     Clock+=DT;
     Frames=FMath::Lerp(Frames,1.f/DT,1.f-FMath::Exp(-DT*3));
@@ -81,6 +81,7 @@ void FFieldGame::Tick(APlayerController& PC,float DT){
     }
     View(PC,Paused?0:DT);
     if(Spot&&MakingMovie)FilmCamera(PC);
+    if(QA&&(AirTest()))AirCamera(PC);
     if(QA&&Proof==TEXT("roof")&&Me().alive()){
         Camera=APromenadePawn::Site(74.375,65.875,20.5);
         Facing=FRotator(27,-83,0);
@@ -98,6 +99,9 @@ void FFieldGame::View(APlayerController& PC,float DT){
     }
     if(Paused||Page==Pg::Results)return;
     const bool Driving=Q.vehicle>=0;
+    const auto& Pass=S->flights[Q.team];
+    if(!Q.alive()||Driving||Pass.owner!=Q.id){ObservePass=false;ObserveWeight=0;}
+    ObserveWeight=tf::approach(ObserveWeight,ObservePass?1.f:0.f,DT*(ObservePass?2.75f:4.25f));
     const bool WantAim=Q.alive()&&(Driving?Cmd.held(tf::Zoom):Q.aim&&Q.raiseTime<=0);
     Zoom=tf::approach(Zoom,WantAim?1.f:0.f,DT*(WantAim?6.6f:9.2f));
     const float Z=Ease(Zoom);
@@ -116,13 +120,18 @@ void FFieldGame::View(APlayerController& PC,float DT){
         Facing.Roll=-15;Angle=81;
     }else if(Driving){
         const auto& V=S->vehicles[Q.vehicle];
-        if(V.controller()==Q.id)Pitch=FMath::Clamp(Pitch,V.rotor()?-1.39f:-.53f,1.03f);
+        if(V.controller()==Q.id)Pitch=FMath::Clamp(Pitch,V.air()?-1.39f:-.53f,1.03f);
+        if(V.jet()){
+            Yaw=V.turret;
+            Pitch=V.tilt;
+        }
         const auto Forward=tf::forward(Yaw,Pitch);
-        const bool Rotor=V.rotor();
+        const bool Rotor=V.air();
         if(Chase){
-            float Distance=Rotor?14.1f:8.7f;
+            float Distance=V.jet()?18.8f:Rotor?14.1f:8.7f;
             tf::V Anchor=V.p+tf::UP*(Rotor?2.25f:2.8f);
-            auto Delta=tf::UP*(Rotor?2.45f:1.42f)-Forward*Distance;
+            float Pad=Rotor?1.f-tf::smooth(.35f,12.f,V.p.y-S->world.ground(V.p)):0.f;
+            auto Delta=tf::UP*((V.jet()?3.76f:Rotor?2.45f:1.42f)+Pad*10.8f)-Forward*Distance*(1.f-.42f*Pad);
             const tf::V Direction=Delta.unit();
             auto H=S->world.cast(Anchor,Direction,Delta.len());
             float Clear=FMath::Max(.2f,Scene->CameraClearance(Anchor,Direction,H.t)-.27f);
@@ -132,25 +141,43 @@ void FFieldGame::View(APlayerController& PC,float DT){
                 FMath::Min(Clear,ChaseRange+DT*(4.75f+4.8f*(Clear-ChaseRange)));
             Body=Anchor+Direction*ChaseRange;
             Body.y=FMath::Max(Body.y,S->world.ground(Body)+.41f);
-            Facing=(Pos(V.port(V.weapon!=0)+Forward*44)-Pos(Body)).Rotation();
+            tf::V Focus=V.port(V.weapon!=0)+Forward*44;
+            if(Pad>0)Focus=tf::mix(Focus,V.center()+Forward*4.6f,Pad);
+            Facing=(Pos(Focus)-Pos(Body)).Rotation();
         }else{
             ChaseRange=-1;
-            Body=V.port(V.weapon!=0)+tf::UP*(Rotor?.35f:.19f);
+            Body=V.jet()?V.p+tf::UP*2.31f+tf::forward(V.yaw,V.pitch)*2.96f:V.port(V.weapon!=0)+tf::UP*(Rotor?.35f:.19f);
             Facing=Rot(Yaw,Pitch);
         }
         Facing.Roll+=V.roll/tf::DEG*(Chase?.12f:.47f);
         Facing.Pitch+=V.recoil*.54f;
-        Angle=FMath::Lerp(Chase?float(Fov)+2.f:float(Fov)-4.f,39.f,Z);
+        float Expand=V.jet()?tf::sat(V.vel.flat()/72.f)*6.f:0.f;
+        Angle=FMath::Lerp(Chase?float(Fov)+2.f+Expand:float(Fov)-4.f+Expand,39.f,Z);
     }else{
         const float Jolt=Motion*FMath::Sin(Bob*2.f);
         Body.y+=Jolt*.018f;
         Body+=tf::right(Yaw)*(.016f*Motion*FMath::Cos(Bob));
         Facing=Rot(Yaw+Q.sway,Pitch+Q.kick);
         Facing.Pitch+=.16f*Jolt;Facing.Roll=.5f*Motion*FMath::Sin(Bob)-Q.lean*8.5f;
-        const float R=Q.launcher()?1.86f:Q.kit.magnify(Q.slot);
+        const float R=Q.launcher()?1.86f:Q.designating()?2.2f:Q.kit.magnify(Q.slot);
         float Target=FMath::RadiansToDegrees(2.f*FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Fov*.5f))/R));
         Angle=FMath::Lerp(Fov+FMath::Clamp((Speed-5.2f)*1.6f,0.f,4.25f),Target,Z);
-        FP=FMath::Lerp(78.f,Q.slot?64.f:Q.launcher()?65.f:Q.kit.scope==0?58.f:47.f,Z);
+        FP=FMath::Lerp(78.f,Q.designating()?73.f:Q.launcher()?65.f:Q.slot?64.f:Q.kit.scope==0?58.f:47.f,Z);
+    }
+    if(ObserveWeight>0&&Pass.active()){
+        // Keep the operator's eyes on the ground. The held look key only
+        // turns their head; releasing it restores the player's own aim.
+        float Age=FMath::Clamp(Scene->Flights[Q.team].Cursor+DT*60.f,float(S->tick-Pass.start)-1,float(S->tick-Pass.start)+3);
+        auto At=Pass.ship(Age);
+        float T=tf::smooth(317.f,451.f,Age);
+        float Along=tf::clamp((Age-tf::Sortie::middle()-tf::Sortie::FALL)*tf::Sortie::SPEED*tf::STEP,-48.f,48.f);
+        tf::V Aim=Pass.center+tf::forward(Pass.yaw)*Along+tf::UP*4.8f;
+        auto To=tf::mix(At,Aim,T);
+        auto Look=(Pos(To)-Pos(Body)).Rotation();
+        float Weight=Ease(ObserveWeight);
+        Facing=FQuat::Slerp(Facing.Quaternion(),Look.Quaternion(),double(Weight)).Rotator();
+        float Expanded=FMath::Lerp(54.f,84.f,tf::smooth(232.f,406.f,Age));
+        Angle=FMath::Lerp(Angle,Expanded,Weight);
     }
     if(P.AllowSway){
         float A=Rumble*.67f+FMath::Clamp(Q.stun*.53f,0.f,1.2f);
@@ -191,6 +218,7 @@ void FFieldGame::Events(float DT){
             if(E.type==tf::Hit){HitAt=Clock;Chime(3,.48f);}
             if(E.type==tf::Kill){FragAt=Clock;Alert(TEXT("击败   ")+Name(E.b));Chime(4);}
             if(E.type==tf::Revive)Alert(TEXT("救援   ")+Name(E.b));
+            if(E.type==tf::Supply&&E.b==10)Alert(TEXT("空中支援已确认"));
             if(E.type==tf::Supply&&E.b==9)Alert(TEXT("载具已补给"));
             if(E.type==tf::Beacon)Alert(TEXT("已标记目标"));
         }

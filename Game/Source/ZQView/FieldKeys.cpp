@@ -6,13 +6,14 @@ namespace {
         static const TArray<FCommandKey> Layout={
             {EKeys::W,TEXT("前进")},{EKeys::S,TEXT("后退")},{EKeys::A,TEXT("左移")},{EKeys::D,TEXT("右移")},
             {EKeys::LeftShift,TEXT("向前冲刺")},{EKeys::SpaceBar,TEXT("跳跃、越障、刹车或上升")},
-            {EKeys::LeftControl,TEXT("蹲下、滑铲或直升机下降")},{EKeys::C,TEXT("蹲下或滑铲 · 备用键")},{EKeys::Z,TEXT("按住趴下")},
+            {EKeys::LeftControl,TEXT("蹲下、滑铲或飞行下降")},{EKeys::C,TEXT("蹲下或滑铲 · 备用键")},{EKeys::Z,TEXT("按住趴下")},
             {EKeys::LeftMouseButton,TEXT("开火或使用手持装备")},{EKeys::RightMouseButton,TEXT("按住瞄准")},{EKeys::One,TEXT("主武器或车载主炮")},
             {EKeys::Two,TEXT("副武器或车载机枪")},{EKeys::R,TEXT("换弹或在基地按住补给")},{EKeys::B,TEXT("切换射击模式")},
-            {EKeys::G,TEXT("取出手雷")},{EKeys::Three,TEXT("兵种装备或取出发射器")},{EKeys::Four,TEXT("辅助工具，维修时按住")},
-            {EKeys::F,TEXT("救援、进入或离开载具")},{EKeys::X,TEXT("换座，炮塔席优先操控")},{EKeys::V,TEXT("切换驾驶视角")},
-            {EKeys::Q,TEXT("向左探头")},{EKeys::E,TEXT("向右探头")},{EKeys::MiddleMouseButton,TEXT("标记目标")},
-            {EKeys::M,TEXT("按住查看全图")},{EKeys::Tab,TEXT("按住查看计分板")},{EKeys::H,TEXT("隐藏或显示界面")}
+            {EKeys::G,TEXT("取出手雷")},{EKeys::Three,TEXT("取出兵种装备")},{EKeys::Four,TEXT("辅助工具，维修时按住")},
+            {EKeys::F,TEXT("救援、进入或离开载具")},{EKeys::X,TEXT("换座，炮塔席优先操控")},{EKeys::V,TEXT("驾驶视角或按住观察空援")},
+            {EKeys::Q,TEXT("左探头或左转轰炸线")},{EKeys::E,TEXT("右探头或右转轰炸线")},{EKeys::MiddleMouseButton,TEXT("标记目标")},
+            {EKeys::M,TEXT("按住查看全图")},{EKeys::Tab,TEXT("按住查看计分板")},{EKeys::H,TEXT("隐藏或显示界面")},
+            {EKeys::Five,TEXT("取出空中支援标记器")}
         };
         return Layout;
     }
@@ -59,7 +60,16 @@ FString FFieldGame::WriteKeys()const{
 }
 bool FFieldGame::ReadKeys(const FString& Data){
     TArray<FString> List;
-    if(Data.ParseIntoArray(List,TEXT("|"),false)!=FieldControls().Num())return false;
+    Data.ParseIntoArray(List,TEXT("|"),false);
+    if(List.Num()==27){
+        // Preserve legacy bindings, even if the player already uses 5.
+        for(const auto& Candidate:{EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero}){
+            if(!List.Contains(Candidate.ToString())){List.Add(Candidate.ToString());break;}
+        }
+        if(List.Num()==27)for(const auto& Candidate:AllowedKeys())
+            if(!List.Contains(Candidate.ToString())){List.Add(Candidate.ToString());break;}
+    }
+    if(List.Num()!=FieldControls().Num())return false;
     TMap<FKey,FKey> Tmp;
     for(int I=0;I<List.Num();++I){
         auto* Value=AllowedKeys().FindByPredicate([&](const FKey& Key){return Key.ToString()==List[I];});
@@ -91,8 +101,8 @@ void tideui::View::Help(){
         const int X=68+502*Col;
         Text(X,196,Columns[Col],25,White,Strong);
         Rect(X,227,454,1,Rule);
-        for(int Row=0;Row<9;++Row){
-            const int I=Col*9+Row,Y=261+54*Row;
+        for(int Row=0;Row<(Col==1?10:9);++Row){
+            const int I=Row==9?27:Col*9+Row,Y=255+49*Row;
             auto& Key=FieldControls()[I];
             const bool Hot=Hit(shore::Assign+I,X,Y-23,454,46);
             const bool Altered=Key.Default!=G.KeyFor(Key.Default);
@@ -103,9 +113,12 @@ void tideui::View::Help(){
             if(Hot)Chevron(X+434,Y,1,Sky);
         }
     }
-    Text(68,750,FString::Printf(TEXT("手雷与发射器取出后按 %s 使用，按 %s 或 %s 取消。突击兵按 %s 投放炸药，再按一次引爆。倒地时按 %s 放弃等待救援。"),
-        *G.KeyName(EKeys::LeftMouseButton),*G.KeyName(EKeys::One),*G.KeyName(EKeys::Two),*G.KeyName(EKeys::Three),*G.KeyName(EKeys::SpaceBar)),17,Paper);
-    Text(68,788,TEXT("滚轮切换武器。菜单快捷键保持固定，回车确认部署，规则页按 V 预览天气，部署页按 I 检视装备。"),16,Ash);
+    Text(68,750,FString::Printf(TEXT("%s 取出兵种装备，%s 发射或投掷。炸药投出并就绪后，再点 %s 起爆。%s / %s 收回当前装备。"),
+        *G.KeyName(EKeys::Three),*G.KeyName(EKeys::LeftMouseButton),*G.KeyName(EKeys::LeftMouseButton),
+        *G.KeyName(EKeys::One),*G.KeyName(EKeys::Two)),17,Paper);
+    Text(68,788,FString::Printf(TEXT("%s 取出空中支援标记器，%s / %s 旋转轰炸线，%s 确认。倒地按 %s 放弃救援。部署页按 I 检视装备。"),
+        *G.KeyName(EKeys::Five),*G.KeyName(EKeys::Q),*G.KeyName(EKeys::E),*G.KeyName(EKeys::LeftMouseButton),
+        *G.KeyName(EKeys::SpaceBar)),16,Ash);
     Bottom(TEXT("F1    自由与房主选项       /       F11    全屏       /       F12    截图       /       ESC    返回"));
     if(FieldControls().IsValidIndex(G.Rebinding)){
         Fill(With(Ink,.84f));

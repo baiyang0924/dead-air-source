@@ -3,6 +3,7 @@
 #include "Engine/StaticMesh.h"
 #include "Components/PointLightComponent.h"
 #include "Math/RotationMatrix.h"
+#include "Components/DecalComponent.h"
 
 float FFieldScene::Exposure()const{
     const float Light[]={1.f,.39f,.64f,.186f,.104f,.375f,.016f,.30f,.146f,.36f};
@@ -80,6 +81,40 @@ void FFieldScene::Sprite(tf::V At,tf::V Velocity,int Type,float Radius,float Lif
     B.Mat->SetVectorParameterValue(TEXT("Tint"),Hue);
     B.Plane->SetVisibility(Delay<=0);
 }
+// A shallow, pooled projection only on the ground at real hit positions.
+// Keep it off roofs, suspended impacts, characters and moving vehicles.
+void FFieldScene::MarkGround(tf::V At,float Size,uint32 Seed){
+    if(!Scorch)return;
+    auto& B=Marks[NextMark++%UE_ARRAY_COUNT(Marks)];
+    if(!B.Shape){
+        B.Mat=Keep(UMaterialInstanceDynamic::Create(Scorch,&P));
+        B.Shape=Make<UDecalComponent>();
+        B.Shape->SetVisibility(false);
+        B.Shape->DecalSize=FVector::OneVector;
+        B.Shape->SetFadeScreenSize(.0015f);
+        B.Shape->SetDecalMaterial(B.Mat);
+    }
+    tf::Rng R(Seed|1);B.Age=0;B.Life=R.range(37.f,58.f);
+    float Span=Size*R.range(.68f,.94f);
+    B.Mat->SetScalarParameterValue(TEXT("ScorchAmount"),.93f);
+    B.Mat->SetScalarParameterValue(TEXT("Variation"),R.range(-29.f,32.f));
+    FRotator Rot(-90.,R.range(0,360),0.);
+    B.Shape->SetWorldTransform(FTransform(Rot,shore::Pos(At),FVector(34.,Span*100.,Span*R.range(81.f,117.f))));
+    B.Shape->SetVisibility(true);
+}
+void FFieldScene::ClearScorch(){
+    NextMark=0;
+    for(auto& B:Marks){B.Life=0;if(B.Shape)B.Shape->SetVisibility(false);}
+}
+void FFieldScene::UpdateScorch(float DT){
+    float Weather=1.f+RainWeight*.83f+SnowWeight*1.5f;
+    for(auto& B:Marks)if(B.Life>0){
+        B.Age+=DT*Weather;
+        if(B.Age>=B.Life){B.Shape->SetVisibility(false);B.Life=0;}
+        else if(B.Age>B.Life*.69f)
+            B.Mat->SetScalarParameterValue(TEXT("ScorchAmount"),.93f*(1.f-tf::smooth(.69f,1.f,B.Age/B.Life)));
+    }
+}
 void FFieldScene::Explosion(const tf::Effect& E,float Dist){
     using namespace tf;
     Rng R(E.seed|1);
@@ -97,12 +132,28 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
         Sprite(C,tf::UP*2.86f,1,Size*1.97f,4.9f,.7f,1.25f,Soot,.24f);
         return;
     }
+    if(Large&&FMath::Abs(E.p.y-Ground)<.72f)
+        MarkGround(E.p.xz()+tf::UP*Ground,Size,E.seed);
     if(Dist<146)Glow(shore::Pos(C+tf::UP*.74f+Back*.63f),Size*2.65f,
         (165000+Size*110000)*Exposure(),Large?.53f:.27f);
     // Stagger the shock flash and off-centre fuel pockets. Each has independent
     // parallax, drag and lift, with secondary sparks following curved paths.
     Sprite(C+tf::UP*.22f,tf::UP*(Size*.38f)+Back*.55f,0,Size*1.62f,Large?.93f:.51f,1.09f,1,Ignition);
-    int Lobes=Close?6:Large?3:2;
+    const bool Pass=E.b==SUPPORT_WEAPON;
+    // A rolling wall of separate columns retains silhouettes down the pass.
+    // Avoid exhausting all smoke slots on the first few closely spaced hits.
+    if(Pass){
+        V Drift=R.dir()*R.range(1.3f,2.7f);
+        for(int I=0;I<3;I++){
+            float H=float(I)+R.range(0.f,.37f);
+            V Lift=Drift+tf::UP*(5.8f+4.2f*H);
+            Sprite(C+Drift*.3f+tf::UP*H*1.78f,Lift,1,Size*(1.25f+.22f*H),
+                5.4f+H*.58f,.75f+.1f*H,.83f,Column,.26f+.137f*H);
+            Sprite(C+Drift*.44f+tf::UP*.79f*H,Lift*.96f,0,Size*(1.21f+.28f*H),
+                1.68f+.18f*H,1.19f,1.03f,Jet,.21f*H);
+        }
+    }
+    int Lobes=Pass?2:Close?6:Large?3:2;
     for(int I=0;I<Lobes;I++){
         V Out=forward((I+R.range(-.19f,.19f))*TAU/Lobes);
         V Velocity=(Out*R.range(.21f,.70f)+Back*.31f+tf::UP*R.range(.23f,.87f))*Size;
@@ -112,7 +163,7 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
         if(I<3&&Large)Sprite(Loc,Velocity*.64f+tf::UP*.55f,2,Size*R.range(.54f,.82f),
             R.range(.71f,1.27f),R.range(.63f,1.08f),.94f,Jet,Delay+.12f);
     }
-    int Clouds=Close?12:Large?7:4;
+    int Clouds=Pass?1:Close?12:Large?7:4;
     for(int I=0;I<Clouds;I++){
         V Out=R.dir();
         V Velocity=(Out*R.range(.17f,.78f)+tf::UP*R.range(.39f,1.46f)+Back*.16f)*Size;
@@ -120,10 +171,10 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
         float Delay=R.range(.028f,.32f);
         int Layer=I%3==0?Column:Soot;
         Sprite(C+Out*R.range(.12f,.37f)*Size,Velocity,1,Span,
-            R.range(2.92f,5.62f)*(Large?1.f:.58f),R.range(.48f,.97f),R.range(1.1f,1.65f),Layer,Delay);
+            R.range(2.92f,5.62f)*(Large?1.f:.58f),R.range(.48f,.97f),Pass?.81f:R.range(1.1f,1.65f),Layer,Delay+(Pass?.16f:0.f));
     }
     if(Low){
-        int N=Close?15:7;
+        int N=Pass?4:Close?15:7;
         for(int I=0;I<N;I++){
             V Dir=forward(TAU*(I+R.range(-.15f,.15f))/N);
             V Foot=E.p+Dir*(Size*.24f);
@@ -137,7 +188,7 @@ void FFieldScene::Explosion(const tf::Effect& E,float Dist){
         for(int I=0;I<4;I++)Sprite(C,R.dir()*2.8f+tf::UP*5.f,1,Size*1.47f,1.96f,1.5f,.69f,Vapour,.08f*I);
     }
     if(Dist>158)return;
-    const int SparksCount=Close?72:Near?29:14;
+    const int SparksCount=Pass?17:Close?72:Near?29:14;
     for(int I=0;I<SparksCount;I++){
         V Fan=R.dir()*R.range(.79f,1.57f)+Back*R.range(.22f,1.17f)+tf::UP*R.range(.18f,1.84f);
         V Launch=Fan.unit()*(R.range(9.f,26.f)+Size*1.28f);
@@ -173,7 +224,7 @@ void FFieldScene::Event(const tf::Effect& E){
     bool Own=E.a==S.localId;
     auto Eye=From(G.Camera);
     float Dist=(Eye-E.p).len();
-    if(Dist>275.f&&E.type!=tf::Shot)return;
+    if(Dist>275.f&&E.type!=tf::Shot&&!(E.type==tf::Blast&&E.b==tf::SUPPORT_WEAPON))return;
     tf::Rng R(E.seed|1);
     if(E.type==tf::FixtureFX){
         if(!S.world.fixture(E.a)||Dist>108.f)return;
@@ -210,14 +261,15 @@ void FFieldScene::Event(const tf::Effect& E){
         }
         if(!Suppressed){
             if(Dist<30.f)Glow(Pos(Muzzle),Heavy?5.4f:2.4f,(Heavy?185000.f:16500.f)*Exposure(),Heavy?.177f:.083f);
-            Sprite(Muzzle+E.v*.085f,E.v*.6f,0,Heavy?1.52f:Own?.21f:.48f,Heavy?.132f:.082f,Heavy?1.28f:.88f);
+            Sprite(Muzzle+E.v*.085f,E.v*.6f,0,Heavy?(Own&&!VehicleGun?.56f:1.52f):Own?.21f:.48f,Heavy?.132f:.082f,Heavy?1.28f:.88f);
         }
         if((Heavy||R.f()<.37f)&&Dist<80.f)Sprite(Muzzle+tf::UP*.085f,tf::UP*(Heavy?1.37f:.56f)+E.v*.45f,
-            1,Heavy?1.96f:.48f,Heavy?.94f:.56f,1.09f,Heavy?.67f:1.f);
+            1,Heavy?(Own&&!VehicleGun?.79f:1.96f):.48f,Heavy?.94f:.56f,1.09f,Heavy?.67f:1.f);
         return;
     }
     if(E.type==tf::Tracer){
-        if(E.b==18||E.b==19){
+        if(E.b==19){if(Dist<86.f)Thrown(E);return;}
+        if(E.b==18){
             if(Dist<50.f&&(E.seed+S.tick)%2==0)Eject(E.v,(E.v-E.p)*13.f,9,1.f,.049f);
             return;
         }
@@ -225,6 +277,10 @@ void FFieldScene::Event(const tf::Effect& E){
         return;
     }
     if(E.type==tf::Blast||E.type==tf::Destroyed){
+        if(E.type==tf::Blast&&(E.b==20||E.b==21)){
+            for(auto& T:Tracks)if(T.Gun==E.b&&!T.Nodes.IsEmpty()&&(T.Nodes.Last().P-E.p).len2()<tf::sq(1.7f))
+                T.Stopped=true;
+        }
         Explosion(E,Dist);
         return;
     }
@@ -251,6 +307,7 @@ void FFieldScene::Event(const tf::Effect& E){
     }
 }
 void FFieldScene::Effects(float DT){
+    UpdateScorch(DT);
     using namespace shore;
     for(auto& F:Sparks)if(F.Life>0){
         F.Life-=DT;
@@ -317,7 +374,7 @@ void FFieldScene::Effects(float DT){
         if((From(G.Camera)-Item.p).len2()>10000)continue;
         if(Items.Num()==Count)Items.Add(NewMesh());
         auto*& ModelItem=Items[Count++];
-        static constexpr const TCHAR* GearMeshes[]={TEXT("D_Ammo"),TEXT("D_Aid"),TEXT("D_Scanner"),TEXT("D_Pack")};
+        static constexpr const TCHAR* GearMeshes[]={TEXT("D_Ammo"),TEXT("D_Aid"),TEXT("D_Scanner"),TEXT("W_Satchel")};
         SetMesh(ModelItem,GearMeshes[FMath::Clamp(int(Item.kind),0,3)]);
         ModelItem->SetWorldTransform(FTransform(FRotator(0,Item.kind==tf::Device::Charge?0:23*Item.owner+28,0),Pos(Item.p)));
     }

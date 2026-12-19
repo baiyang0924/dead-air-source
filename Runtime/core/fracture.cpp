@@ -64,8 +64,8 @@ bool World::impact(int id,V pos,float amount,U32 seed,bool splash,float radius,V
  state(id,s,true);
  return true;
 }
-void World::explode(V pos,float radius,float power,U32 seed,V dir,bool dig){
- nBlast++;effects.push_back({Blast,pos,dir,seed,0,0,radius});
+void World::explode(V pos,float radius,float power,U32 seed,V dir,bool dig,int source){
+ nBlast++;effects.push_back({Blast,pos,dir,seed,0,source,radius});
  struct Imp{int id;V p;float amount,r;};
  vector<Imp> hits;
  for(int id:unique({pos,{radius,radius,radius}})){

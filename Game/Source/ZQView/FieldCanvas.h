@@ -42,7 +42,10 @@ namespace tideui {
     inline FString Letter(int I){return FString::Chr(TCHAR(65+I));}
     inline FString Points(int Score){return FString::Printf(TEXT("%03d"),Score);}
     inline FString AimName(const tf::Player& Q){
-        if(Q.launcher())return TEXT("工程发射器");
+        if(Q.launcher())return TEXT("肩扛火箭筒");
+        if(Q.satchel())return TEXT("遥控炸药");
+        if(Q.detonator())return TEXT("遥控起爆器");
+        if(Q.designating())return TEXT("空中支援标记器");
         if(Q.carrying())return TEXT("破片手雷");
         return Q.spec().name;
     }
@@ -193,6 +196,7 @@ namespace tideui {
         void Score(bool Result);
         void Chart(double X,double Y,double W,double D,int Mode,int Zoom);
         void Reticle();
+        void Support();
         void Instruments(const tf::Vehicle& Ride);
         void Radar();
         void Marks();

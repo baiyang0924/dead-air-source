@@ -1,8 +1,8 @@
 #include "sim.hpp"
 namespace tf {
-Nav::Nav():solid(N),cost(N),mark(N),parent(N),g(N),visited(N),closed(N){}
+Nav::Nav():solid(N),cost(N),mark(N),room(N),traffic(N),parent(N),g(N),visited(N),closed(N){}
 void Nav::fill(const World& w,int id){
- V p=pos(id);
+ V p=pos(id);room[id]=0;
  if(id<NX||id>=N-NX||id%NX==0||id%NX==NX-1){solid[id]=1;cost[id]=255;return;}
  p.y=w.ground(p);
  float step=std::abs(p.y);
@@ -22,6 +22,12 @@ void Nav::fill(const World& w,int id){
   step+=.18f;
  }
  bool narrow=w.blocked({p+UP*1.4f,{2.6f,1.18f,2.6f}},-1,nullptr,true);
+ if(!narrow){
+  // A pivoting hull needs more room than a vehicle on a straight. Keep
+  // narrow roads usable but prefer turns with real clearance.
+  room[id]=w.blocked({p+UP*1.4f,{3.55f,1.21f,3.55f}},-1,nullptr,true)?1:
+    w.blocked({p+UP*1.4f,{4.68f,1.21f,4.68f}},-1,nullptr,true)?2:3;
+ }
  int extra=door?13:step>.48f?int(10*step+2):w.zoneAt(p.x,p.z)==Road::Lawn?1:0;
  cost[id]=U8(extra|(narrow?128:0));
 }
@@ -47,9 +53,9 @@ void Nav::rebuild(const World& w){
   }
  }
  consumed=w.changes.size();version++;
- if(!pristineSolid.empty()&&w.changes.empty()){solid=pristineSolid;cost=pristineCost;return;}
+ if(!pristineSolid.empty()&&w.changes.empty()){solid=pristineSolid;cost=pristineCost;room=pristineRoom;return;}
  for(int i=0;i<N;i++)fill(w,i);
- if(w.changes.empty()){pristineSolid=solid;pristineCost=cost;}
+ if(w.changes.empty()){pristineSolid=solid;pristineCost=cost;pristineRoom=room;}
 }
 void Nav::update(const World& w){
  if(consumed>w.changes.size()){rebuild(w);return;}
@@ -63,7 +69,7 @@ void Nav::update(const World& w){
    auto& q=w.parts[c.id];if(q.lo().y>3.1f||(!c.state.missing&&q.kind!=Kind::Door))continue;
    p=q.c;h=q.h;
   }
-  int a=idx(p-h-V{3.6f,0,3.6f}),b=idx(p+h+V{3.6f,0,3.6f});
+  int a=idx(p-h-V{5.6f,0,5.6f}),b=idx(p+h+V{5.6f,0,5.6f});
   for(int z=a/NX;z<=b/NX;z++)for(int x=a%NX;x<=b%NX;x++){
    int i=z*NX+x;if(!mark[i]){work.push_back(i);mark[i]=1;}
   }

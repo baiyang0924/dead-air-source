@@ -17,7 +17,9 @@ UPackage* Pkg(const FString& Name);
 void Save(UObject* Object);
 UTexture2D* Picture(const FString& Name,const FString& Filename,const FString& Use);
 void BakeActors();
+void BakeHangar();
 void BakeTrails();
+void BakeScorch();
 void BakeParticles(UTexture2D* DefaultSheet=nullptr);
 struct Graph
 {

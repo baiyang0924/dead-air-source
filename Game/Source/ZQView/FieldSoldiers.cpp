@@ -101,6 +101,7 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     }
     if(!Man.Body){
         auto* C=Make<UPoseableMeshComponent>();
+        C->SetReceivesDecals(false);
         C->SetSkinnedAssetAndUpdate(Ranger,true);
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetGenerateOverlapEvents(false);
@@ -133,12 +134,12 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     else if(!Q.grounded)Pose=6;
     else if(Q.height<.97f)Pose=Moving?9:8;
     else if(Q.load>0)Pose=11;
-    else if(Q.carrying()&&Q.commitTime>0&&!Q.launcher())Pose=12;
+    else if(Q.throwable()&&Q.commitTime>0)Pose=12;
     else if(Q.height<1.46f)Pose=Ads?(Moving?5:4):(Moving?21:20);
     else if(Speed>6.2f)Pose=Ads?3:19;
     else if(Speed>3.7f)Pose=Ads?2:17;
     else Pose=Ads?(Moving?1:0):(Moving?18:16);
-    const int WeaponID=Q.carrying()?(Q.launcher()?19:18):Q.gun();
+    const int WeaponID=Q.carrying()?(Q.launcher()?19:Q.satchel()?20:Q.detonator()?21:Q.designating()?22:18):Q.gun();
     const int Support=WeaponID<16?Q.kit.grip:0;
     int WeaponKey=WeaponID+(Q.kit.scope+Q.kit.muzzle*3+Support*9+Q.kit.mag*27)*24;
     bool Change=WeaponKey!=Man.Gun;
@@ -210,18 +211,21 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     FVector Grip=RH+FVector(5.6,-3.2,-3.1);
     if(Pose==9||Pose==8)Grip=RH+FVector(2,-2,1);
     FRotator Aim(FMath::Clamp(Man.Pitch/tf::DEG,-51.f,53.f)+Lower+(Time<Man.Volley?1.15f:0.f),Ads?-3.f:-8.f,Pose==11?35.f:0.f);
-    if(LivePose&&Pose!=11&&WeaponID!=18){
+    if(LivePose&&Pose!=11&&(WeaponID<18||WeaponID==19)){
         FVector Shoulder=Global[9].GetLocation();
         FVector High=Global[6].GetLocation()+Aim.RotateVector(FVector(Q.slot?21:11.8,6.1,Q.slot?1.4:-1.15));
         FVector Low=Shoulder+Aim.RotateVector(FVector(27,-8,-7.8));
         Grip=FMath::Lerp(Low,High,double(Ready));
         if(Pose==8)Grip.Z=FMath::Max(Grip.Z,24.);
-        if(WeaponID==19)Grip.Z-=7;
+        if(WeaponID==19){
+            Grip.Z-=7+14*Ease(Q.raiseTime/Q.raiseDuration());
+            Aim.Roll-=22.f*tf::smooth(.1f,.6f,Q.recovery);
+        }
     }
     FTransform Relative(Aim,Grip);
     FString Name=Guns[Q.gun()];
     const auto Spec=Specs.FindRef(Name);
-    if(LivePose&&Pose!=11&&WeaponID!=18){
+    if(LivePose&&Pose!=11&&(WeaponID<18||WeaponID==19)){
         auto AttachHand=[&](int Hand,FVector Offset){
             TwoBone(Global,Bone.GetData(),Hand-2,Relative.TransformPosition(Offset),1.f);
             FQuat Fit=Global[Hand-1].GetRotation().Inverse()*Relative.GetRotation()*Grips[Hand];
@@ -257,8 +261,10 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
     }
     if(Change){
         Man.Gun=WeaponKey;
-        SetMesh(Man.Firearm[0],WeaponID==19?TEXT("W_Launcher"):WeaponID==18?TEXT("W_Grenade"):Firearms[WeaponID][0]);
-        SetMesh(Man.Firearm[1],WeaponID<18?Magazine(WeaponID,Q.kit.mag):FString());
+        SetMesh(Man.Firearm[0],WeaponID==22?TEXT("W_Pointer"):WeaponID==21?TEXT("W_Trigger"):
+            WeaponID==20?TEXT("W_Satchel"):WeaponID==19?TEXT("W_Launcher"):WeaponID==18?TEXT("W_Grenade"):Firearms[WeaponID][0]);
+        SetMesh(Man.Firearm[1],WeaponID==21?FString(TEXT("W_Switch")):WeaponID==19?FString(TEXT("W_TubeRing")):
+            WeaponID<18?Magazine(WeaponID,Q.kit.mag):FString());
         SetMesh(Man.Firearm[2],WeaponID<18?Firearms[WeaponID][2]:FString());
         bool Rifle=WeaponID<16;
         SetMesh(Man.Firearm[3],!Rifle?FString():OpticName(WeaponID,Q.kit.scope));
@@ -266,9 +272,9 @@ void FFieldScene::Animate(shore::Trooper& Man,const tf::Player& Q,float DT){
         SetMesh(Man.Firearm[5],shore::Firearm::Handle(Support));
     }
     const auto GripPose=Relative*Base;
-    const bool HasGun=Q.alive()&&Distance<175;
+    const bool HasGun=Q.alive()&&Distance<175&&!(Q.throwable()&&Q.recovery>0);
     for(int J=0;J<3;++J)if(auto* Part=Man.Firearm[J]){
-        bool Active=J==0||(WeaponID<18&&!Firearms[WeaponID][J].IsEmpty());
+        bool Active=J==0||(J==1&&(WeaponID==19||WeaponID==21))||(WeaponID<18&&!Firearms[WeaponID][J].IsEmpty());
         Part->SetVisibility(HasGun&&Active);
         if(HasGun&&Active){
             auto Fit=GripPose;

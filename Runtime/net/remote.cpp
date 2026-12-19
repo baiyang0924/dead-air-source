@@ -136,6 +136,7 @@ void Remote::advance(float dt){
   auto& t=vtween[v.id];if(!t.at)continue;
   float f=1-std::exp(-dt*18);
   V before=v.p;v.p=mix(v.p,t.dst,f);v.yaw=angleLerp(v.yaw,t.yaw,f);v.turret=angleLerp(v.turret,t.turret,f);
+  if(v.air()&&s.phase==Phase::Playing&&lastTick<t.at+6)t.dst+=v.vel*min(dt,.033f);
   v.travel+=(v.p-before).flat();
   v.recoil=max(0.f,v.recoil-dt/.49f);v.rattle=max(0.f,v.rattle-dt/.117f);
  }

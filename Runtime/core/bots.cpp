@@ -15,8 +15,15 @@ int Sim::decideGoal(int id)const{
  }
  // Count commitments as well as boots on the point. Counting only arrivals
  // makes an entire team run to the same empty circle on the opening tick.
- int assigned[FLAGS]={},alive=0;
+ // A pilot assigned to provide cover does not take a ground slot. Actual
+ // occupants near the ground still count through f.units below.
+ const bool flying=p.vehicle>=0&&vehicles[p.vehicle].air();
+ int assigned[FLAGS]={},pilots[FLAGS]={},alive=0;
  for(auto& q:players)if(q.alive()&&p.team==q.team&&q.id!=id){
+  if(!flying&&q.vehicle>=0&&vehicles[q.vehicle].air()){
+   if(!q.human&&brains[q.id].goal>=0)pilots[brains[q.id].goal]++;
+   continue;
+  }
   alive++;
   if(q.human){
    for(int i=0;i<FLAGS;i++)if((points[i].p-q.p).flat2()<sq(28.f))assigned[i]++;
@@ -24,7 +31,8 @@ int Sim::decideGoal(int id)const{
  }
  int load=max(1,(alive+6)/7);
  int choice=FLAGS/2;float best=1e9f;
- int focus=(p.squad*5+3*p.team+int(time/84))%FLAGS;
+ int focus=(p.squad*5+int(time/84))%FLAGS;
+ if(p.team)focus=FLAGS-1-focus;
  for(int i=0;i<FLAGS;i++){
   auto& f=points[i];
   bool own=f.owner==p.team,defend=own&&f.units[1-p.team]>0;
@@ -32,7 +40,7 @@ int Sim::decideGoal(int id)const{
   int slots=defend?load+1:own?max(1,load/3):load;
   float d=(f.p-p.p).flat();
   float weight=own?(defend?-32.f:76.f):f.owner<0?-13.f:0.f;
-  weight+=committed*14.f+max(0,committed-slots+1)*57.f;
+  weight+=pilots[i]*6.f+committed*14.f+max(0,committed-slots+1)*57.f;
   weight+=min(d,420.f)*(p.vehicle>=0?.19f:.31f);
   if(focus==i)weight-=38.f;
   if(i==b.goal)weight-=d<20?31.f:20.f;
@@ -45,16 +53,16 @@ int Sim::decideGoal(int id)const{
 }
 int Sim::findRide(const Player& p,bool atBase)const{
  if(p.human||p.vehicle>=0)return -1;
- bool claimed[BASE_VEH]={};int used=0;
+ bool claimed[BASE_VEH]={};int used=0,airborne=0;
  for(auto& q:players)if(q.alive()&&q.team==p.team&&q.id!=p.id){
-  if(q.vehicle>=0&&q.seat==0)used++;
+  if(q.vehicle>=0&&q.seat==0){used++;airborne+=vehicles[q.vehicle].air();}
   else if(!q.human&&brains[q.id].ride>=0&&brains[q.id].ride<BASE_VEH&&brains[q.id].rideUntil>time){
-   claimed[brains[q.id].ride]=true;used++;
+   claimed[brains[q.id].ride]=true;used++;airborne+=vehicles[brains[q.id].ride].air();
   }
  }
  // Keep seats for people, and leave infantry on the ground in smaller games.
  int size=teamSize(p.team);
- int maxDrivers=clamp((size+4)/5,1,5);
+ int maxDrivers=clamp((size+3)/4,1,9);
  if(size<=5)maxDrivers=1;
  if(used>=maxDrivers)return -1;
  V start=atBase?world.bases[p.team]:p.p;
@@ -63,18 +71,28 @@ int Sim::findRide(const Player& p,bool atBase)const{
   auto& v=vehicles[i];
   if(claimed[i]||v.unavailable>0||!v.live()||v.team!=p.team||!v.empty()||v.mount<=6||v.hp<42||(!v.shells&&!v.belt))continue;
   float d=(v.p-start).flat();
-  if(d>(atBase?52.f:42.f)||std::abs(v.p.y-start.y)>3.15f||std::abs(v.speed)>4.f)continue;
+  if(d>(atBase?86.f:52.f)||std::abs(v.p.y-start.y)>3.15f||std::abs(v.speed)>4.f)continue;
   bool reserved=false;
   for(auto& q:players)if(q.active&&q.human&&q.team==p.team&&q.vehicle<0){
-   if((q.alive()&&(v.p-q.p).flat2()<sq(8.5f))||((i%6==0||v.rotor())&&v.vacant<9.f)){reserved=true;break;}
+   if((q.alive()&&(v.p-q.p).flat2()<sq(8.5f))||(((i<12&&i%6==0)||v.rotor()||v.jet()&&i%4==2)&&v.vacant<9.f)){reserved=true;break;}
   }
   if(reserved)continue;
   // In a four-person squad a single pilot could monopolise the only driver
   // slot. Rotate the preferred type at each vacancy without ejecting anyone.
-  float bias=v.rotor()?-26:v.kind==Drive::Crawler?-10:v.kind==Drive::Carrier?8:0;
+  float bias=v.jet()?-39.f:v.rotor()?-28.f:v.kind==Drive::Crawler?-10:v.kind==Drive::Carrier?8:0;
   if(size<=5){
-   int preferred=(int(time/68.f)+p.team+int(rules.seed%4))%4;
-   bias=int(v.kind)==preferred?-34.f:0.f;
+   // Alternate ground and air. Choose a new preference only for a free
+   // seat, never pull somebody out of a vehicle to satisfy the rotation.
+   static constexpr Drive choices[]={Drive::Crawler,Drive::Gunship,Drive::Carrier,Drive::Jet,
+                                     Drive::Infantry,Drive::Scout,Drive::Crawler,Drive::Rotor};
+   int turn=(int(time/68.f)+p.team+int(rules.seed%8))%8;
+   bias=v.kind==choices[turn]?(atBase?-72.f:-34.f):0.f;
+  }
+  if(rules.mode==Mode::Conquest&&size>5){
+   // Both aircraft and ground drivers have a role on a broad front.
+   // Include crews on the way to their vehicles. No mandatory waiting
+   // when the preferred category is damaged or away from the base.
+   if(v.air()&&2*airborne>=maxDrivers)bias+=85.f;
   }
   float cost=d+bias-min(30.f,v.vacant*.64f)+noise(139*p.id+i)*6;
   if(cost<best){pick=i;best=cost;}
@@ -83,8 +101,11 @@ int Sim::findRide(const Player& p,bool atBase)const{
 }
 void Sim::route(Player& p,Brain& b,V goal,bool driving){
  b.objective=goal;b.cursor=0;b.nav=nav.version;
- if(driving&&vehicles[p.vehicle].rotor())b.path={goal};
- else b.path=nav.find(p.p,goal,driving);
+ if(driving&&vehicles[p.vehicle].air())b.path={goal};
+ else if(driving){
+  b.path=nav.road(vehicles[p.vehicle],vehicles,goal);b.rethinkDrive=time+1.1f;
+  b.nextScan=0;
+ }else b.path=nav.find(p.p,goal,false);
  if(b.path.empty())b.path={goal};
  metrics.repaths++;
 }
@@ -95,18 +116,24 @@ void Sim::decide(Player& p,Brain& b){
  float best=1e7f;
  V eye=p.eyes();bool driving=p.vehicle>=0;
  if(driving)eye=vehicles[p.vehicle].center()+UP*(vehicles[p.vehicle].dims().y*.68f);
- float sight=driving?137.f:(p.kit.role==3?115.f:87.f);
+ float sight=driving?(vehicles[p.vehicle].jet()?263.f:vehicles[p.vehicle].rotor()?166.f:137.f):(p.kit.role==3?115.f:87.f);
  for(auto& q:players)if(q.alive()&&q.team!=p.team&&q.shield<=0){
   V dest=q.vehicle>=0?vehicles[q.vehicle].center():q.chest();
   float d=(dest-eye).len2();if(d>sq(sight))continue;
   float score=d*(q.id==previous?.61f:1.f)*(q.vehicle>=0&&(p.kit.role==1||driving)?.44f:1.f)*(q.tag>0?.8f:1.f);
+  if(driving&&vehicles[p.vehicle].jet()){
+   V to=(dest-eye).unit();auto& aircraft=vehicles[p.vehicle];
+   const float facing=dot(forward(aircraft.yaw),to);
+   if(facing<.41f)continue;
+   score*=(2.f-facing)*(q.vehicle>=0&&vehicles[q.vehicle].air()?.28f:1.f);
+  }
   if(score>=best)continue;
   if(!w.visible(eye,dest))continue;
   best=score;b.target=q.id;
  }
  if(previous!=b.target)b.aimAge=0;
  if(!driving&&b.visit>=0)return;
- if(driving&&vehicles[p.vehicle].rotor()){
+ if(driving&&vehicles[p.vehicle].air()){
   int goal=decideGoal(p.id);
   if(goal!=b.goal||time>=b.orderUntil)b.orderUntil=time+19;
   b.goal=goal;b.objective=points[goal].p;return;
@@ -122,18 +149,18 @@ void Sim::decide(Player& p,Brain& b){
   if(b.ride>=0){
    auto& v=vehicles[b.ride];
    if(!v.live()||!v.empty()||v.team!=p.team||time>b.rideUntil||b.stuck>1.5f||
-      (v.p-p.p).flat2()>sq(65.f)||v.mount<=6||(!v.shells&&!v.belt)){
+      (v.p-p.p).flat2()>sq(96.f)||v.mount<=6||(!v.shells&&!v.belt)){
     b.ride=-1;b.avoidRide=3.4f;b.path.clear();b.stuck=0;
    }
   }
   if(b.ride<0&&b.avoidRide<=0&&b.target<0&&b.revive<0&&b.escape<=0){
    b.ride=findRide(p,false);
-   if(b.ride>=0)b.rideUntil=time+13;
+   if(b.ride>=0)b.rideUntil=time+17;
   }
   if(b.ride>=0){
    auto& v=vehicles[b.ride];
    if(enter(p.id,v.id,0)){
-    b.ride=-1;driving=true;b.path.clear();b.stuck=b.offCourse=b.patrol=b.evade=b.coverTime=0;
+    b.ride=-1;driving=true;b.path.clear();b.blockedFor=b.reverseUntil=b.nextScan=0;b.failedTurns=0;b.stuck=b.offCourse=b.patrol=b.evade=b.coverTime=0;
     b.flight={};b.airCheck=0;b.orbit=noise(923*p.id+rules.seed)>.5f?1.f:-1.f;
    }else{
     if((v.center()-b.objective).flat2()>3||b.path.empty()||b.cursor>=b.path.size())
@@ -172,6 +199,17 @@ void Sim::decide(Player& p,Brain& b){
   }
  }
  if(b.coverTime>0)return;
+ if(driving){
+  bool change=b.goal!=goal;
+  b.goal=goal;
+  if(change||b.path.empty()||(time>=b.rethinkDrive&&b.cursor>=b.path.size()&&(flag-p.p).flat2()>sq(13.f))){
+   // Aim for a lane through the circle. Hold the position on arrival
+   // instead of continuously generating new short, reversing patrols.
+   V side=right((flag-p.p).yaw())*(3.4f*((p.id/2)%3-1));
+   route(p,b,flag+side,true);if(change)b.stuck=0;b.patrol=6.f;
+  }
+  return;
+ }
  bool pathDone=b.path.empty()||b.cursor>=b.path.size();
  bool changed=b.nav!=nav.version;
  bool needRoute=b.goal!=goal||(b.patrol<=0&&(flag-p.p).flat2()<sq(25.f))||b.stuck>.64f||pathDone;
@@ -197,62 +235,28 @@ void Sim::decide(Player& p,Brain& b){
  }
 }
 void Sim::aiDrive(Player& p,Brain& b,Command& c){
- Vehicle& v=vehicles[p.vehicle];V to;
- while(b.cursor<b.path.size()&&(b.path[b.cursor]-p.p).flat2()<sq(4.2f))b.cursor++;
- if(b.cursor<b.path.size())to=b.path[b.cursor]-p.p;
- else to=b.objective-p.p;
- float delta=angleDelta(v.yaw,to.yaw());
+ Vehicle& v=vehicles[p.vehicle];
  c.yaw=angleApproach(p.yaw,v.yaw,.038f);
- if(!v.rotor()){
-  float cruise=v.kind==Drive::Carrier?23.f:v.kind==Drive::Crawler?14.f:17.f;
-  float turn=std::abs(delta);
-  float speed=turn>1.12f?.8f:turn>.64f?3.1f:turn>.31f?7.f:cruise*.85f;
-  if(b.cursor+1<b.path.size()){
-   float bend=std::abs(angleDelta(to.yaw(),(b.path[b.cursor+1]-b.path[b.cursor]).yaw()));
-   if(bend>.43f)speed=min(speed,std::sqrt(12.f+15.f*max(0.f,to.flat()-4.f)));
-  }else speed=min(speed,max(2.4f,to.flat()*.73f));
-  for(auto& next:vehicles)if(next.valid&&next.id!=v.id&&std::abs(next.p.y-v.p.y)<3.2f){
-   V rel=next.p-v.p;float front=dot(forward(v.yaw),rel);
-   if(front<0||front>17||std::abs(dot(right(v.yaw),rel))>3.9f)continue;
-   speed=min(speed,max(0.f,front-6.f));delta+=.72f;
-   if(front<7.7f&&v.id>next.id)b.evade=max(.26f,b.evade);
-  }
-  c.strafe=clamp(delta*1.95f,-1.f,1.f);
-  // Probe a short braking arc with the same oriented hull as the chassis.
-  // A tree or railing is never a reason to brake or divert from the route.
-  if(v.speed>2.55f&&(tick+v.id)%4==0){
-   float look=v.speed*v.speed/54.f+v.speed*.13f+.65f;
-   float turnRate=c.strafe*(v.kind==Drive::Carrier?1.8f:1.3f);
-   float arc=turnRate*min(.36f,look/v.speed);
-   for(float f:{.48f,1.f}){
-    V next=v.p+forward(v.yaw+.5f*arc*f)*(look*f);
-    auto predict=v.hull(next,v.yaw+arc*f);
-    if(world.blocked(predict,-1,nullptr,true)){b.slowUntil=time+.16f;break;}
-   }
-  }
-  if(time<b.slowUntil)speed=min(speed,2.25f);
-  c.drive=speed/cruise;
-  if(v.speed>speed+1.1f)c.buttons|=Brake;
- }
+ if(v.jet()){flyWing(p,b,c,v);return;}
+ if(!v.rotor())roadDrive(p,b,c,v);
  c.pitch=-.08f;
  if(b.target>=0&&players[b.target].alive()){
   auto& enemy=players[b.target];
   V aim=enemy.vehicle>=0?vehicles[enemy.vehicle].center():enemy.chest();
   bool light=!v.shells||(enemy.vehicle<0&&v.belt>0);
   if(v.weapon!=int(light))c.pressed|=light?Sidearm:Primary;
-  V diff=aim-v.port(light);float flight=diff.len()/(light?274.f:v.kind==Drive::Crawler?103.f:91.f);
+  V diff=aim-v.port(light);float flight=diff.len()/(light?274.f:v.mainVelocity());
   diff+=enemy.vel*(flight*(v.rotor()?.72f:.58f))+UP*sq(flight)*(light?4.5f:v.kind==Drive::Crawler?2.5f:1.45f);
   c.yaw=angleApproach(p.yaw,diff.yaw(),.066f);c.pitch=diff.pitch();
-  c.drive*=.64f;
+  if(!v.rotor()&&std::abs(c.drive)>.43f)c.drive*=.88f;
   if(std::abs(angleDelta(v.turret,diff.yaw()))<.08f&&std::abs(v.tilt-diff.pitch())<.09f&&
      b.aimAge>.61f&&world.visible(v.port(light),aim)&&(!light||(tick+13*p.id)%93<36))c.buttons|=Fire;
  }
  if(v.rotor()){fly(p,b,c,v);return;}
- if(b.evade>0){c.drive=-.51f;c.strafe=b.bias>0?1.f:-1.f;c.buttons|=Brake;}
  if((!v.shells&&!v.belt)&&v.atBase(world.bases[p.team])){
   c.buttons=Brake|Service;c.drive=c.strafe=0;return;
  }
- if(v.mount<=0||v.hp<35||(!v.shells&&!v.belt)||b.offCourse>7){
+ if(v.mount<=0||v.hp<35||(!v.shells&&!v.belt)||b.blockedFor>9.5f){
   c.pressed|=UseKey;b.avoidRide=18;b.goal=-1;v.unavailable=24;
  }
 }
@@ -264,6 +268,13 @@ Command Sim::ai(int id){
  b.avoidRide-=STEP;b.escape-=STEP;b.rethink-=STEP;b.patrol-=STEP;b.coverTime-=STEP;b.evade-=STEP;b.aimAge+=STEP;
  if(b.rethink<=0||(b.goal<0&&b.ride<0&&b.revive<0&&b.visit<0)){
   bool stalled=(b.last-p.p).flat2()<sq(.18f);
+  if(p.vehicle>=0&&!vehicles[p.vehicle].air()){
+   // Turning in place is progress. A long pivot must not trigger the
+   // reverse manoeuvre just as the driver faces the next clear street.
+   float heading=vehicles[p.vehicle].yaw;
+   if(std::abs(angleDelta(b.lastHeading,heading))>.055f)stalled=false;
+   b.lastHeading=heading;
+  }
   b.stuck=stalled?b.stuck+.25f:0;
   b.offCourse=stalled?b.offCourse+.25f:0;
   b.last=p.p;decide(p,b);b.rethink=rng.range(.16f,.32f);
@@ -327,7 +338,9 @@ Command Sim::ai(int id){
    if(p.equipped==Equipment::Grenade)pitch+=.24f;
    bool on=std::abs(angleDelta(p.yaw,yaw))<.07f&&std::abs(p.pitch-pitch)<.075f&&b.aimAge>.43f;
    if(p.carrying()){
-    if(on&&p.raiseTime<=0&&!p.commitTime&&!p.queuedUse)c.buttons|=Fire;
+    if(on&&p.raiseTime<=0&&!p.commitTime&&!p.queuedUse&&p.recovery<=0&&p.gadgetCD<=0&&
+       (!p.detonator()||p.remoteReady)){c.buttons|=Fire;c.pressed|=Trigger;}
+    if(p.launcher()&&p.special<=0&&p.recovery<=0)c.pressed|=Primary;
    }else if(on&&p.kit.role==1&&p.special&&distance>10&&distance<80&&p.gadgetCD<=0&&b.aimAge>.75f&&
       (q.vehicle>=0||((tick+id*17)%138)==0))c.pressed|=Gadget;
    else if(on&&((tick+17*id)%74)<(p.spec().mode==1?40:28)){
@@ -356,7 +369,7 @@ Command Sim::ai(int id){
  if(p.slot==1&&p.reserve[0]>0)c.pressed|=Primary;
  if(p.carrying())c.pressed&=~(Gadget|Grenade|Utility);
  if(b.visit>=0)stairStep(p,b,c);
- if(p.kit.role==0&&b.evade>0&&p.special&&p.gadgetCD<=0&&((tick+id)%17==0))c.pressed|=Gadget;
+ if(!p.carrying()&&p.kit.role==0&&b.target>=0&&b.evade>0&&p.special&&p.gadgetCD<=0&&((tick+id)%17==0))c.pressed|=Gadget;
  return c;
 }
 } // tf

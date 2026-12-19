@@ -137,7 +137,7 @@ void View::Marks(){
     for(auto& V0:S.vehicles)if(V0.live()&&Me.vehicle!=V0.id&&V0.team==Me.team&&!V0.empty()){
         Vec A;if((V0.p-Me.p).flat2()>tf::sq(74.f)||!Project(V0.center()+tf::UP*2.2f,A))continue;
         if(Obscured(A,12))continue;
-        Disc(A,11,With(Deep,.58f));Icon(V0.rotor()?14:13,A.X,A.Y,.67,Blue);
+        Disc(A,11,With(Deep,.58f));Icon(V0.air()?14:13,A.X,A.Y,.67,Blue);
     }
     for(auto& Thing:S.devices)if(Thing.owner>=0&&Thing.owner<tf::PLAYERS&&S.players[Thing.owner].team==Me.team){
         Vec A;if((Thing.p-Me.p).len2()>tf::sq(24.f)||!Project(Thing.p+tf::UP*.56f,A))continue;
@@ -265,10 +265,17 @@ void View::Kit(){
     if(InCar){
         Caption=tf::driveText(Car->kind);Ammo=Car->stock();Reserve=Car->weapon?Car->beltCapacity():Car->shellCapacity();
         Hp=Car->hp;MaxHp=Car->maxHp();
-        Status=Car->weapon?TEXT("机枪"):Car->rotor()?TEXT("火箭"):Car->kind==tf::Drive::Carrier?TEXT("榴弹"):TEXT("主炮");
+        Status=Car->weapon?(Car->jet()?TEXT("机炮"):TEXT("机枪")):Car->air()?TEXT("火箭"):Car->kind==tf::Drive::Carrier?TEXT("榴弹"):TEXT("主炮");
     }else if(Me.carrying()){
-        Ammo=Me.launcher()?Me.special:Me.grenades;Reserve=0;
-        Status=Me.queuedUse?FString(TEXT("准备")):G.KeyName(EKeys::LeftMouseButton);
+        Ammo=Me.designating()?int(!S.supportWait(Me)):Me.detonator()?int(Me.remoteOut):
+            Me.equipped==tf::Equipment::Grenade?Me.grenades:Me.special;
+        Reserve=0;
+        if(Me.raiseTime>0)Status=TEXT("取出中");
+        else if(Me.commitTime>0)Status=TEXT("使用中");
+        else if(Me.launcher()&&Me.recovery>0)Status=Ammo>0||Me.effect(tf::Endless)?TEXT("装填中"):TEXT("空筒");
+        else if(Me.detonator())Status=Me.remoteReady?TEXT("已连接"):Me.recovery>0?TEXT("已起爆"):TEXT("飞行中");
+        else if(Me.designating()&&S.supportWait(Me))Status=TEXT("冷却中");
+        else Status=TEXT("就绪");
     }
     double X=1281,Y=733;
     if(!Scoped){
@@ -281,14 +288,20 @@ void View::Kit(){
             static const TCHAR* Place[]={TEXT("驾驶席"),TEXT("炮塔席"),TEXT("乘员席")};
             Text(X,Y+76,Car->rotor()&&Me.seat==1?TEXT("武器席"):Place[Me.seat],16,White,Strong,false,true);
             Text(X+114,Y+76,Number(FMath::RoundToInt(Car->vel.len()*3.6f))+TEXT(" km/h"),16,Paper,Strong,false,true);
-            Text(X,Y+108,FString::Printf(TEXT("%s 下车    %s 换座    %s 视角"),*G.KeyName(EKeys::F),*G.KeyName(EKeys::X),*G.KeyName(EKeys::V)),15,Paper,Regular,false,true);
+            FString DriveKeys=Car->jet()?FString::Printf(TEXT("%s 提速   %s 悬停   %s 视角   %s 离机"),
+                *G.KeyName(EKeys::W),*G.KeyName(EKeys::S),*G.KeyName(EKeys::V),*G.KeyName(EKeys::F)):
+                FString::Printf(TEXT("%s 下车    %s 换座    %s 视角"),*G.KeyName(EKeys::F),*G.KeyName(EKeys::X),*G.KeyName(EKeys::V));
+            Text(X,Y+108,DriveKeys,15,Paper,Regular,false,true);
         }else{
-            FString A=FString::Printf(TEXT("%s   手雷  %d     %s   %s  %d"),*G.KeyName(EKeys::G),Me.grenades,*G.KeyName(EKeys::Three),shore::Gear[Me.kit.role],Me.special);
+            FString A=FString::Printf(TEXT("%s   手雷  %d     %s   %s  %d"),*G.KeyName(EKeys::G),Me.grenades,*G.KeyName(EKeys::Three),Me.remoteOut?TEXT("起爆器"):shore::Gear[Me.kit.role],Me.remoteOut?1:Me.special);
             Text(X,Y+72,A,15,Paper,Strong,false,true);
             FString Tool=G.KeyName(EKeys::Four)+TEXT("    ")+shore::Tool[Me.kit.role];
             if(Me.toolCD>0)Tool+=FString::Printf(TEXT("  %.1f s"),Me.toolCD);
             Text(X,Y+106,Tool,15,Me.toolCD>0?Ash:Ice,Strong,false,true);
-            Text(X+199,Y+106,tf::roleText(Me.kit.role),16,Paper,Strong,false,true);
+            const int Wait=(S.supportWait(Me)+59)/60;
+            FString Call=G.KeyName(EKeys::Five)+FString(TEXT("   空中支援"));
+            if(Wait)Call+=FString::Printf(TEXT(" %ds"),Wait);
+            Text(X+143,Y+106,Call,15,Wait?Ash:Ice,Strong,false,true);
         }
     }
     double L=Scoped?51:321;
@@ -306,14 +319,12 @@ void View::Kit(){
     if(!Car&&!Scoped){
         int Rescue=S.closestDown(Me),Ride=S.nearestRide(Me);
         FString Hint;
-        if(Rescue>=0)Hint=TEXT("救援   ")+G.Name(Rescue);
-        else if(Ride>=0)Hint=FString(TEXT("进入   "))+tf::driveText(S.vehicles[Ride].kind);
+        if(!Me.carrying()&&Rescue>=0)Hint=TEXT("救援   ")+G.Name(Rescue);
+        else if(!Me.carrying()&&Ride>=0)Hint=FString(TEXT("进入   "))+tf::driveText(S.vehicles[Ride].kind);
         if(!Hint.IsEmpty()){
             Rect(613,618,374,48,With(Deep,.77f));Keycap(631,642,66,G.KeyName(EKeys::F),Sky);
             Text(718,642,Hint,18,White,Strong);
-        }else if(Me.carrying()&&Me.recovery<=0){
-            Text(800,651,Me.raiseTime>0?TEXT("正在取出装备"):FString::Printf(TEXT("%s 使用      %s / %s 取消"),*G.KeyName(EKeys::LeftMouseButton),*G.KeyName(EKeys::One),*G.KeyName(EKeys::Two)),17,Paper,Strong,true,true);
-        }else if(!Me.load&&Ammo<=FMath::Max(1,Me.kit.capacity(Me.slot)/5)){
+        }else if(!Me.carrying()&&!Me.load&&Ammo<=FMath::Max(1,Me.kit.capacity(Me.slot)/5)){
             Text(800,584,Reserve>0?G.KeyName(EKeys::R)+TEXT("   换弹"):TEXT("弹药耗尽"),17,Flame,Strong,true,true);
         }
     }
@@ -345,13 +356,14 @@ void View::Battle(){
         Text(800,761,FString::Printf(TEXT("按 %s 放弃救援，进入部署倒计时"),*G.KeyName(EKeys::SpaceBar)),18,Ash,Regular,true);
         return;
     }
-    Marks();Reticle();Radar();Kit();
+    if(G.ObserveWeight>.3f){Support();return;}
+    Marks();Reticle();Radar();Kit();Support();
     int Count=0;
     for(const auto& E:S.kills){
         if(Count>=4||S.time-E.time>4.8f||G.Zoom>.52f)break;
         int Y=58+Count++*26;
         Rect(1237,Y-12,317,24,With(Deep,.52f));
-        const TCHAR* What=E.weapon>=0&&E.weapon<tf::GUNS?tf::arsenal[E.weapon].name:E.weapon==18?TEXT("手雷"):E.weapon==19?TEXT("炸药"):E.weapon==20?TEXT("发射器"):TEXT("载具");
+        const TCHAR* What=E.weapon>=0&&E.weapon<tf::GUNS?tf::arsenal[E.weapon].name:E.weapon==18?TEXT("手雷"):E.weapon==19?TEXT("炸药"):E.weapon==20?TEXT("火箭筒"):E.weapon==tf::SUPPORT_WEAPON?TEXT("空中支援"):TEXT("载具");
         Text(1295,Y,G.Name(E.from).Left(6),14,E.from>=0?Team(S.players[E.from].team):Ash,Strong,true,true);
         Text(1397,Y,What,14,Paper,Regular,true,true);
         Text(1490,Y,G.Name(E.to).Left(6),14,Team(S.players[E.to].team),Strong,true,true);
@@ -408,10 +420,10 @@ void View::Score(bool Result){
 
 void tideui::View::Instruments(const tf::Vehicle& Ride){
     bool Crew=Ride.controller()!=Me.id;
-    const bool Flight=Ride.rotor();
+    const bool Flight=Ride.air();
     float Alt=FMath::Max(0.f,Ride.p.y-S.world.ground(Ride.p));
-    const float Axis=FMath::Fmod(G.Cmd.yaw/tf::DEG+3600.f,360.f);
-    const float Fwd=tf::angleDelta(G.Cmd.yaw,Ride.yaw)/tf::DEG;
+    const float Axis=FMath::Fmod((Ride.jet()?Ride.turret:G.Cmd.yaw)/tf::DEG+3600.f,360.f);
+    const float Fwd=tf::angleDelta(Ride.jet()?Ride.turret:G.Cmd.yaw,Ride.yaw)/tf::DEG;
     auto Phosphor=Flight?C(0xC4FFD5):C(0xBBF5F8);
     auto PaperDark=With(Deep,.58f);
     if(!G.Chase){
@@ -446,8 +458,8 @@ void tideui::View::Instruments(const tf::Vehicle& Ride){
             double Ht=562-224*tf::sat(Value/Max);
             Tri({L+Sign*2.,Ht},{L+Sign*12.,Ht+6},{L+Sign*12.,Ht-6},Phosphor);
         };
-        Meter(-1,TEXT("速度"),Ride.vel.len()*3.6f,Flight?120.f:Ride.kind==tf::Drive::Crawler?55.f:88.f,TEXT(" km/h"));
-        if(Flight)Meter(1,TEXT("离地高度"),Alt,54.f,TEXT(" m"));
+        Meter(-1,TEXT("速度"),Ride.vel.len()*3.6f,Ride.jet()?270.f:Flight?140.f:Ride.kind==tf::Drive::Crawler?55.f:88.f,TEXT(" km/h"));
+        if(Flight)Meter(1,TEXT("离地高度"),Alt,Ride.jet()?81.f:54.f,TEXT(" m"));
         else Meter(1,TEXT("车体耐久"),100.f*Ride.hp/Ride.maxHp(),100,TEXT(" %"));
         if(Flight){
             double HorizonY=FMath::Clamp(450.+G.Facing.Pitch*8,315.,570.);
@@ -458,12 +470,19 @@ void tideui::View::Instruments(const tf::Vehicle& Ride){
             }
         }
     }
+    if(Flight&&!Crew&&Alt<8.f&&Ride.vel.flat()<14.f){
+        FString Hint=Ride.jet()?FString::Printf(TEXT("按住 %s 垂直起飞      %s / %s 转向      %s 下降"),
+            *G.KeyName(EKeys::W),*G.KeyName(EKeys::A),*G.KeyName(EKeys::D),*G.KeyName(EKeys::LeftControl)):
+            FString::Printf(TEXT("按住 %s 上升      %s 下降      %s / %s 侧移"),
+            *G.KeyName(EKeys::SpaceBar),*G.KeyName(EKeys::LeftControl),*G.KeyName(EKeys::A),*G.KeyName(EKeys::D));
+        Rect(552,559,496,38,With(Deep,.74f));Text(800,578,Hint,16,Phosphor,Strong,true);
+    }
     FString Tag;
     if(Crew)Tag=Me.seat==2?FString::Printf(TEXT("乘员席    /    %s 换座"),*G.KeyName(EKeys::X)):TEXT("武器席控制中");
     else if(Ride.mount<1)Tag=TEXT("武器受损");
     else if(Ride.stock()<=0)Tag=TEXT("弹药耗尽    /    返回基地补给");
     else if(Ride.cycle()>.13f&&!Ride.weapon)Tag=FString::Printf(TEXT("装填    %.1f s"),Ride.cycle());
-    else if(!G.Chase)Tag=Ride.weapon?TEXT("02    /    机枪"):Flight?TEXT("01    /    火箭"):Ride.kind==tf::Drive::Carrier?TEXT("01    /    榴弹"):TEXT("01    /    主炮");
+    else if(!G.Chase)Tag=Ride.weapon?(Ride.jet()?TEXT("02    /    机炮"):TEXT("02    /    机枪")):Flight?TEXT("01    /    火箭"):Ride.kind==tf::Drive::Carrier?TEXT("01    /    榴弹"):TEXT("01    /    主炮");
     if(!Tag.IsEmpty()){
         // Keep the sight and the hull clear. Reading the countdown should
         // require looking in the same place as checking the weapon and ammo.
@@ -482,8 +501,5 @@ void tideui::View::Instruments(const tf::Vehicle& Ride){
         Rect(683,778,234,41,PaperDark);
         Text(800,798,FString::Printf(TEXT("离地    %d m    /    %+.1f m/s"),FMath::RoundToInt(Alt),Ride.vel.y),16,Phosphor,Strong,true);
     }
-    if(Flight&&Me.seat==0&&Alt<1.5f&&Ride.vel.len()<1.25f&&G.Zoom<.4f){
-        Rect(613,681,374,37,PaperDark);
-        Text(800,699,FString::Printf(TEXT("%s 上升      /      %s 下降      /      移动键飞行"),*G.KeyName(EKeys::SpaceBar),*G.KeyName(EKeys::LeftControl)),16,Paper,Strong,true);
-    }
+
 }

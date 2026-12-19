@@ -6,7 +6,9 @@ void View::Chart(double X,double Y,double W,double D,int Mode,int Zoom){
     double Span=Zoom==0?896.:Zoom==1?575.:339.;
     if(Small){Span=Me.vehicle<0?155:295;Origin=Me.p;}
     if(!Small&&Zoom==2){
-        if(G.SpawnAt>=tf::FLAGS)Origin=S.players[G.SpawnAt-tf::FLAGS].p;
+        if(G.SpawnAt>=tf::VEHICLE_PICK&&G.SpawnAt<tf::VEHICLE_PICK+tf::BASE_VEH)
+            Origin=S.vehicles[G.SpawnAt-tf::VEHICLE_PICK].p;
+        else if(G.SpawnAt>=tf::FLAGS&&G.SpawnAt<tf::VEHICLE_PICK)Origin=S.players[G.SpawnAt-tf::FLAGS].p;
         else if(G.SpawnAt>=0)Origin=S.points[G.SpawnAt].p;
         else Origin=S.world.bases[Me.team];
     }
@@ -33,12 +35,41 @@ void View::Chart(double X,double Y,double W,double D,int Mode,int Zoom){
     const double StepSize=Small?50.:100.;
     for(double AX=0;AX<SpanX;AX+=StepSize)Rect(PX+AX*Size,PY,1,SpanZ*Size,With(White,.076f));
     for(double AY=0;AY<SpanZ;AY+=StepSize)Rect(PX,PY+AY*Size,SpanX*Size,1,With(White,.076f));
+    auto Lane=[&](const tf::Sortie& Pass,Tint Col,bool Preview){
+        auto Forward=tf::forward(Pass.yaw);
+        Vec Prev=Vec::ZeroVector;bool On=false;
+        for(int N=0;N<=28;N++){
+            auto B=At(Pass.center+Forward*(4.f*N-56.f));
+            bool Show=Inside(B,6.);
+            if(On&&Show){
+                Line(Prev,B,FMath::Max(5.,Size*16),With(Col,.19f));
+                if(N%2)Line(Prev,B,2.,With(Col,.9f));
+            }
+            Prev=B;On=Show;
+        }
+        if(On)Beacon(Prev,Pass.yaw,Col,6.);
+        if(!Preview){
+            auto Blip=At(Pass.ship(float(S.tick-Pass.start)));
+            if(Inside(Blip,13))Beacon(Blip,Pass.yaw,Col,9.);
+        }
+    };
+    if(!Pick&&Me.designating()&&!Me.recovery)Lane(S.preview(Me),Ice,true);
+    for(int K=0;K<2;++K)if(S.flights[K].active()){
+        const auto& F=S.flights[K];
+        if(S.tick-F.start<tf::Sortie::dropAt(tf::Sortie::COUNT-1)+tf::Sortie::FALL)
+            Lane(F,K==Me.team?Blue:Signal,false);
+    }
     for(auto& Motor:S.vehicles)if(Motor.live()&&(Motor.team==Me.team||Motor.empty())){
         Vec A=At(Motor.p);
         if(!Inside(A,9))continue;
         Tint Col=Motor.empty()?White:Blue;
         Rect(A.X-5,A.Y-5,10,10,With(Ink,.93f));
-        if(Motor.rotor())Cross(A.X,A.Y,5.2,Col,2.2);else Box(A.X-4,A.Y-3,8,6,Col,1.55);
+        const int ID=tf::VEHICLE_PICK+Motor.id;
+        if(Pick&&S.availableSpawn(Me,ID)==ID){
+            const bool Hover=Hit(shore::Spawn+ID+1,A.X-7,A.Y-7,14,14);
+            if(G.SpawnAt==ID||Hover)Ring(A,11.,2,Hover?White:Signal);
+        }
+        if(Motor.jet())Beacon(A,Motor.yaw,Col,5.9);else if(Motor.rotor())Cross(A.X,A.Y,5.2,Col,2.2);else Box(A.X-4,A.Y-3,8,6,Col,1.55);
     }
     for(auto& Q:S.players)if(Q.id!=Me.id&&Q.active&&(Q.alive()||Q.down())){
         auto A=At(Q.p);
@@ -124,24 +155,40 @@ void View::Outfit(){
     else{
     const TCHAR* Lenses[]={TEXT("全图"),TEXT("战区"),TEXT("近景")};
     for(int I=0;I<3;++I)Btn(shore::MapSize+I,609+85*I,166,77,36,Lenses[I],G.MapZoom==I,false,16);
-    Chart(66,220,790,476,0,G.MapZoom);
+    Chart(66,220,790,402,0,G.MapZoom);
     const bool Home=G.SpawnAt<0;
-    Btn(shore::Spawn,66,711,117,47,TEXT("本队基地"),Home,false,17);
+    Btn(shore::Spawn,66,632,117,41,TEXT("本队基地"),Home,false,17);
     if(S.rules.mode!=tf::Mode::TeamMatch)for(int K=0;K<S.rules.pointCount();++K){
         const bool Can=S.availableSpawn(Me,K)==K;
-        Btn(shore::Spawn+1+K,192+K*43,711,38,47,Letter(K),G.SpawnAt==K,false,18,Can);
+        Btn(shore::Spawn+1+K,192+K*43,632,38,41,Letter(K),G.SpawnAt==K,false,18,Can);
     }
-    if(S.rules.mode==tf::Mode::TeamMatch)Text(209,734,TEXT("团队死斗   /   从基地或小队队员处部署"),15,Ash);
+    if(S.rules.mode==tf::Mode::TeamMatch)Text(209,652,TEXT("团队死斗   /   从基地或小队队员处部署"),15,Ash);
     int J=0;
     for(auto& Q:S.players)if(Q.active&&Q.id!=Me.id&&Q.squad==Me.squad&&Q.team==Me.team&&J<3){
         int At=tf::FLAGS+Q.id;
         bool Can=S.availableSpawn(Me,At)==At;
-        Btn(shore::Spawn+1+At,586+92*J,711,86,47,G.Name(Q.id).Left(5),G.SpawnAt==At,false,14,Can);++J;
+        Btn(shore::Spawn+1+At,586+92*J,632,86,41,G.Name(Q.id).Left(5),G.SpawnAt==At,false,14,Can);++J;
+    }
+    Text(67,700,TEXT("驾驶席直达"),17,White,Strong);
+    Text(210,700,TEXT("数字为当前空闲载具数量"),15,Ash);
+    static constexpr const TCHAR* Names[]={TEXT("坦克"),TEXT("步战车"),TEXT("运输车"),TEXT("通用直升机"),TEXT("武装直升机"),TEXT("侦察直升机"),TEXT("歼击机")};
+    static_assert(UE_ARRAY_COUNT(Names)==tf::DRIVE_KINDS);
+    for(int K=0;K<tf::DRIVE_KINDS;K++){
+        int Best=-1,Count=0;bool Selected=false;
+        for(int I=0;I<tf::BASE_VEH;I++){
+            const auto& Candidate=S.vehicles[I];int Choice=tf::VEHICLE_PICK+I;
+            if(int(Candidate.kind)!=K||S.availableSpawn(Me,Choice)!=Choice)continue;
+            ++Count;
+            if(Choice==G.SpawnAt)Selected=true;
+            if(Best<0||Choice==G.SpawnAt)Best=Choice;
+        }
+        FString Label=FString::Printf(TEXT("%s  %d"),Names[K],Count);
+        Btn(shore::Spawn+1+Best,66+114*K,719,106,43,Label,Selected,false,15,Count>0);
     }
     Disc({74,789},4.5,Blue);Text(92,789,TEXT("我方"),15,Ash);
     Disc({163,789},4.5,Green);Text(181,789,TEXT("小队"),15,Ash);
     Disc({253,789},4.5,Red);Text(271,789,TEXT("对方"),15,Ash);
-    Text(419,789,TEXT("可选本队基地、安全据点或脱离交战的小队队员"),16,Paper);
+    Text(419,789,TEXT("选择载具后按回车，直接进入驾驶席"),16,Paper);
     }
     Rect(890,169,1,630,Rule);
     auto& K=G.Kit;

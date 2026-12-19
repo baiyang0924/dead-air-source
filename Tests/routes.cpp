@@ -26,6 +26,7 @@ int main(){
      if(n.open(j,car)&&region[j]<0){region[j]=i;q.push_back(j);}
     }
    }
+   float distances[2]={};
    for(int side=0;side<2;side++){
     auto home=s.world.bases[side];int base=n.nearest(n.idx(home),car);
     printf(" %s %d",car?"car":"foot",side);
@@ -40,9 +41,17 @@ int main(){
      auto path=n.find(home,at,car);
      float d=path.empty()?999:(path.back()-at).flat();
      if(mode==0&&d>OBJECTIVE_RADIUS)good=false;
+     V prev=home;
+     for(auto step:path){distances[side]+=(step-prev).flat();prev=step;}
+     distances[side]+=(prev-at).flat();
      printf(" %c=%.0f%s",'A'+a,best,d>OBJECTIVE_RADIUS?"!":"");
     }
     printf("\n");
+   }
+   if(mode==0&&!car){
+    float gap=std::abs(distances[0]-distances[1])/FLAGS;
+    printf(" Mean route length by foot %.1fm vs %.1fm (gap %.1fm)\n",distances[0]/FLAGS,distances[1]/FLAGS,gap);
+    if(gap>30.f)good=false;
    }
   }
  }

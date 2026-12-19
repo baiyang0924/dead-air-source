@@ -7,8 +7,8 @@ void FFieldScene::Weapon(float DT){
     auto& Q=G.Me();
     if(Q.alive()&&Q.vehicle>=0&&!G.Chase&&S.phase==tf::Phase::Playing){
         const auto& V=S.vehicles[Q.vehicle];
-        const bool Cabin=V.rotor()&&Q.seat==0;
-        SetMesh(Cockpit,Cabin?TEXT("V_Interior_Cabin"):TEXT("V_Interior_Optic"),true);
+        const bool Cabin=V.air()&&Q.seat==0;
+        SetMesh(Cockpit,V.jet()?TEXT("V_Interior_Jet"):Cabin?TEXT("V_Interior_Cabin"):TEXT("V_Interior_Optic"),true);
         int32 W=0,H=0;
         if(auto* PC=Cast<APlayerController>(P.GetController()))PC->GetViewportSize(W,H);
         const double Squash=H>0&&W>0?(16.*H)/(9.*W):1.;
@@ -17,20 +17,22 @@ void FFieldScene::Weapon(float DT){
             FVector(0,Motion*.036*FMath::Sin(84.*Time),Motion*.05*FMath::Sin(57.*Time)),FVector(1,1,Squash));
         Cockpit->SetWorldTransform(Instrument*FTransform(G.Facing,G.Camera));
     }else if(Cockpit&&Cockpit->IsVisible())Cockpit->SetVisibility(false);
-    if(G.FilmEye||!Q.alive()||Q.vehicle>=0||S.phase==tf::Phase::Results){
+    if(G.FilmEye||G.ObserveWeight>.30f||!Q.alive()||Q.vehicle>=0||S.phase==tf::Phase::Results){
         if(HandKey>=0)for(auto* C:Hands)if(C)C->SetVisibility(false);
         HandKey=-1;return;
     }
     const bool Grenade=Q.equipped==tf::Equipment::Grenade;
-    const bool Rocket=Q.launcher();
+    const bool Rocket=Q.launcher(),Device=Q.detonator()||Q.designating();
+    const bool OneHand=Q.throwable()||Device;
+    const bool Spare=Rocket&&(Q.special>0||Q.effect(tf::Endless));
     bool Regular=!Q.carrying(),Rifle=Regular&&!Q.slot;
     const int Gun=Q.gun();
     const int Key=Gun+100*int(Q.equipped)+1000*Q.kit.muzzle+10000*Q.kit.scope+100000*Q.kit.mag+1000000*Q.kit.grip;
-    FString Name=Guns[Grenade?17:Rocket?0:Gun];
+    FString Name=Guns[OneHand?17:Rocket?0:Gun];
     const FString Prefix=TEXT("W_")+Name;
     const auto Spec=Specs.FindRef(Name);
     const bool Pistol=Regular&&Q.slot;
-    const bool Sniper=Gun==13||Gun==14;
+    const bool Sniper=Regular&&(Gun==13||Gun==14);
     const bool Shells=Name==TEXT("shotgun");
     const int Support=Rifle?Q.kit.grip:0;
     const int Scope=Q.kit.scope;
@@ -39,13 +41,21 @@ void FFieldScene::Weapon(float DT){
     if(Key!=HandKey){
         HandKey=Key;SwitchAt=Time;
         Reload=Run=Recoil=0;AimLag=FVector::ZeroVector;Previous=G.Facing;
-        SetMesh(Hands[0],Grenade?FString(TEXT("W_Grenade")):Rocket?FString(TEXT("W_Launcher")):Firearms[Gun][0],true);
-        SetMesh(Hands[1],Grenade?FString():Prefix+(Support==2?TEXT("_Handle"):Support==1?TEXT("_Rest"):TEXT("_Left")),true);
+        FString Item=Grenade?FString(TEXT("W_Grenade")):Rocket?FString(TEXT("W_Launcher")):
+            Q.satchel()?FString(TEXT("W_Satchel")):Q.detonator()?FString(TEXT("W_Trigger")):
+            Q.designating()?FString(TEXT("W_Pointer")):Firearms[Gun][0];
+        SetMesh(Hands[0],Item,true);
+        SetMesh(Hands[1],OneHand?FString():Prefix+(Support==2?TEXT("_Handle"):Support==1?TEXT("_Rest"):TEXT("_Left")),true);
         SetMesh(Hands[2],Prefix+TEXT("_Right"),true);
         for(int K=3;K<=4;++K){
             SetMesh(Hands[K],Regular?(K==3?Magazine(Gun,Q.kit.mag):Firearms[Gun][K-2]):FString(),true);
         }
-        SetMesh(Hands[5],Rifle?Optic:FString(),true);
+        if(Rocket)SetMesh(Hands[3],TEXT("W_Refill"),true);
+        if(Q.detonator()){
+            SetMesh(Hands[1],TEXT("W_Contact"),true);
+            SetMesh(Hands[4],TEXT("W_Switch"),true);
+        }
+        SetMesh(Hands[5],Q.designating()?FString(TEXT("W_Dial")):Rocket?FString(TEXT("W_TubeRing")):Rifle?Optic:FString(),true);
         SetMesh(Hands[6],Rifle?Muzzle:FString(),true);
         SetMesh(Hands[7],Firearm::Handle(Support),true);
         G.Chime(0,.6f);
@@ -56,8 +66,8 @@ void FFieldScene::Weapon(float DT){
     Run=tf::approach(Run,Sprint?1.f:0.f,DT*4.8f);
     const float Rush=Ease(Run);
     const float Advance=Time-SwitchAt;
-    const float Draw=1-Ease(Advance/(Q.carrying()?Q.raiseDuration():.27f));
-    const float A=Q.load>0?tf::sat(1.f-Q.load/Q.kit.reloadTime(Q.slot)):0;
+    const float Draw=Q.carrying()?Ease(Q.raiseTime/Q.raiseDuration()):1-Ease(Advance/.27f);
+    const float A=Spare&&Q.recovery>0?tf::sat(1.f-Q.recovery/2.35f):Q.load>0?tf::sat(1.f-Q.load/Q.kit.reloadTime(Q.slot)):0;
     if(A>.52f&&Reload<.52f)G.Chime(5,.92f);
     if(A>.78f&&Reload<.78f)G.Chime(6,.84f);
     Reload=A;
@@ -79,9 +89,10 @@ void FFieldScene::Weapon(float DT){
     const float Lateral=float(Saddle.Y),OpticHeight=float(Saddle.Z);
     bool ThroughGlass=Rifle&&Scope>=1&&G.Zoom>=.83f;
     for(auto* Part:Hands)if(Part&&Part->bHiddenInGame!=ThroughGlass)Part->SetHiddenInGame(ThroughGlass);
-    const float Focus=Rocket?19.3f:Pistol?(Gun==16?4.29f:4.86f):OpticHeight;
-    FVector Base=Grenade?FVector(29,13,-13):Rocket?FVector(33,20,-21):Pistol?FVector(36,11.4,-12.4):FVector(32,13.35,-19.7);
-    FVector ADS(Rocket?28.:Pistol?39.:Scope==2?26.:28.,-Lateral,-Focus);
+    const float Focus=Rocket?19.56f:Pistol?(Gun==16?4.29f:4.86f):OpticHeight;
+    FVector Base=Grenade?FVector(29,13,-13):Q.satchel()?FVector(41,13,-13.1):Q.designating()?FVector(44,13.6,-13.9):Q.detonator()?FVector(41,12.6,-12.7):Rocket?FVector(32,18,-21.3):Pistol?FVector(36,11.4,-12.4):FVector(32,13.35,-19.7);
+    FVector ADS(Rocket?27.:Pistol?39.:Scope==2?26.:28.,Rocket?0.:-Lateral,-Focus);
+    if(Q.designating())ADS=FVector(44,14,-14.8);
     FVector Offset=FMath::Lerp(Base,ADS,double(Z));
     const float Sweep=G.Bob;
     const float Ambient=P.AllowSway?(1-Z)*.23f:0.f;
@@ -94,19 +105,60 @@ void FFieldScene::Weapon(float DT){
     FRotator Local( (1-Z)*(Rocket?1.2f:Pistol?3.0f:3.5f)+Recoil*(Pistol?7.2f:3.25f)+Refill*17-Draw*21-Rush*24.f,
         (1-Z)*(Rocket?-7.2f:Pistol?-3.2f:-5.3f)+Refill*8.3f-Rush*20.f-AimLag.Y*.73f*Lag,
         -2.f*(1-Z)+Wobble*2.f-Rush*19+Refill*31.f+Draw*15.f-Return*7.f);
-    if(Grenade){
+    float Phase=Q.commitTime>0?tf::sat(1.f-Q.commitTime/Q.commitDuration()):0.f;
+    float Push=Device?(Q.recovery>0?tf::smooth(.26f,.38f,Q.recovery):tf::smooth(.62f,.96f,Phase)):0.f;
+    if(Q.throwable()){
         Hands[0]->SetVisibility(Q.recovery<=0);
-        const float Phase=Q.commitTime>0?1.f-Q.commitTime/Q.commitDuration():0.f;
-        Local.Yaw+=FMath::Sin(Phase*UE_PI)*35;
-        Offset+=FVector(Phase*17.f,Phase*-7.f,Phase*20.f-Q.recovery*75.f);
+        const float Follow=Q.recovery>0?tf::sat(Q.recovery/(Grenade?.335f:.24f)):0;
+        const float DrawBack=FMath::Sin(tf::smooth(0,.75f,Phase)*UE_PI);
+        const float Reach=Q.recovery>0?Ease(Follow):tf::smooth(.38f,1.f,Phase);
+        Local.Yaw+=DrawBack*23.f-Reach*13;
+        Local.Pitch+=DrawBack*17.f+Reach*3.5f;
+        Local.Roll-=DrawBack*24.f;
+        Offset+=FVector(Reach*19-DrawBack*12,Reach*-11+DrawBack*9,Reach*12+DrawBack*4);
+        if(Q.recovery>0)Offset.Z-=29.f*(1.f-Follow);
+    }else if(Device){
+        Local.Pitch+=Push*5.f-5.5f;Local.Roll+=5.f-Push*5.f;
+        Local.Yaw-=10.5f;Offset.Z-=Push*1.1f;
+        if(Q.detonator()){
+            float Raise=Q.recovery>0?tf::smooth(.04f,.35f,Q.recovery):tf::smooth(0,.58f,Phase);
+            Offset+=FVector(6.1f,-.7f,-4.6f)*Raise;
+        }
+    }else if(Rocket){
+        // Dip and cant the tube, bring the reload up from under the sling,
+        // seat it, then return both hands to the shoulder position.
+        float Settle=(Spare&&Q.recovery>0)?tf::smooth(0,.062f,A)*(1.f-tf::smooth(.14f,.31f,A)):0;
+        Offset.Y+=Settle*5.3f;Offset.Z-=Settle*4.5f;
+        Local.Pitch-=Refill*12.f;
+        Local.Yaw-=Refill*22.f;
+        Local.Roll-=Refill*47.f;
+        Offset+=FVector(-5.1f,-1.3f,-.25f)*Refill;
+        if(Hands[3])Hands[3]->SetVisibility(Spare&&A>.15f&&A<.79f);
     }
     const auto Transform=FTransform(Local,Offset)*FTransform(G.Facing,G.Camera);
     auto Place=[&](int K,FVector At=FVector::ZeroVector,FRotator Ang=FRotator::ZeroRotator,FVector Scale=FVector::OneVector){
         auto* C=Hands[K];if(!C||!C->IsVisible())return;
         C->SetWorldTransform(FTransform(Ang,At,Scale)*Transform);
     };
-    Place(0,Grenade?FVector(2,0,0):FVector::ZeroVector);
-    Place(2,Grenade?FVector(-1,0,4):FVector::ZeroVector);
+    if(OneHand){
+        if(Q.satchel())Place(0,FVector(1.6,0,2.1),FRotator(-6,73,13));
+        else Place(0,Grenade?FVector(2,0,0):FVector::ZeroVector);
+        Place(2,Grenade?FVector(-1,0,4):Q.satchel()?FVector(-1,0,2.5):FVector(-1,0,1.7));
+        if(Q.designating()){
+            const float Orientation=tf::angleDelta(G.Cmd.yaw,Q.supportAxis)/tf::DEG;
+            Place(5,FVector(-4.09,0,7.97),FRotator(0,0,Orientation));
+        }
+        if(Q.detonator()){
+            Place(4,FVector(0,0,-.84f*Push));
+            float Reach=Q.recovery>0?tf::smooth(.065f,.32f,Q.recovery):tf::smooth(.01f,.65f,Phase);
+            Hands[1]->SetVisibility(Reach>.01f);
+            FVector Start(4,-40,-17),Stop(-.63,-.84,12.35-.84*Push);
+            FVector Arc(-1.,0.,5.*FMath::Sin(UE_PI*Reach));
+            Place(1,FMath::Lerp(Start,Stop,double(Reach))+Arc,FRotator(25.,68.+10.*Reach,16.));
+        }
+        Nozzle=FVector::ZeroVector;return;
+    }
+    Place(0);Place(2);
     FVector Mag=Spec.Mag;
     bool HasMag=Hands[3]&&Hands[3]->IsVisible();
     if(!HasMag)Mag=FVector(12,0,-3);
@@ -119,12 +171,19 @@ void FFieldScene::Weapon(float DT){
     if(Pistol)LH=Movement+FVector(-1,-4,-4)*Grip+FVector(-5*Return,-2,6)*Cock;
     float Cycle=Shells?tf::smooth(.13f,.23f,Kick)*(1-tf::smooth(.24f,.38f,Kick)):Jolt;
     if(Shells)LH.X-=6.4f*Cycle;
-    if(Rocket)LH+=FVector(8,0,4);
+    if(Rocket){
+        const float Lift=tf::smooth(.16f,.40f,A);
+        const float Slide=tf::smooth(.45f,.755f,A);
+        const float Hold=tf::smooth(.09f,.25f,A)*(1.f-tf::smooth(.67f,.88f,A));
+        FVector ReloadAt(44.f-19.f*Slide,-20.f+20.f*Slide,-8.f+20.f*Lift);
+        LH=FMath::Lerp(FVector(5,-.5,3.3),ReloadAt-From+FVector(-4,-1.7,-3.68),double(Hold));
+        Place(3,ReloadAt,FRotator(8.f*(1.f-Slide),11.f*(1.f-Slide),18.f*Slide));
+    }
     if(Shells)LH.Y+=1.84f;
     if(Pistol)LH+=FVector(-.65,.74,-.54);
-    Place(1,LH);Place(3,Movement,FRotator(0,-Pull*9,Pull*6),FVector(1,1,Rifle&&Q.kit.mag==1?1.24:1));
+    Place(1,LH);if(!Rocket)Place(3,Movement,FRotator(0,-Pull*9,Pull*6),FVector(1,1,Rifle&&Q.kit.mag==1?1.24:1));
     Place(4,FVector(-((Shells?6.4f:Pistol?3.6f:3.25f)*Cycle+Return*5.5f),0,0));
-    Place(5,Saddle);
+    Place(5,Rocket?FVector::ZeroVector:Saddle);
     Place(7,Spec.Support+FVector(Shells?-6.4f*Cycle:0,0,0));
     FVector Mouth=Rocket?FVector(90,0,11):Spec.Port;
     const float Length=Q.kit.muzzle==2?16.4f:6.7f;
