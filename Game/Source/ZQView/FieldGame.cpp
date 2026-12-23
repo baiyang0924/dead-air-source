@@ -18,6 +18,17 @@
 using Pg=shore::Page;
 namespace {
     constexpr const TCHAR* Profile=TEXT("Tidefront.Atelier");
+    bool UseSeasonProfile(const APromenadePawn& Pawn){
+        const TCHAR* Args=FCommandLine::Get();
+        if(!FParse::Param(Args,TEXT("Unattended")))return true;
+        // Permit the travel check to exercise persistence only inside its own
+        // explicitly isolated user directory, never the player's settings.
+        FString TestDir;
+        if(!Pawn.HolidayTravel||!FParse::Value(Args,TEXT("UserDir="),TestDir)||TestDir.IsEmpty())return false;
+        // In UE 5.9 GGameUserSettingsIni is a cache key, not a filesystem path.
+        const FString File=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
+        return FPaths::IsUnderDirectory(File,TestDir);
+    }
     FString Clean(const FString& Input,int Max) {
         FString Text;
         for(const TCHAR C:Input){
@@ -52,6 +63,7 @@ void FFieldGame::LoadSettings(){
 void FFieldGame::SaveSettings(){
     if(!GConfig||QA)return;
     if(Nickname.IsEmpty())Nickname=TEXT("北辰");
+    if(UseSeasonProfile(P))GConfig->SetBool(Profile,TEXT("Christmas"),P.Christmas,GGameUserSettingsIni);
     GConfig->SetString(Profile,TEXT("Bindings2"),*WriteKeys(),GGameUserSettingsIni);
     GConfig->SetString(Profile,TEXT("Nickname"),*Nickname,GGameUserSettingsIni);
     GConfig->SetInt(Profile,TEXT("Sight"),Fov,GGameUserSettingsIni);
@@ -87,7 +99,9 @@ bool FFieldGame::Init(){
     }
     Nickname.Empty();
     LoadSettings();
-    Setup.capacity=shore::Sizes[NumSlot];Setup.party=true;Setup.weather=tf::Weather::Mixed;
+    if(GConfig&&!QA&&!P.ReturningHome&&!FParse::Param(Args,TEXT("Christmas"))&&!FParse::Param(Args,TEXT("Everyday"))&&UseSeasonProfile(P))
+        GConfig->GetBool(Profile,TEXT("Christmas"),P.WantChristmas,GGameUserSettingsIni);
+    Setup.capacity=shore::Sizes[NumSlot];Setup.party=true;Setup.weather=P.WantChristmas?tf::Weather::Moon:tf::Weather::Mixed;
     Scene=MakeShared<FFieldScene>(*this);Scene->Init();
     InitSound();
     P.Lens->SetEnableFirstPersonFieldOfView(true);
@@ -96,6 +110,7 @@ bool FFieldGame::Init(){
     P.Lens->SetFirstPersonFieldOfView(78);
     P.HeroIndex=0;P.TitleAge=0;
     SetPage(Pg::Home);
+    if(P.WantChristmas)P.SetChristmas(true);
     P.CoverCamera(0);
     if(!P.ReturningHome){
         if(FParse::Param(Args,TEXT("LocalPlay"))){Start();}
@@ -195,7 +210,10 @@ void FFieldGame::SetPage(Pg Next){
         ShowKit=false;InspectPistol=false;ResetInspection();
         Scene->Inspection();
     }
-    if(Next==Pg::Home)Scene->Weather(0,0,0,0);
+    if(Next==Pg::Home){
+        const int Sky=P.Christmas?int(tf::Weather::Moon):0;
+        Scene->Weather(Sky,Sky,0,0);
+    }
     if(Next!=Page)NoticeTime=0;
     Rebinding=-1;Page=Next;P.Page=100+int(Page);StartPage=Clock;
     BigMap=Table=false;Editing=0;

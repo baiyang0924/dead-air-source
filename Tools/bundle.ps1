@@ -27,6 +27,10 @@ $commands=[ordered]@{
     '创建局域网房间'='-CreateLan'
     '加入局域网房间'='-LocalNetwork'
     '校园漫游'='-ZQWalk'
+    '圣诞中侨'='-Christmas'
+    '圣诞漫游'='-ZQWalk -Christmas'
+    '圣诞宿舍'='-ZQWalk -Christmas -Suite'
+    '普通中侨'='-Everyday'
     '智慧宿舍'='-ZQWalk -Suite'
     '破坏演示'='-Screening'
 }

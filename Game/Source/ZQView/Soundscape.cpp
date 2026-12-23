@@ -1,4 +1,5 @@
 #include "Soundscape.h"
+#include "NoelCampus.h"
 #include "Promenade.h"
 #include "FieldScene.h"
 #include "Places.h"
@@ -238,6 +239,7 @@ void APromenadePawn::UpdateListener()
     const auto SitePosition=Local(GetActorLocation());
     const float RoofCover=Tide&&Tide->Scene?Tide->Scene->ShelterAt(SitePosition):-1.f;
     SoundMix->UpdateSources(SitePosition,Light,Ambience?Volume*.1f:0.f,Menu||Guiding,RoofCover);
+    if(!Tide&&Christmas&&Light==ZQ::Moonlight)SoundMix->OnSnow=SoundMix->Input.Inside<.5f;
     if(Tide&&Tide->Scene){
         const auto& Fx=*Tide->Scene;
         const float AtOpen=.52f+.48f*SoundMix->Input.Leaves;
@@ -256,6 +258,7 @@ void APromenadePawn::GameSamples(int16* Interleaved,int32 Count)
         const int N=FMath::Min(512,Count-I);
         auto* Data=Interleaved+I*2;
         if(SoundMix)SoundMix->Render(Data,N);else FMemory::Memzero(Data,N*2*sizeof(int16));
+        if(Noel)Noel->Mix(Data,N);
         if(Tide)Tide->Mix(Data,N);
     }
 }

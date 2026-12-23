@@ -1,14 +1,36 @@
 # 失频地带　DEAD AIR　/　中侨校区
 
-**Windows x64 · 单人和局域网 · 简体中文 · 2.5.0**
+**Windows x64 · 单人和局域网 · 简体中文 · 2.6.0**
 
 制作 [baiyang0924](https://github.com/baiyang0924)　｜　[免费声明](Docs/免费声明.txt)　｜　[公开发布页](https://github.com/baiyang0924/dead-air)
 
-此仓库保存私有游戏工程与开发资料。游戏免费游玩，请勿购买或转售。若已付费，请联系卖家或交易平台退款。
+此仓库保存完整游戏工程与开发资料。游戏免费游玩，请勿购买或转售。若已付费，请联系卖家或交易平台退款。
 
-[Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Windows.zip)　｜　[《白昼》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Bell-4K.mp4)　｜　[《试音》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Monitor-4K.mp4)　｜　[三机位回放 4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Replay-4K.mp4)　｜　[《回寝》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Home-4K.mp4)　｜　[《余响》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Echo-4K.mp4)　｜　[2.3.0 更新短片《抬头》](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/Dead-Air-2.3.0-Gameplay-4K.mp4)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
+## 2.6.0　圣诞中侨
 
-[代码入口](SOURCE.md)　｜　[新首页](宣传片/失频地带-2.5.0-主菜单.png)　｜　[横屏封面](宣传片/失频地带-横屏封面.png)
+![失频地带 · 圣诞中侨](宣传片/圣诞中侨/失频地带-圣诞版.jpg)
+
+在[游戏首页](宣传片/圣诞中侨/游戏首页-圣诞版.jpg)右上角选择 **普通版** 或 **圣诞版**，也可以按 **F5** 切换。圣诞封面里能看见雪橇越过钟楼。场景选择会保存在本机。
+
+- **F8** 从南门开始漫游。按 **F5** 到草坪，看灯从树下升到树顶的星星。按 **J** 跟着雪橇飞一圈。左右键换机位，空格暂停，P 拍照，J 或 Esc 回到原位。
+- **F6** 直达 44 号楼示范房。对着门锁按 **E** 开门。按 **F9** 看桌上的雪景球，里面藏着微缩校门和钟楼。**F10** 回到游戏首页。
+- [场景说明与构建步骤](Docs/圣诞中侨.md)　·　[普通版首页](宣传片/圣诞中侨/游戏首页-普通版.jpg)　·　[竖屏短片与发布文案](宣传片/圣诞中侨/)　·　[机位、配乐与剪辑](Promo/Noel/README.md)
+
+| 今夜中侨亮灯 · 20 秒 | 平安夜航班 · 18 秒 | 把中侨装进雪景球 · 24 秒 | 中侨一键入冬 · 14 秒 |
+| --- | --- | --- | --- |
+| [![今夜中侨亮灯](宣传片/圣诞中侨/01-今夜中侨亮灯.jpg)](宣传片/圣诞中侨/01-今夜中侨亮灯.mp4) | [![平安夜航班](宣传片/圣诞中侨/02-平安夜航班.jpg)](宣传片/圣诞中侨/02-平安夜航班.mp4) | [![把中侨装进雪景球](宣传片/圣诞中侨/03-把中侨装进雪景球.jpg)](宣传片/圣诞中侨/03-把中侨装进雪景球.mp4) | [![中侨一键入冬](宣传片/圣诞中侨/04-中侨一键入冬.jpg)](宣传片/圣诞中侨/04-中侨一键入冬.mp4) |
+
+点封面可下载对应的 MP4。下载工程后，打开[本地放映页](宣传片/圣诞中侨/看短片.html)可连续选片、保存封面和复制文案。[一键入冬](宣传片/圣诞中侨/一键入冬.html)也可以单独下载后在浏览器中打开，拖动分界线就能看同一机位的两版校园。
+
+运行 `python Promo/Noel/gallery.py --restore` 可从现成的四条短片重建[抖音发布包](Promo/Noel/README.md)，无需启动 UE。
+
+本次更新只在完整工程中提供。下面的独立下载仍对应旧版。
+
+### 历史下载与操作
+
+[2.5.0 Windows 完整包](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Windows.zip)　｜　[《白昼》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Bell-4K.mp4)　｜　[《试音》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Monitor-4K.mp4)　｜　[三机位回放 4K](https://github.com/baiyang0924/dead-air/releases/download/v2.5.0/Dead-Air-2.5.0-Replay-4K.mp4)　｜　[《回寝》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Home-4K.mp4)　｜　[《余响》4K](https://github.com/baiyang0924/dead-air/releases/download/v2.4.0/Dead-Air-2.4.0-Echo-4K.mp4)　｜　[2.3.0 更新短片《抬头》](https://github.com/baiyang0924/dead-air/releases/download/v2.3.0/Dead-Air-2.3.0-Gameplay-4K.mp4)　｜　[4K 剧情实机预告](https://github.com/baiyang0924/dead-air/releases/download/v2.1.1/Dead-Air-Trailer-4K.mp4)　｜　[快速开始](Docs/快速开始.txt)
+
+[代码入口](SOURCE.md)　｜　[2.5.0 首页](宣传片/失频地带-2.5.0-主菜单.png)　｜　[横屏封面](宣传片/失频地带-横屏封面.png)
 
 打开首页后可以使用鼠标、滚轮或 W / S 和方向键选择项目。钟楼前的角色、武器和光影由游戏实时渲染。项目目录和程序内部代号沿用 TidefrontZQ，原有昵称及按键配置保留。
 
@@ -43,7 +65,7 @@
 
 征服开启全校区九点布局，按住 M 可查看 A 至 I 的状态。弹道、爆炸、受损物件和倒地提示已更新。地面载具可以直接撞开树木、路牌和围栏。AI 队员会分配据点，车辆重新可用时也会再次上车。未获救的 AI 将在倒地后 15 至 18 秒重新部署。
 
-局域网需要房主和所有加入者使用相同的 2.5.0 客户端。详见[测试记录](Docs/测试报告.md)。
+局域网需要房主和所有加入者使用相同版本的客户端。详见[测试记录](Docs/测试报告.md)。
 
 [短片制作](Promo/film/README.md)　｜　[《抬头》对白](宣传片/失频地带-抬头-对白.srt)　｜　[4K 横屏封面](宣传片/失频地带-抬头-横屏封面.png)　｜　[发布文案](宣传片/2.3.0-发布文案.txt)
 

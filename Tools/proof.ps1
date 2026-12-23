@@ -28,7 +28,8 @@ if(!$Game){
 if(Test-Path "$folder\test.txt"){Get-Content "$folder\test.txt" -Tail 15}
 if(Test-Path $log){Select-String -LiteralPath $log -Pattern 'Error:|Failed to compile Material|Fatal error|Ensure condition failed'|Select-Object -First 12 -ExpandProperty Line}
 if((Test-Path $log) -and (Select-String -Path $log -Pattern 'Failed to compile Material|Fatal error|Ensure condition failed' -Quiet)){$rc=10}
-if((Test-Path "$folder\test.txt") -and (Select-String -LiteralPath "$folder\test.txt" -Pattern 'FAIL |failed=[1-9]|missing=[1-9]|errors=[1-9]|timed-out|flags=(?!22/22)' -Quiet)){Write-Output 'Failed validation';$rc=13}
+$flagPattern=if($Kind -eq 'christmas'){'flags=(?!22/22|0/22)'}else{'flags=(?!22/22)'}
+if((Test-Path "$folder\test.txt") -and (Select-String -LiteralPath "$folder\test.txt" -Pattern ("FAIL |failed=[1-9]|missing=[1-9]|errors=[1-9]|timed-out|"+$flagPattern) -Quiet)){Write-Output 'Failed validation';$rc=13}
 if(!(Test-Path "$folder\finished.txt")){Write-Output "No completion in $folder";exit 8}
 foreach($name in 'test.txt','finished.txt'){
  if(!(Test-Path -LiteralPath "$folder\$name") -or (Get-Item -LiteralPath "$folder\$name").LastWriteTimeUtc -lt $begin){Write-Output "No fresh $name from this launch";exit 9}

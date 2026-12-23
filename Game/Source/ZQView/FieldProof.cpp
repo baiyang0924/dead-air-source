@@ -20,7 +20,7 @@ void FFieldGame::Record(const FString& Mark,bool Screenshot){
     Line+=FString::Printf(TEXT(" sky=%d rain=%d snow=%d finish=%d former=%d front=%d flags=%d/%d tick=%d seed=%u changes=%d\n"),
         P.Light,P.Rainfall&&P.Rainfall->IsVisible()?1:0,P.Snowfall&&P.Snowfall->IsVisible()?1:0,P.DressedSurfaces.Num(),
         P.FrontSource,P.Front?1:0,Present,P.WelcomePieces.Num(),S->tick,S->rules.seed,int(S->world.changes.size()));
-    if(Present!=P.WelcomePieces.Num()||Present<22)++Failures;
+    if(P.WelcomePieces.Num()<22||Present!=(P.Christmas?0:P.WelcomePieces.Num()))++Failures;
     Line.RemoveFromEnd(TEXT("\n"));
     Line+=FString::Printf(TEXT(" water=%.3f pool=%.3f ice=%.3f fragments=%d\n"),Scene->WaterWeight,Scene->PoolsWeight,Scene->SnowWeight,Scene->SmallFragments);
     Line.RemoveFromEnd(TEXT("\n"));
@@ -58,6 +58,11 @@ void FFieldGame::Check(float DT){
         Cmd.yaw=Q.yaw=Yaw*tf::DEG;Cmd.pitch=Q.pitch=Pitch*tf::DEG;
         Q.mods=tf::Shield|tf::Endless|tf::Infinite;
     };
+    if(Proof==TEXT("christmas")){
+        if(QAStage==99){Record(FString::Printf(TEXT("passed=%d failed=%d"),Passed,Failures));Finish();}
+        else ChristmasCheck(DT);
+        return;
+    }
     if(MakingMovie){
         if(QAStage==99){
             Record(FString::Printf(TEXT("passed=%d failed=%d"),Passed,Failures));Finish();

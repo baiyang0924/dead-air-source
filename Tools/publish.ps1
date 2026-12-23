@@ -13,7 +13,11 @@ if($All -or $Bake){
     if($All){ & ./Tools/ue.ps1 FieldArt }else{ & ./Tools/ue.ps1 Actors }
     if($LASTEXITCODE){exit $LASTEXITCODE}
     # The variant materials and close meshes override shared base assets.
-    foreach($pass in 'Hero','Curtain','Breakaway','Residence'){
+    $passes=@('Hero','Curtain','Breakaway','Residence')
+    if((Test-Path -LiteralPath 'Art/bake/noel.json') -and (Test-Path -LiteralPath 'Art/bake/Borealis.png')){
+        $passes+='Noel'
+    }
+    foreach($pass in $passes){
         & ./Tools/ue.ps1 $pass
         if($LASTEXITCODE){exit $LASTEXITCODE}
     }

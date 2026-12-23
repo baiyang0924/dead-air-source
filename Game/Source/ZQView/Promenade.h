@@ -5,6 +5,7 @@
 #include "Promenade.generated.h"
 
 struct FFieldGame;
+struct FNoelCampus;
 struct FResidenceScene;
 class UCameraComponent;
 class USceneComponent;
@@ -44,6 +45,12 @@ public:
     TSharedPtr<FFieldGame> Tide;
     TSharedPtr<FResidenceScene> Residence;
     void OpenResidence(bool Visit);
+    void OpenCampus();
+    void SetChristmas(bool Enabled);
+    void CheckHolidayTravel(APlayerController& PC);
+    bool HolidayTravel=false;
+    TSharedPtr<FNoelCampus> Noel;
+    bool Christmas=false,WantChristmas=false,EnteredCampus=false;
     bool EnteredResidence=false,ReturningHome=false,CheckingPortal=false;
     int PortalFrame=0;
     float SceneEV=13.06f;

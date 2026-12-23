@@ -123,6 +123,15 @@ void FFieldGame::Select(int Code){
     }
     switch(Code){
         case shore::Confirm:case shore::Back:Back();break;
+        case shore::NormalSeason:case shore::FestiveSeason:
+            if(Page==Pg::Home&&!InGame&&P.Christmas!=(Code==shore::FestiveSeason)){
+                if(!P.Christmas)EverydaySky=Setup.weather;
+                P.SetChristmas(Code==shore::FestiveSeason);
+                Setup.weather=P.Christmas?tf::Weather::Moon:EverydaySky;
+                SaveSettings();
+            }
+            break;
+        case shore::WalkCampus:P.OpenCampus();break;
         case shore::Theatre:
             if(Page==Pg::Home&&!InGame)RunChapter(1);
             break;
@@ -272,6 +281,8 @@ void FFieldGame::Input(APlayerController& PC,float DT){
             Value=FilterEdit(Value,Ip);return;
         }
         if(Page==Pg::Home){
+            if(Press(EKeys::F5)){Select(P.Christmas?shore::NormalSeason:shore::FestiveSeason);return;}
+            if(Press(EKeys::F8)){Select(shore::WalkCampus);return;}
             if(Press(EKeys::F6)){Select(shore::VisitSuite);return;}
             if(Press(EKeys::F7)){Select(shore::Theatre);return;}
             if(auto* HUD=Cast<APromenadeHUD>(PC.GetHUD())){

@@ -14,7 +14,7 @@ struct FTitleStage {
     shore::Trooper Performer;
     UPointLightComponent* Lamps[2]={};
     FPostProcessSettings Saved;
-    bool Active=false;
+    bool Active=false,Christmas=false;
     float Blend=0;
 
     void Open(FFieldGame& G){
@@ -22,14 +22,16 @@ struct FTitleStage {
         Saved=Lens.PostProcessSettings;
         Blend=Lens.PostProcessBlendWeight;
         Active=true;
-        G.Scene->Weather(ZQ::Sunset,ZQ::Sunset,0,0);
+        Christmas=G.P.Christmas;
+        const int Weather=Christmas?ZQ::Moonlight:ZQ::Sunset;
+        G.Scene->Weather(Weather,Weather,0,0);
         auto& PP=Lens.PostProcessSettings;
         PP.bOverride_VignetteIntensity=true;PP.VignetteIntensity=.48f;
-        PP.bOverride_BloomIntensity=true;PP.BloomIntensity=.34f;
-        PP.bOverride_DepthOfFieldEnabled=true;PP.DepthOfFieldEnabled=true;
+        PP.bOverride_BloomIntensity=true;PP.BloomIntensity=Christmas?.73f:.34f;
+        PP.bOverride_DepthOfFieldEnabled=true;PP.DepthOfFieldEnabled=!Christmas;
         PP.bOverride_DepthOfFieldFocalDistance=true;
         PP.bOverride_DepthOfFieldFstop=true;PP.DepthOfFieldFstop=3.2f;
-        PP.bOverride_ColorSaturation=true;PP.ColorSaturation=FVector4(1.,1.,1.,.87);
+        PP.bOverride_ColorSaturation=true;PP.ColorSaturation=FVector4(1.,1.,1.,Christmas?1.08:.87);
         Lens.PostProcessBlendWeight=1.f;
     }
     void Close(FFieldGame& G,APlayerController& PC){
@@ -67,8 +69,19 @@ struct FTitleStage {
         }
     }
     void Frame(FFieldGame& G,APlayerController& PC,float DT){
+        if(Active&&Christmas!=G.P.Christmas)Close(G,PC);
         const bool Cut=!Active;
         if(Cut)Open(G);
+        if(Christmas){
+            const double U=FMath::Sin(G.Clock*.167);
+            int32 Width=0,Height=0;
+            PC.GetViewportSize(Width,Height);
+            const double Aspect=Height>0?double(Width)/Height:1.778;
+            const float Fov=float(FMath::RadiansToDegrees(2.*FMath::Atan(.781*FMath::Max(1.,Aspect*.5625))));
+            G.P.FrameCamera({-6.4+U*.91,76.+U*1.51,3.81+.19*U},{-27.+U*.32,169.,24.5},Fov,Cut);
+            G.Camera=G.P.GetActorLocation();G.Facing=G.P.Aim;
+            return;
+        }
         tf::Player Man{};
         Man.active=Man.grounded=Man.ready=true;
         Man.id=G.S->localId==63?62:63;

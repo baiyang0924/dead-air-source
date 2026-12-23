@@ -34,6 +34,11 @@ UTexture2D* Picture(const FString& Name,const FString& Source,const FString& Use
     T->CompressionSettings=T->SRGB?TC_Default:TC_Masks;
     T->LODGroup=TEXTUREGROUP_Character;
     T->NeverStream=false;
+    if(Use==TEXT("BOREAL")){
+        T->SRGB=true;T->CompressionSettings=TC_BC7;
+        T->AddressX=TA_Wrap;T->AddressY=TA_Clamp;T->NeverStream=true;
+        T->LODGroup=TEXTUREGROUP_Skybox;
+    }
     if(Use==TEXT("N")){
         T->CompressionSettings=TC_Normalmap;T->LODGroup=TEXTUREGROUP_CharacterNormalMap;
     }
@@ -213,6 +218,7 @@ int32 UFieldArtCommandlet::Main(const FString& Args){
     if(What==TEXT("Hangar"))FieldKit::BakeHangar();
     if(What==TEXT("Hero"))FieldKit::BakeHero();
     if(What==TEXT("Breakaway"))FieldKit::BakeBreakaway();
+    if(What==TEXT("Noel"))FieldKit::BakeNoel();
     if(What==TEXT("Residence"))FieldKit::BakeResidence();
     if(What==TEXT("Trails"))FieldKit::BakeParticles();
     if(What==TEXT("Trails")||What==TEXT("FieldArt"))FieldKit::BakeTrails();

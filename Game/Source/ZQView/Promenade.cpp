@@ -1,4 +1,5 @@
 #include "Promenade.h"
+#include "NoelCampus.h"
 #include "FieldGame.h"
 #include "ResidenceScene.h"
 #include "Kismet/GameplayStatics.h"
@@ -60,20 +61,29 @@ void APromenadePawn::OpenResidence(bool Visit)
     // Load a fresh instance of the same campus. Match state and the offline
     // tour never share players, network connections or a damaged atlas.
     if(Visit&&(!Tide||Tide->InGame||Tide->Page!=shore::Page::Home))return;
-    if(!Visit&&(Tide||!EnteredResidence))return;
+    if(!Visit&&(Tide||(!EnteredResidence&&!EnteredCampus)))return;
     UGameplayStatics::OpenLevel(this,FName(TEXT("/Game/Zhongqiao")),true,
-        Visit?TEXT("VisitSuite"):TEXT("GameMenu"));
+        FString(Visit?TEXT("VisitSuite"):TEXT("GameMenu"))+(Christmas?TEXT("?Festive"):TEXT("?Everyday")));
 }
 void APromenadePawn::BeginPlay()
 {
     Super::BeginPlay();
     const TCHAR* Options=FCommandLine::Get();
     ReturningHome=GetWorld()->URL.HasOption(TEXT("GameMenu"));
-    EnteredResidence=GetWorld()->URL.HasOption(TEXT("VisitSuite"))||
-        (!ReturningHome&&FParse::Param(Options,TEXT("ZQWalk"))&&FParse::Param(Options,TEXT("Suite")));
-    const bool WalkMode=EnteredResidence||(!ReturningHome&&FParse::Param(Options,TEXT("ZQWalk")));
+    const bool CampusLink=GetWorld()->URL.HasOption(TEXT("VisitCampus"));
+    const bool SuiteLink=GetWorld()->URL.HasOption(TEXT("VisitSuite"));
+    // A command-line shortcut only chooses the first destination. Later visits
+    // from the menu must honour its buttons, even after a direct dorm launch.
+    const bool WalkStart=!ReturningHome&&!CampusLink&&!SuiteLink&&FParse::Param(Options,TEXT("ZQWalk"));
+    EnteredResidence=SuiteLink||(WalkStart&&FParse::Param(Options,TEXT("Suite")));
+    WantChristmas=GetWorld()->URL.HasOption(TEXT("Festive"))||
+        (!GetWorld()->URL.HasOption(TEXT("Everyday"))&&FParse::Param(Options,TEXT("Christmas")));
+    EnteredCampus=CampusLink||(WalkStart&&!EnteredResidence&&WantChristmas);
+    const bool WalkMode=EnteredResidence||EnteredCampus||WalkStart;
     const bool Inspect=FParse::Param(Options,TEXT("SuiteTest"))&&FParse::Param(Options,TEXT("Unattended"))&&
                        FParse::Param(Options,TEXT("RenderOffscreen"));
+    HolidayTravel=FParse::Param(Options,TEXT("NoelTravel"))&&FParse::Param(Options,TEXT("Unattended"))&&
+                  FParse::Param(Options,TEXT("RenderOffscreen"));
     CheckingPortal=Inspect&&FParse::Param(Options,TEXT("SuitePortalTest"));
     for(TActorIterator<AActor> Item(GetWorld());Item;++Item)
         if(Item->ActorHasTag(TEXT("ZQWelcome")))WelcomePieces.Add(*Item);
@@ -107,6 +117,13 @@ void APromenadePawn::BeginPlay()
     Residence=MakeShared<FResidenceScene>(*this);
     if(Residence->Init()&&EnteredResidence)Residence->Shortcut();
     if(!Tide&&!IsSurveying()&&EnteredResidence&&Inspect)Residence->Trial=0;
+    if(WantChristmas)SetChristmas(true);
+    if(Christmas&&Noel&&EnteredResidence&&!Inspect&&
+        (SuiteLink||(!FParse::Param(Options,TEXT("SuiteHall"))&&!FParse::Param(Options,TEXT("SuiteCourt")))))Noel->AtDoor();
+    if(EnteredCampus){
+        if(Christmas&&Noel)GoTo(Site(0,-30.1,2.74),Site(0,1.2,8.86),Noel->ViewAngle(70),true);
+        Toast(Christmas?TEXT("圣诞中侨    J 乘雪橇   F5 大草坪   F6 智慧宿舍   F9 雪景球   F10 游戏首页"):TEXT("校园漫游    F6 智慧宿舍    F10 游戏首页"),7.f);
+    }
 }
 void APromenadePawn::GoTo(FVector Eye,FVector Look,float Angle,bool Fly)
 {
@@ -126,11 +143,11 @@ void APromenadePawn::GoTo(FVector Eye,FVector Look,float Angle,bool Fly)
 }
 void APromenadePawn::ShowWelcome()
 {
-    // The avenue flags, streamers and entry decorations are permanent here.
-    WelcomeOn=true;
+    // Keep the existing welcome installation intact beneath the Christmas layer.
+    WelcomeOn=!Christmas;
     for(auto& Item:WelcomePieces)if(auto* Part=Item.Get()){
-        Part->SetActorHiddenInGame(false);
-        Part->SetActorEnableCollision(true);
+        Part->SetActorHiddenInGame(Christmas);
+        Part->SetActorEnableCollision(WelcomeOn);
     }
 }
 void APromenadePawn::Travel(int32 Id)
@@ -284,6 +301,7 @@ void APromenadePawn::SetCampusLight(int Previous,float T,bool Begin)
                     M=Front;
                 }
             }
+            if(!Blending&&Night&&Christmas&&Noel&&Noel->Sky)M=Noel->Sky;
             if(M)Sky->GetStaticMeshComponent()->SetMaterial(0,M);
         }
         if(Blending&&Front){

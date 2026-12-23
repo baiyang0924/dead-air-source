@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>圣诞中侨 · 失频地带</title>
+<style>
+*{box-sizing:border-box}
+:root{background:#071423;color:#fff8e7;font:16px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;--muted:#adbfc9;--gold:#ffda96}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 3% 63%,#163d4b80,transparent 55%),radial-gradient(ellipse at 90% 0%,#293261a6,transparent 52%),linear-gradient(152deg,#0d2236 0%,#081424 62%,#08111d)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff5e04a 0 .65px,transparent 1px),radial-gradient(circle,#effffc47 0 .5px,transparent 1.2px);background-position:21px 37px,36px -19px;background-size:127px 113px,171px 199px}
+button,a{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;text-decoration:none}
+button{background:none;border:none;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
+button:hover,a:hover{color:var(--gold)}
+[hidden]{display:none!important}
+main{position:relative;display:grid;grid-template-columns:minmax(290px,min(45.6vh,490px)) minmax(390px,535px);justify-content:center;align-items:center;gap:clamp(52px,6.8vw,113px);min-height:100svh;padding:42px 5vw;margin:0 auto}
+main>figure{position:relative;isolation:isolate;margin:0;aspect-ratio:9/16;border-radius:12px;box-shadow:0 28px 100px #0009,0 0 0 1px #e5f8fb26;overflow:hidden;background:#08111d}
+video{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+header{display:flex;align-items:center;color:var(--gold);font-size:14px;letter-spacing:.24em}
+header span{font:italic 18px Georgia,serif;letter-spacing:.02em;color:#dfc696}
+header:after{content:"";flex:1;margin-left:22px;border-top:1px solid #ffdd9d52}
+header svg{width:33px;height:33px;margin-right:14px;fill:none;stroke:currentColor;stroke-width:1.15}
+h1{font:700 clamp(32px,3.65vw,52px)/1.4 "Noto Serif SC","Songti SC","SimSun",serif;letter-spacing:.015em;margin:19px 0 0;text-wrap:balance}
+.meta{display:flex;gap:15px;white-space:nowrap;align-items:center;color:var(--muted);font-size:14px;margin:5px 0 0;font-variant-numeric:tabular-nums}
+.meta select{margin-left:auto;cursor:pointer;font:inherit;padding:6px 0 6px 6px;color:var(--gold);border:none;border-radius:0;background-color:transparent;letter-spacing:.02em}
+.meta select option{background-color:#0e2034}
+.meta strong{letter-spacing:.095em;color:var(--gold);font-weight:500}
+.meta i{width:3px;height:3px;background:#cedeeb;border-radius:50%}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:clamp(19px,3.7vh,45px) 0 0}
+nav button{position:relative;border-radius:7px;transition:transform .2s}
+nav button:hover{transform:translateY(-3px)}
+nav button img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:inherit;opacity:.74}
+nav button[aria-current=true]{outline:2px solid var(--gold);outline-offset:3px}
+nav button[aria-current=true] img,nav button:hover img{opacity:1}
+.toolbar{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:22px 0 0}
+.toolbar a{font-size:15px;color:var(--gold)}
+.toolbar a:first-child{font-weight:600;color:#18212b;background:var(--gold);padding:10px 22px;border-radius:5px}
+.toolbar a:first-child:hover{background:#ffefce}
+.toolbar select{font:inherit;font-size:14px;margin-left:auto;border:none;border-bottom:1px solid #c3d7df80;color:#eedfc7;padding:8px 4px;background:#101e32}
+.compare{font-size:14px;letter-spacing:.015em;color:var(--gold);display:inline-block;padding:3px 0}
+.compare:hover{text-decoration:underline}
+article{margin-top:clamp(20px,3.7vh,42px);padding-top:17px;border-top:1px solid #a9c6cf3f}
+article div{display:flex;align-items:center;justify-content:space-between}
+h2{margin:0;font-size:14px;font-weight:400;letter-spacing:.12em;color:var(--muted)}
+article button{color:var(--gold);font-size:14px}
+#caption{margin:11px 0 0;white-space:pre-line;line-height:1.78;font-size:16px;color:#f4f4ea;user-select:text;text-wrap:pretty}
+#caption small{display:block;color:#adc6d2;font-size:13px;margin-top:5px}
+output{display:block;font-size:13px;color:#f7cd91;min-height:22px}
+.bad{position:absolute;left:24px;right:24px;top:35%;padding:20px 24px;background:#0d1626ef;border-radius:5px;color:#ffe6b5}
+@media(max-width:880px){
+main{grid-template-columns:minmax(235px,40vw) minmax(315px,1fr);gap:30px;padding:30px 4vw}
+.toolbar{gap:13px}.toolbar a:first-child{padding:10px 14px}.toolbar select{margin-left:0}
+.meta{gap:7px;font-size:12px}.meta select{padding:6px 0}
+nav{gap:13px}header{font-size:12px}header span{font-size:15px}
+}
+@media(max-width:690px){
+main{max-width:540px;margin:auto;display:flex;flex-direction:column;gap:24px;padding:22px 24px 40px}
+main>figure{width:min(94%,35.25svh,340px)}
+section{width:100%}header svg{height:26px;width:26px}h1{font-size:clamp(26px,7.74vw,40px);margin-top:10px}.meta{font-size:12px;gap:clamp(5px,2.1vw,12px)}.meta select{padding:6px 0}
+nav{margin:19px 0 0}article{margin-top:24px}
+.toolbar{justify-content:space-between;margin-top:20px;font-size:14px}.toolbar a{font-size:14px}.toolbar select{font-size:13px}
+}
+@media(max-width:389px),(min-width:691px) and (max-width:760px){
+.toolbar{gap:7px;justify-content:space-between}.toolbar a{font-size:13px}.toolbar a:first-child{padding:10px 11px}.toolbar select{padding:8px 0;font-size:13px}
+}
+@media(max-width:367px){.meta .size,.meta .size+i{display:none}}
+@media(max-width:349px){
+header{letter-spacing:.15em;white-space:nowrap}header svg{margin-right:8px}header span{font-size:14px}header:after{margin-left:8px}
+.toolbar:has(#sound:not([hidden])){display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:12px 18px}
+.toolbar select{grid-area:1/2;text-align:center;margin:0;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){nav button{transition:none}}
+</style></head>
+<body><main>
+<figure><video id="screen" playsinline controls preload="metadata" aria-label="圣诞中侨竖屏短片"></video><div id="error" class="bad" hidden>无法打开这条短片，请将压缩包完整解压后再打开本页。</div></figure>
+<section>
+<header>
+<svg viewBox="-20 -20 40 40" aria-hidden="true">
+<path id="branch" d="M0 0V-18M-5 -13L0 -9L5 -13M-3 -17L0 -14L3 -17" />
+<use href="#branch" transform="rotate(60)"/><use href="#branch" transform="rotate(120)"/><use href="#branch" transform="rotate(180)"/><use href="#branch" transform="rotate(240)"/><use href="#branch" transform="rotate(300)"/>
+</svg>圣诞中侨 · <span>Winter at Zhongqiao</span>
+</header>
+<h1 id="name"></h1>
+<p class="meta"><strong id="counter"></strong><i></i><span id="duration"></span><i></i><span class="size">1080 × 1920</span><i></i><span>60 帧</span>
+<select aria-label="播放方式" id="mode"><option value="queue">顺序连播</option><option value="loop">单条循环</option><option value="stop">播完暂停</option></select></p>
+<nav id="clips" aria-label="选择短片"></nav>
+<div class="toolbar">
+<a id="download" download>保存视频 ↓</a>
+<a id="poster" download>竖屏封面</a>
+<a id="crop" download hidden>3∶4 封面</a>
+<select aria-label="选择声音版本" id="sound" hidden><option value="mix">配乐版</option><option value="fx">仅环境音</option></select>
+</div>
+<article>
+<div><h2>抖音文案</h2><button id="copy">复制文案</button></div>
+<p id="caption"></p>
+<output id="message" aria-live="polite"></output>
+</article>
+<a class="compare" target="_blank" rel="noopener" href="一键入冬.html">拖动看普通版和圣诞版的五组对照图 ↗</a>
+</section>
+</main>
+<script>
+const data=%%DATA%%;
+const portable=%%ALTERNATE%%;
+const el=id=>document.getElementById(id)
+const player=el('screen'),nav=el('clips'),sound=el('sound'),mode=el('mode')
+let active=0,clock,plain='',revision=0
+const pad=n=>String(n).padStart(2,'0')
+sound.hidden=el('crop').hidden=!portable
+function show(index,switchSound=false,autoplay=false){
+  const token=++revision
+  const start=switchSound?player.currentTime:0
+  if(player.src)player.pause()
+  active=index
+  const clip=data[index]
+  const file=clip.file+'.mp4',poster=clip.file+'.jpg'
+  const suffix=sound.value==='fx'?'仅环境音/':''
+  el('error').hidden=true
+  el('download').href=suffix+file
+  el('download').download=clip.file+(suffix?'-仅环境音':'')+'.mp4'
+  el('poster').href=el('poster').download=poster
+  el('crop').href='封面/三比四/'+poster
+  el('crop').download=clip.file+'-3比4.jpg'
+  player.poster=poster
+  player.setAttribute('aria-label',clip.name)
+  player.onloadedmetadata=()=>{
+    if(token!==revision)return
+    if(start>.005 && start<player.duration-.06)player.currentTime=start
+  }
+  player.onerror=()=>{if(token===revision)el('error').hidden=false}
+  player.loop=mode.value==='loop'
+  player.onended=()=>{
+    if(token===revision && mode.value==='queue' && index+1<data.length)show(index+1,false,true)
+  }
+  player.src=suffix+file
+  if(autoplay)player.play().catch(()=>{})
+  el('counter').textContent=pad(index+1)+' / '+pad(data.length)
+  el('duration').textContent=clip.seconds+' 秒'
+  el('name').textContent=clip.name
+  el('caption').textContent=clip.line
+  const foot=document.createElement('small')
+  foot.textContent=clip.credit+'\n'+clip.tags
+  el('caption').append(foot)
+  plain=[clip.line,clip.credit,clip.tags].join('\n')
+  el('message').textContent=''
+  for(const [i,b] of [...nav.children].entries())b.setAttribute('aria-current',String(i===active))
+}
+data.forEach((c,i)=>{
+  const b=document.createElement('button')
+  b.setAttribute('aria-label','播放'+c.name)
+  b.title=c.name
+  const photo=document.createElement('img')
+  photo.src=c.file+'.jpg'
+  photo.alt=''
+  b.append(photo)
+  b.onclick=()=>show(i,false,true)
+  nav.append(b)
+})
+mode.onchange=()=>{player.loop=mode.value==='loop'}
+sound.onchange=()=>show(active,true,!player.paused)
+el('copy').onclick=async()=>{
+  let ok=false
+  try{await navigator.clipboard.writeText(plain);ok=true}catch{}
+  if(!ok){
+    const box=document.createElement('textarea')
+    box.value=plain
+    box.style.cssText='position:fixed;top:0;left:0;opacity:0'
+    document.body.append(box)
+    box.select()
+    try{ok=document.execCommand('copy')}catch{}
+    box.remove()
+  }
+  clearTimeout(clock)
+  el('message').textContent=ok?'已复制本条文案':'请选中上方文字复制'
+  clock=setTimeout(()=>el('message').textContent='',3400)
+}
+show(0)
+</script>
+</body></html>

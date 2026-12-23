@@ -1,5 +1,6 @@
 #include "PromenadeHUD.h"
 #include "Promenade.h"
+#include "NoelCampus.h"
 #include "FieldGame.h"
 #include "Route.h"
 #include "Places.h"
@@ -272,7 +273,7 @@ namespace PromenadeArt
             Call(ZQ::ShowHelp,90,611,333,TEXT("操作说明"),TEXT("F1"));
             Call(ZQ::Album,90,670,333,TEXT("打开相册"));
             Rect(91,715,331,1,With(White,.28f));
-            Call(ZQ::Main,90,759,333,P.EnteredResidence?TEXT("回到游戏首页   F10"):TEXT("回到首页"));
+            Call(ZQ::Main,90,759,333,(P.EnteredResidence||P.EnteredCampus)?TEXT("回到游戏首页   F10"):TEXT("回到首页"));
             Call(ZQ::Exit,90,819,333,TEXT("退出漫游"));
         }
 
@@ -468,6 +469,12 @@ namespace PromenadeArt
             Entry(819,514,TEXT("H"),TEXT("显示或隐藏界面"));
             Entry(819,572,TEXT("P"),TEXT("拍摄无界面照片"));
             Rect(406,617,788,1,With(Ink,.15f));
+            if(P.Christmas){
+                Text(407,660,TEXT("圣诞中侨"),19,Ocean,Strong);
+                Text(407,708,TEXT("J  乘上雪橇      左右方向键  换机位      空格  暂停或继续      J / Esc  回到原处"),17,Ink);
+                Text(407,763,TEXT("F5  点亮圣诞树     F6  宿舍     F9  雪景球     G  校园导览     F10  游戏首页"),17,Ink);
+                return;
+            }
             Text(407,660,TEXT("自动导览"),19,Ocean,Strong);
             Text(407,708,TEXT("G  开始或结束      空格  暂停      左右方向键  切换镜头      F  从当前位置自由飞行"),17,Ink);
             Text(407,763,TEXT("F6 前往智慧宿舍门口      E 开门或关门      Esc 暂停并查看相册与设置"),16,With(Ink,.72f));
@@ -507,6 +514,18 @@ namespace PromenadeArt
         }
         void ExplorePage()
         {
+            if(P.Noel&&P.Noel->Riding){
+                const auto& R=*P.Noel;
+                const TCHAR* View[]={TEXT("跟随"),TEXT("并肩"),TEXT("驾乘"),TEXT("迎面")};
+                float Fade=R.RidePaused?1.f:FMath::Clamp(P.HintUntil-P.Age,0.f,1.f);
+                if(Fade>.001f){
+                    Round(327,786,946,62,31,C(0x0A192C,.79f*Fade));
+                    Text(370,816,FString::Printf(TEXT("平安夜航班   /   %s"),View[R.RideView]),19,With(Gold,Fade),Strong);
+                    Rect(568,805,1,22,With(White,.384f*Fade));
+                    Text(598,816,R.RidePaused?TEXT("左右方向键  换机位      空格  继续      H  隐藏      P  拍照      J / Esc  返回"):TEXT("左右方向键  换机位      空格  暂停      H  隐藏      P  拍照      J / Esc  返回"),17,With(White,Fade));
+                }
+                return;
+            }
             if(P.Guiding){GuideBar();return;}
             const auto Place=P.LocationName();
             const double KeyWidth=116+Place.Len()*19;
@@ -562,11 +581,13 @@ void APromenadeHUD::DrawHUD()
     Origin=FVector2D(Canvas->SizeX-1600*Unit,Canvas->SizeY-900*Unit)*.5;
     DrawnPage=P->Page;
     Choices.Reset();
-    if(!P->Tide)if((P->Hide&&!P->Page)||((!P->IsSurveying()||P->InputTest)&&(P->PhotoUntil>P->Age||FScreenshotRequest::IsScreenshotRequested())))return;
+    if(!P->Tide)if((P->Hide&&!P->Page)||((!P->IsSurveying()||P->InputTest)&&(P->PhotoUntil>P->Age||(!P->HolidayTravel&&FScreenshotRequest::IsScreenshotRequested()))))return;
     if(!Faces[0]){
-        const TCHAR* Files[]={TEXT("Title.ttf"),TEXT("Text.ttf"),TEXT("Medium.ttf")};
+        // The small legacy walk fonts lack characters for the dorm and the
+        // season controls. Retain the original serif for the walk headings.
+        const TCHAR* Files[]={P->Tide?TEXT("Heading.ttf"):TEXT("Title.ttf"),TEXT("Interface.ttf"),TEXT("Heading.ttf")};
         for(int K=0;K<3;K++){
-            const FString Path=FPaths::ProjectContentDir()/TEXT("Type")/(P->Tide?(K==1?TEXT("Interface.ttf"):TEXT("Heading.ttf")):Files[K]);
+            const FString Path=FPaths::ProjectContentDir()/TEXT("Type")/Files[K];
             Faces[K]=NewObject<UFont>(this);
             Faces[K]->FontCacheType=EFontCacheType::Runtime;
             Faces[K]->GetMutableInternalCompositeFont()=FCompositeFont(FName(TEXT("Regular")),Path,EFontHinting::Default,EFontLoadingPolicy::LazyLoad);

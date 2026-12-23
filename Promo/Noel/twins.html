@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>一键入冬 · 中侨校区</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.65 "Microsoft YaHei","PingFang SC",sans-serif;color:#fff9eb;background:#081626;--gold:#ffdda0;--silver:#bacdd8}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 10% 15%,#13535479,transparent 56%),radial-gradient(ellipse at 90% 100%,#3e376248,transparent 55%),linear-gradient(155deg,#0b2034,#081626)}
+main{width:min(1110px,92%);margin:auto;display:grid;grid-template-columns:minmax(290px,min(49vh,485px)) minmax(360px,520px);justify-content:center;gap:clamp(44px,7vw,110px);min-height:100svh;align-items:center;padding:34px 0}
+h1,h2,p,figure{margin:0}
+a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button{border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+#photo{--split:43%;position:relative;isolation:isolate;aspect-ratio:9/16;overflow:hidden;border-radius:10px;box-shadow:0 20px 100px #0009,0 0 0 1px #fff3;user-select:none;background:#142b3e;touch-action:pan-y}
+#photo img{position:absolute;width:100%;height:100%;pointer-events:none}
+#front{clip-path:inset(0 0 0 var(--split))}
+#photo input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#photo input::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+#photo input::-moz-range-thumb{width:1px;height:100%;border:0}
+#photo input{-webkit-appearance:none;appearance:none}
+.rule{position:absolute;left:clamp(2px,var(--split),calc(100% - 2px));width:2px;height:100%;background:#fff6df;box-shadow:0 0 12px #0006;transform:translateX(-50%);pointer-events:none}
+.grip{position:absolute;left:clamp(23px,var(--split),calc(100% - 23px));top:56%;width:44px;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #fff7e7;border-radius:50%;background:#0e233ad9;display:grid;place-content:center;box-shadow:0 4px 15px #0006;pointer-events:none}
+#photo:focus-within .grip{outline:2px solid var(--gold);outline-offset:4px}
+#photo[data-edge] .rule{opacity:0}
+.grip svg{width:26px;fill:none;stroke:#fff6e6;stroke-width:1.7;stroke-linejoin:round}
+.tags{position:absolute;inset:16px 14px auto;display:flex;justify-content:space-between;pointer-events:none}
+.tags span{color:white;background:#071828bf;border-radius:20px;padding:4px 13px;font-size:12px;letter-spacing:.08em;backdrop-filter:blur(10px)}
+.tags span+span{color:var(--gold)}
+header{display:flex;align-items:center;gap:13px;font-size:14px;letter-spacing:.26em;color:var(--gold)}
+header i{flex:1;height:1px;background:#ffda9a54}
+header em{font:italic 19px Georgia,serif;letter-spacing:0}
+h1{font:700 clamp(40px,4.6vw,67px)/1.5 "Noto Serif SC","Songti SC","SimSun",serif;letter-spacing:.127em;margin-top:15px}
+.guide{font-size:15px;color:var(--silver)}
+.modes{display:flex;margin:24px 0 26px;padding:4px;border:1px solid #8baaba4a;border-radius:7px;background:#0614238a}
+.modes button{flex:1;font-size:15px;border-radius:5px;padding:9px 0;color:#e8eff4}
+.modes button[aria-pressed=true]{background:var(--gold);color:#19242e;font-weight:bold}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:22px}
+nav button{display:block;border-radius:5px;position:relative;transition:transform .15s;opacity:.75}
+nav button:hover{transform:translateY(-3px);opacity:1}
+nav img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px}
+nav button[aria-current=true]{outline:2px solid var(--gold);outline-offset:3px;opacity:1}
+h2{display:flex;align-items:center;gap:17px;font-size:23px;letter-spacing:.04em;font-weight:600}
+h2 small{color:var(--gold);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:.15em}
+#caption{margin-top:6px;min-height:3.35em;color:#dfebf1}
+footer{display:flex;gap:26px;border-top:1px solid #91aeb951;padding-top:18px;margin-top:19px;font-size:14px}
+footer a{color:var(--gold)}
+footer a:hover{text-decoration:underline}
+@media(max-width:870px){
+main{width:93%;gap:29px;grid-template-columns:minmax(260px,332px) minmax(320px,445px)}
+header{font-size:12px}header em{font-size:16px}nav{gap:11px}
+}
+@media(max-width:690px){
+main{width:min(91%,455px);grid-template-columns:1fr;padding:18px 0 32px;gap:20px}
+#photo{width:min(100%,34svh);min-width:min(100%,220px);margin:auto}
+.modes{margin:13px 0 18px}.modes button{font-size:14px;padding:7px 0}
+nav{gap:11px;margin-bottom:15px}h1{margin:3px 0;font-size:32px;letter-spacing:.1em}
+.guide{font-size:13px}#caption{font-size:15px}footer{margin-top:14px;gap:20px;font-size:13px}
+header{font-size:12px}header em{font-size:16px}.tags{top:11px;left:9px;right:9px}
+.tags span{padding:3px 9px;font-size:11px}.grip{width:37px}.grip svg{width:22px}
+}
+@media(prefers-reduced-motion:reduce){nav button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<figure id="photo" aria-label="普通版与圣诞版同机位对照">
+<img id="back" alt="">
+<img id="front" alt="">
+<div class="tags"><span id="labelA">普通版</span><span id="labelB">圣诞版</span></div>
+<div class="rule"></div>
+<div class="grip"><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M9 6l-6 6 6 6m10-12 6 6-6 6"/></svg></div>
+<input id="slider" type="range" min="0" max="1000" step="1" value="430" aria-label="拖动分界线对比普通版和圣诞版">
+</figure>
+<section>
+<header>中侨校区<i></i><em>Winter at Zhongqiao</em></header>
+<h1>一键入冬</h1>
+<p class="guide">左右拖动画面，看看同一处校园的两种模样。</p>
+<div class="modes" role="group" aria-label="切换画面">
+<button data-show="1000">普通版</button><button data-show="430">同屏对比</button><button data-show="0">圣诞版</button>
+</div>
+<nav id="list" aria-label="选择地点"></nav>
+<div aria-live="polite">
+<h2><span id="name"></span><small id="counter"></small></h2>
+<p id="caption"></p>
+</div>
+<footer><a id="day" download>保存普通版原图 ↓</a><a id="night" download>保存圣诞版原图 ↓</a></footer>
+</section>
+</main>
+<script>
+const pair=%%PHOTOS%%;
+const el=id=>document.getElementById(id),rail=el('slider'),view=el('photo'),choices=el('list')
+const modes=[...document.querySelectorAll('[data-show]')]
+function slide(value){
+  const pct=Number(value)/10
+  view.style.setProperty('--split',pct+'%')
+  view.toggleAttribute('data-edge',pct===0||pct===100)
+  rail.value=value
+  rail.setAttribute('aria-valuetext','普通版 '+Math.round(pct)+'%，圣诞版 '+Math.round(100-pct)+'%')
+  el('labelA').style.visibility=pct>31?'visible':'hidden'
+  el('labelB').style.visibility=pct<69?'visible':'hidden'
+  modes.forEach((m,i)=>m.setAttribute('aria-pressed',String((pct===100?0:pct===0?2:1)===i)))
+}
+rail.oninput=()=>slide(rail.value)
+rail.ondblclick=()=>slide(430)
+rail.onkeydown=event=>{
+  const delta={ArrowLeft:-1,ArrowDown:-1,ArrowUp:1,ArrowRight:1}[event.key]
+  if(!delta)return
+  event.preventDefault()
+  slide(Math.min(1000,Math.max(0,Number(rail.value)+delta*(event.shiftKey?100:20))))
+}
+modes.forEach(button=>button.onclick=()=>slide(button.dataset.show))
+function show(index){
+  const current=pair[index]
+  const pad=n=>String(n).padStart(2,'0')
+  el('name').textContent=current.name
+  el('caption').textContent=current.caption
+  el('counter').textContent=pad(index+1)+' / '+pad(pair.length)
+  el('front').src=el('night').href=current.night
+  el('back').src=el('day').href=current.day
+  el('front').alt=current.name+'的圣诞夜'
+  el('back').alt=current.name+'的白天'
+  el('day').download=current.name+'-普通版.jpg'
+  el('night').download=current.name+'-圣诞版.jpg'
+  for(const [i,b] of [...choices.children].entries())b.setAttribute('aria-current',String(index===i))
+}
+pair.forEach((p,i)=>{
+  const b=document.createElement('button')
+  b.title=p.name
+  b.setAttribute('aria-label',p.name)
+  const img=document.createElement('img')
+  img.alt=''
+  img.src=p.thumb
+  b.append(img)
+  b.onclick=()=>show(i)
+  choices.append(b)
+})
+show(0)
+slide(430)
+</script>
+</body>
+</html>

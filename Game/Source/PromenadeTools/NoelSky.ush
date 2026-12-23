@@ -1,0 +1,87 @@
+// World-space view rays keep the stars fixed as the sky dome follows the player.
+struct NightField
+{
+    float hash(float2 x) {
+        float3 p=frac(x.xyx*float3(.1031,.103,.0973));
+        p+=dot(p,p.yzx+33.33);
+        return frac((p.x+p.y)*p.z);
+    }
+    float n(float2 p){
+        float2 i=floor(p),f=frac(p);f=f*f*(3.-2.*f);
+        return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),
+                    lerp(hash(i+float2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    float clouds(float2 p){
+        float f=0.,w=.51;
+        [unroll] for(int j=0;j<5;++j){
+            f+=w*n(p);w*=.509;
+            p=float2(1.84*p.x+1.05*p.y,1.84*p.y-1.05*p.x)+7.321;
+        }
+        return f;
+    }
+    float3 stars(float2 p,float cell,float radius,float threshold,float t,float px){
+        float2 q=p*cell;
+        float2 id=floor(q);
+        float3 rnd=float3(hash(id),hash(id+15.3),hash(id+62.52));
+        float2 off=frac(q)-.11-rnd.xy*.78;
+        float strength=saturate((rnd.z-threshold)/(1.-threshold));
+        float peak=strength*strength*strength;
+        float size=radius*(.52+.76*peak);
+        float w=max(.48*cell*px,size);
+        float d=length(off)/w;
+        float shine=(.76+.24*sin(2.3*t+rnd.y*52.54)*sin(1.83*t+rnd.x*13.5))*(.61+2.83*peak);
+        float glow=exp2(-d*d*1.24)+.038*exp2(-.087*d*d);
+        glow+=step(.9961,rnd.z)*.68*exp(-d*.38-min(abs(off.x),abs(off.y))*3.7/w);
+        return lerp(float3(.52,.79,1.12),float3(1.,.78,.57),rnd.x)*glow*shine*strength*(size*size)/(w*w);
+    }
+};
+NightField f;
+float3 d=normalize(float3(-Eye.x,Eye.y,-Eye.z));
+float h=saturate(d.z);
+float2 chart=d.xy/(1.+h);
+float az=atan2(d.x,d.y)+Twist;
+float lat=asin(min(.99999,h));
+float2 axis=float2(sin(az),cos(az));
+float timed=T*.13;
+float2 atlasUV=float2(az*.159154943+.5,lat*.63661977);
+float wave=sin(az*4.+lat*6.7+timed);
+atlasUV.x+=.0095*sin(timed*.86+lat*5.12+az*2.)+.007*sin(az*6.+timed*.51);
+atlasUV.y+=.021*wave+.012*sin(2.*az+lat*7.-timed*.79);
+atlasUV.y=clamp(atlasUV.y,.001,.99);
+float3 lights=Texture2DSampleLevel(Tapestry,TapestrySampler,atlasUV,0).rgb;
+float3 wisps=Texture2DSampleLevel(Tapestry,TapestrySampler,atlasUV*float2(1.,.871)+float2(-.025*sin(timed*.39+az),.119),1).rgb;
+float vigour=(.75+.22*cos(timed*1.47+az*4.)+.19*sin(az*13.-timed*1.1));
+float fine=.64+.43*f.n((axis+timed*.014)*82.)+.22*f.n(axis*227.-timed*.65);
+float3 aurora=(lights*1.79+wisps*float3(.36,.10,.39))*vigour*fine;
+float cloud=f.clouds(chart*8.5+float2(.008*T,3.58));
+float low=exp2(-h*6.7);
+float3 rgb=float3(.004,.009,.041)+float3(.004,.022,.054)*exp(-h*1.77);
+rgb+=float3(.026,.14,.21)*low+float3(.17,.089,.105)*exp(-h*12.3);
+rgb+=float3(.07,.14,.27)*pow(saturate(cloud-.32),2.)*(1.+low*.61);
+rgb+=aurora*Strength*smoothstep(.035,.19,h)*(1.-smoothstep(.91,1.,h));
+float px=max(.00019,length(ddy(chart)));
+float3 sidereal=f.stars(chart,103.,.028,.928,T,px)+f.stars(chart+57.11,194.,.051,.836,T,px)*.46;
+sidereal+=f.stars(chart+13.81,42.,.026,.964,T,px)*2.54;
+rgb+=sidereal*smoothstep(.056,.285,h)*(1.-.47*cloud);
+float3 pole=normalize(Moon);
+// Compensate for a rectilinear wide-angle lens so a high moon remains a disc.
+float3 view=ResolvedView.ViewForward*float3(1.,-1.,1.);
+float offset=dot(view,pole);
+float3 delta=d*(offset/max(.0001,dot(d,view)))-pole;
+float separation=offset>.01?length(delta)/max(.0001,Radius):80.;
+rgb+=float3(.49,.61,.92)*(.41*exp(-max(separation-.97,0.)*2.2)+.116*exp(-separation*.52))*step(.0001,Radius);
+[branch] if(separation<1.045 && Radius>.0001) {
+    float3 east=normalize(cross(pole,float3(0,0,1)));
+    east=normalize(east-dot(east,view)*view);
+    float3 north=cross(east,view);
+    float2 uv=float2(dot(delta,east),dot(delta,north))/Radius;
+    float z=sqrt(saturate(1.-dot(uv,uv)));
+    float2 pt=uv/(z+.58);
+    float maria=f.clouds(4.16*pt+52.16);
+    float relief=f.clouds(28.*pt-36.14);
+    float albedo=.35+.55*smoothstep(.37,.62,maria+.15*(relief-.48))+.24*relief;
+    float phase=dot(normalize(float3(uv,z)),normalize(float3(.21,.26,1.)));
+    float3 surface=albedo*lerp(float3(.36,.41,.63),float3(1.78,1.68,1.42),smoothstep(-.29,.61,phase));
+    rgb=lerp(rgb,surface,1.-smoothstep(.988,1.006,separation));
+}
+return SkyGain*max(0.,lerp(rgb,float3(.073,.098,.167),smoothstep(.0,.12,-d.z)));

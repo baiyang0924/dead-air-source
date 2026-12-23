@@ -97,6 +97,9 @@ void View::Bottom(const FString& Message){
     Text(1330,856,TEXT("D E A D    A I R    /    Z Q"),14,With(Paper,.68f),Strong);
 }
 void View::Home(){
+    const bool Festive=P.Christmas;
+    const auto Accent=Festive?C(0xFFC767):Signal;
+    const auto InkLeft=Festive?C(0x071823):Night;
     const float Time=G.Clock;
     const float Blend=H.HomeLastFrame<0?1.f:1.f-FMath::Exp(-17.f*(Time-H.HomeLastFrame));
     const bool Moved=H.HomeLastFrame<0||!Cursor.Equals(H.HomePointer,.4);
@@ -111,31 +114,68 @@ void View::Home(){
 
     if(Hit(shore::VisitSuite,Left,723,214,52)&&Moved)H.HomeFocus=7;
     if(Hit(shore::Theatre,Left+225,723,215,52)&&Moved)H.HomeFocus=8;
-    // Keep the middle of the frame open for the clock tower.
-    Bar(X0,Y0,344-X0,Y1-Y0,With(Night,.976f),With(Night,.871f));
-    Bar(344,Y0,271,Y1-Y0,With(Night,.871f),With(Night,.605f));
-    Bar(615,Y0,328,Y1-Y0,With(Night,.605f),With(Night,0));
-    Bar(X0,Y0,X1-X0,207-Y0,With(Night,.33f),With(Night,0),false);
-    Bar(X0,585,X1-X0,228,With(Night,0),With(Night,.55f),false);
-    Bar(X0,813,X1-X0,Y1-813,With(Night,.55f),With(Night,.91f),false);
+    // Contrast is concentrated under the wordmark so the live set stays visible.
+    Bar(X0,Y0,344-X0,Y1-Y0,With(InkLeft,.976f),With(InkLeft,.871f));
+    Bar(344,Y0,271,Y1-Y0,With(InkLeft,.871f),With(InkLeft,.605f));
+    Bar(615,Y0,328,Y1-Y0,With(InkLeft,.605f),With(InkLeft,0));
+    Bar(X0,Y0,X1-X0,207-Y0,With(InkLeft,.33f),With(InkLeft,0),false);
+    Bar(X0,585,X1-X0,228,With(InkLeft,0),With(InkLeft,.55f),false);
+    Bar(X0,813,X1-X0,Y1-813,With(InkLeft,.55f),With(InkLeft,.91f),false);
 
-    Brand(101,61,1.22,Signal);
+    Brand(101,61,1.22,Accent);
+    // Mouse targets stay fixed even as the live camera drifts past the tower.
+    const double SX=1160, SY=49;
+    Rect(SX,SY,342,56,With(InkLeft,.91f));
+    Box(SX,SY,342,56,With(Ivory,.34f));
+    Keycap(SX+13,SY+28,40,TEXT("F5"),Ivory,25);
+    for(int I=0;I<2;++I){
+        const double L=SX+65+I*137;
+        const bool Current=Festive==(I==1);
+        const bool Over=Hit(I?shore::FestiveSeason:shore::NormalSeason,L,SY+3,136,50);
+        const Tint Fore=Current?(I?InkLeft:Night):Ivory;
+        Rect(L,SY+4,135,48,Current?(I?Accent:Ivory):With(Ivory,Over?.19f:.01f));
+        Vec Center(L+28,SY+28);
+        if(I==1){
+            for(int J=0;J<6;J++){
+                double A=UE_DOUBLE_PI*J/3.;
+                Vec Ray(FMath::Cos(A),FMath::Sin(A)),N(-Ray.Y,Ray.X);
+                Line(Center,Center+Ray*11.,1.68,Fore);
+                for(double Tip:{-1.,1.})Line(Center+Ray*5.,Center+Ray*8.+N*(3.*Tip),1.46,Fore);
+            }
+        }else{
+            Ring(Center,5.,1.66,Fore);
+            for(int J=0;J<8;J++){
+                double A=UE_DOUBLE_PI*J*.25;
+                Vec Ray(FMath::Cos(A),FMath::Sin(A));
+                Line(Center+Ray*7.,Center+Ray*11.,1.56,Fore);
+            }
+        }
+        Text(L+52,SY+28,I?TEXT("圣诞版"):TEXT("普通版"),20,Fore,Strong);
+    }
+    const bool WalkOver=Hit(shore::WalkCampus,1260,722,242,54);
+    Rect(1260,722,242,54,With(InkLeft,WalkOver?.96f:.75f));
+    Box(1260,722,242,54,With(Accent,WalkOver?1.f:.72f));
+    Keycap(1277,749,42,TEXT("F8"),Accent,25);
+    Text(1336,749,TEXT("校园漫游"),21,Ivory,Strong);
+    Chevron(WalkOver?1480:1474,749,1.12,Accent);
     Text(162,76,TEXT("中侨校区"),20,Ivory,Strong);
     Rect(263,68,1.2,17,With(Ivory,.45f));
-    Text(286,76,TEXT("Z H O N G Q I A O"),14,With(Ivory,.78f),Strong);
+    Text(286,76,Festive?TEXT("圣 诞 夜    /    N O E L"):TEXT("Z H O N G Q I A O"),Festive?17:14,Festive?Accent:With(Ivory,.78f),Strong);
 
     V.Reserve(2080);
     const Vec Origin(89,154);
     title::Draw(*this,Origin,536,Ivory,title::Han,title::HanFaces,title::HanPaths);
-    title::Draw(*this,Origin,536,Signal,title::HanSpark,title::HanSparkFaces,title::HanSparkPaths);
+    title::Draw(*this,Origin,536,Accent,title::HanSpark,title::HanSparkFaces,title::HanSparkPaths);
     title::Draw(*this,Vec(101,306),218,Ivory,title::Latin,title::LatinFaces,title::LatinPaths);
-    // A low-amplitude trace that drifts through the gap after the title.
-    for(int I=0;I<53;++I){
+    if(Festive){
+        Rect(353,318,34,1.7,With(Accent,.8f));
+        Text(401,319,TEXT("12 / 25    极 光 雪 夜"),18,Accent,Strong);
+    }else for(int I=0;I<53;++I){
         const float Phase=I*.79f+Time*2.1f;
         const float A=FMath::Sin(Phase)*FMath::Cos(Phase*.41f+Time*.96f);
         const float U=I-24-10*FMath::Sin(Time*.62f);
         const float D=1.5f+(5.f+13.f*FMath::Abs(A))*FMath::Exp(-U*U*.014f);
-        Rect(354+I*4.72,319-D*.5,2.2,D,With(Signal,.43f+.029f*D));
+        Rect(354+I*4.72,319-D*.5,2.2,D,With(Accent,.43f+.029f*D));
     }
 
     const TCHAR* Names[]={TEXT("单人对局"),TEXT("创建局域网房间"),TEXT("加入局域网房间")};
@@ -149,7 +189,7 @@ void View::Home(){
         if(Active){
             const auto Card=With(Ivory,.94f+.06f*Heat);
             const double Right=Left+Width-21*(1-Heat);
-            Rect(Left,TopEdge,6,Height,Signal);
+            Rect(Left,TopEdge,6,Height,Accent);
             Rect(Left+10,TopEdge,Right-Left-22,Height,Card);
             Rect(Right-12,TopEdge,12,Height-12,Card);
             Tri({Right-12,TopEdge+Height-12},{Right,TopEdge+Height-12},{Right-12,TopEdge+Height},Card);
@@ -158,7 +198,7 @@ void View::Home(){
             Bar(Left,TopEdge+Height-1,Width,1,With(Ivory,.27f),With(Ivory,.045f));
         }
         Text(Left+21+Offset,Y,Names[I],Active?28:26,Active?Night:Ivory,Strong);
-        Text(Left+334+Offset,Y+1,Modes[I],14,Active?With(Night,.83f):With(Ivory,.71f),Strong,true);
+        Text(Left+334+Offset,Y+1,Modes[I],14,Active?With(InkLeft,.83f):With(Ivory,.71f),Strong,true);
         Chevron(Left+397+Offset,Y,1.12,Active?Night:With(Ivory,.72f));
     }
 
@@ -166,32 +206,32 @@ void View::Home(){
     const int Icons[]={3,4,11,5};
     for(int I=0;I<4;++I){
         const bool Lit=H.HomeFocus==I+3;
-        const Tint Colour=Lit?Signal:With(Ivory,.88f);
+        const Tint Colour=Lit?Accent:With(Ivory,.88f);
         Icon(Icons[I],Slots[I]+13,683,.91,Colour);
         Text(Slots[I]+36,683,Labels[I],18,Colour,Strong);
-        if(Lit)Rect(Slots[I]+1,706,Slots[I+1]-Slots[I]-23,2.5,Signal);
+        if(Lit)Rect(Slots[I]+1,706,Slots[I+1]-Slots[I]-23,2.5,Accent);
     }
 
     for(int I=0;I<2;I++){
         const bool Active=H.HomeFocus==7+I;
         double L=Left+I*225;
-        Bar(L,724,214,49,With(Signal,Active?.34f:.13f),With(Night,.16f));
-        Rect(L,724,3,49,Active?Ivory:Signal);
-        Keycap(L+14,748,41,I?TEXT("F7"):TEXT("F6"),Active?Ivory:Signal,26);
-        Text(L+70,748,I?TEXT("破坏演示"):TEXT("智慧宿舍"),20,Active?Signal:Ivory,Strong);
-        Chevron(L+185+(Active?6:0),748,.92,Active?Signal:With(Ivory,.64f));
+        Bar(L,724,214,49,With(Accent,Active?.34f:.13f),With(InkLeft,.16f));
+        Rect(L,724,3,49,Active?Ivory:Accent);
+        Keycap(L+14,748,41,I?TEXT("F7"):TEXT("F6"),Active?Ivory:Accent,26);
+        Text(L+70,748,I?TEXT("破坏演示"):TEXT("智慧宿舍"),20,Active?Accent:Ivory,Strong);
+        Chevron(L+185+(Active?6:0),748,.92,Active?Accent:With(Ivory,.64f));
     }
     Rect(Left,796,1600-2*Left,1,With(Ivory,.28f));
     const bool Edit=Hit(shore::Options,Left,808,345,56);
-    Icon(0,Left+12,836,.88,Signal);
-    Text(Left+39,836,G.Nickname,18,Edit?Signal:Ivory,Strong);
-    if(Edit)Text(Left+281,836,TEXT("编辑代号"),15,Signal);
+    Icon(0,Left+12,836,.88,Accent);
+    Text(Left+39,836,G.Nickname,18,Edit?Accent:Ivory,Strong);
+    if(Edit)Text(Left+281,836,TEXT("编辑代号"),15,Accent);
     Text(800,836,TEXT("↑  ↓    选择           ENTER    确认"),15,With(Ivory,.76f),Strong,true);
     Text(1078,836,TEXT("baiyang0924  制作"),18,Ivory,Strong);
     Rect(1237,829,1,14,With(Ivory,.4f));
-    Text(1258,836,TEXT("免费游玩"),18,Signal,Strong);
-    Text(1382,836,TEXT("V E R   2.5.0"),16,With(Ivory,.8f),Strong);
-    Rect(1497,829,5,14,Signal);
+    Text(1258,836,TEXT("免费游玩"),18,Accent,Strong);
+    Text(1382,836,TEXT("V E R   2.6.0"),16,With(Ivory,.8f),Strong);
+    Rect(1497,829,5,14,Accent);
 }
 
 void View::Setup(){

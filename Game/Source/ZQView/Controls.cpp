@@ -1,4 +1,5 @@
 #include "Promenade.h"
+#include "NoelCampus.h"
 #include "FieldGame.h"
 #include "ResidenceScene.h"
 #include "PromenadeHUD.h"
@@ -197,7 +198,7 @@ void APromenadePawn::Dispatch(int32 Id,FVector2D Cursor)
         case ZQ::ShowSettings:ChangeScreen(ZQ::Options);return;
         case ZQ::ShowHelp:ShowHelp();return;
         case ZQ::Main:
-            if(EnteredResidence){OpenResidence(false);return;}
+            if(EnteredResidence||EnteredCampus){OpenResidence(false);return;}
             Hide=false;ChangeScreen(ZQ::Title);return;
         case ZQ::Guide:StartGuide();return;
         case ZQ::Exit:ChangeScreen(ZQ::Quit);return;
@@ -276,6 +277,8 @@ void APromenadePawn::Tick(float DT)
     }
     if(auto* Sky=Dome.Get()) Sky->SetActorLocation(GetActorLocation());
     if(Age>WhenClock)SetTimepieces();
+    if(Noel&&!Noel->Cues.IsEmpty()&&Noel->Take())return;
+    if(Christmas&&Noel)Noel->Tick();
     if(!Tide&&Residence)Residence->Update(DT,GetActorLocation());
     if(Survey(DT))return;
     if(!Tide)PumpAudio();
@@ -284,6 +287,7 @@ void APromenadePawn::Tick(float DT)
     if(!InputReady){
         PauseView(Menu);InputReady=true;
     }
+    if(HolidayTravel)CheckHolidayTravel(*PC);
     if(Tide){
         if(CheckingPortal&&++PortalFrame==60){
             const FString Out=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("SuiteCheck"));
@@ -310,7 +314,30 @@ void APromenadePawn::Tick(float DT)
         }else if(Age>Reach){Toast(TEXT("未能保存照片，请检查磁盘空间")); LastPhoto.Reset();}
     }
     auto Press=[&](const FKey& K){return PC->WasInputKeyJustPressed(K);};
-    if(EnteredResidence&&Press(EKeys::F10)){OpenResidence(false);return;}
+    if((EnteredResidence||EnteredCampus)&&Press(EKeys::F10)){OpenResidence(false);return;}
+    if(Christmas&&!Page&&Noel&&Noel->RideInput(*PC,DT))return;
+    if(Christmas&&!Page&&Noel&&Residence&&Press(EKeys::F6)&&
+        !PC->IsInputKeyDown(EKeys::LeftControl)&&!PC->IsInputKeyDown(EKeys::RightControl)&&
+        !PC->IsInputKeyDown(EKeys::LeftAlt)&&!PC->IsInputKeyDown(EKeys::RightAlt)&&
+        !PC->IsInputKeyDown(EKeys::LeftShift)&&!PC->IsInputKeyDown(EKeys::RightShift)){
+        if(Guiding)EndGuide(false);
+        Residence->Shortcut();
+        Noel->AtDoor();return;
+    }
+    if(Christmas&&!Page&&Press(EKeys::F9)&&Noel){
+        if(Guiding)EndGuide(false);
+        KeepWeather=true;
+        if(Light!=ZQ::Moonlight)Environment(ZQ::Moonlight);
+        Noel->InspectGift();return;
+    }
+    if(Christmas&&!Page&&Press(EKeys::F5)){
+        if(Guiding)EndGuide(false);
+        KeepWeather=true;
+        if(Light!=ZQ::Moonlight)Environment(ZQ::Moonlight);
+        Noel->LightStart=Age;
+        GoTo(Site(-4.82,78.942,2.572),Site(-6.927,111.648,10.31),Noel->ViewAngle(70),true);
+        Toast(TEXT("圣诞树    J 乘雪橇    E / Q 升降    H 隐藏界面    F6 宿舍    F9 雪景球"),5.f);return;
+    }
     if(Press(EKeys::Escape)){Return();return;}
     if(Page==ZQ::Title)CoverCamera(DT);
     if(Menu&&Press(EKeys::LeftMouseButton)){

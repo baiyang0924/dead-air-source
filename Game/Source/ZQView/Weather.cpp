@@ -1,4 +1,5 @@
 #include "Promenade.h"
+#include "NoelCampus.h"
 #include "FieldScene.h"
 #include "Places.h"
 #include "CampusLights.h"
@@ -83,12 +84,18 @@ void APromenadePawn::ChangeWeather(int32 Previous)
         return;
     }
     if(Previous==ZQ::Moonlight)ZQ::SetCampusLights(GetWorld(),false);
-    const bool Ice=Light==ZQ::Snow;
+    const bool Ice=Light==ZQ::Snow||(Christmas&&Light==ZQ::Moonlight);
     const bool Rain=Light==ZQ::Rain;
     const bool Clearing=Light==ZQ::AfterRain;
     if(Ice&&!Snowfall)Snowfall=CreatePrecipitation(this,true);
     if(Rain&&!Rainfall)Rainfall=CreatePrecipitation(this,false);
-    if(Snowfall)Snowfall->SetVisibility(Ice);
+    if(Snowfall){
+        Snowfall->SetVisibility(Ice);
+        if(Christmas&&Ice&&Noel&&Noel->Snow){
+            Snowfall->SetMaterial(0,Noel->Snow);
+            Noel->SnowLight(Light==ZQ::Moonlight?0.f:1.f);
+        }
+    }
     if(Rainfall)Rainfall->SetVisibility(Rain);
 
     // Only these slots had a weather override. Passing null restores the
@@ -224,6 +231,13 @@ void FFieldScene::ApplyFront(int Current,int Prev,float Ratio)
         return FMath::Lerp(Prev==Kind?1.f:0.f,Current==Kind?1.f:0.f,T);
     };
     if(CampusNight)CampusNight->Fade(Layer(ZQ::Moonlight,Full),*this);
+    // Only the surface/particle channels borrow the snow preset. The night rig
+    // and other players still follow the authoritative forecast.
+    if(P.Christmas){
+        if(P.Noel)P.Noel->SnowLight(FMath::Clamp((P.SceneEV-6.50f)/5.17f,0.f,1.f));
+        if(Prev==ZQ::Moonlight)Prev=ZQ::Snow;
+        if(Current==ZQ::Moonlight)Current=ZQ::Snow;
+    }
     // A host can request a direct transition between snow and rain.
     // They share mesh slots, so melt/dry one before applying the other.
     auto Wet=[](int I){return I==ZQ::Rain||I==ZQ::AfterRain;};

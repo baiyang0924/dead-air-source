@@ -22,6 +22,7 @@ void BakeCurtain(bool Meshes);
 void BakeHero();
 void BakeBreakaway();
 void BakeResidence();
+void BakeNoel();
 void BakeTrails();
 void BakeScorch();
 void BakeParticles(UTexture2D* DefaultSheet=nullptr);
