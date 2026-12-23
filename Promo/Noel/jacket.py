@@ -11,6 +11,8 @@ import numpy as np
 from finish import ROOT,MOVIES,RUN,TITLE,POSTERS,DELIVERY
 TYPE=ROOT/'Game/Content/Type'
 FONT=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'
+TITLE={**TITLE,'N':'05-中侨圣诞夜游'}
+POSTERS={**POSTERS,'N':62}
 W,H=1080,1920
 SS=2
 U=lambda n:int(round(n*SS))
@@ -62,13 +64,13 @@ def jacket(img,letter,theme=0):
     frame=np.asarray(img.convert('RGB').resize((W,H),Image.Resampling.LANCZOS),dtype='f4')
     high=letter=='C'
     # Lift the clock above the title baseline. Leave a small headroom on the desk.
-    offset={'A':88,'B':48,'C':-107,'D':21}[letter]
+    offset={'A':88,'B':48,'C':-107,'D':21,'N':42}[letter]
     line=np.arange(H)+offset
     mapped=np.where(line<0,-line,np.where(line<H,line,2*H-1-line))
     frame=frame[mapped]
     weight=.712*ramp(.587,.817,u)+.232*ramp(.663,.787,u)
     if high:weight=.618*ramp(.413,.154,u)+.23*ramp(.294,.195,u)
-    colour={'A':(2,19,49),'B':(4,23,51),'C':(34,10,14),'D':(3,18,38)}[letter]
+    colour={'A':(2,19,49),'B':(4,23,51),'C':(34,10,14),'D':(3,18,38),'N':(5,17,39)}[letter]
     shade=np.clip(weight+.106*x*x,0.,.93)
     frame=(1.-shade)*frame+shade*np.asarray(colour,dtype='f4')
     dest=Image.fromarray(np.uint8(np.clip(frame,0,255)))
@@ -77,9 +79,9 @@ def jacket(img,letter,theme=0):
     ornament,orn=mask()
     other,english=mask()
     main=TITLE[letter][3:]
-    size=dict(A=136,B=149,C=101,D=135)[letter]
-    track=dict(A=5,B=7,C=4,D=3)[letter]
-    caption=dict(A='Lights of Zhongqiao',B='A Christmas Eve Flight',C='A Campus in Glass',D='Winter in a Heartbeat')[letter]
+    size=dict(A=136,B=149,C=101,D=135,N=132)[letter]
+    track=dict(A=5,B=7,C=4,D=3,N=5)[letter]
+    caption=dict(A='Lights of Zhongqiao',B='A Christmas Eve Flight',C='A Campus in Glass',D='Winter in a Heartbeat',N='Moonlight at Zhongqiao')[letter]
     if theme==0:
         face=font('NotoSerifSC-VF.ttf',size,772)
         letterpress(d,(540,y-7),main,face,255,track)
@@ -91,7 +93,7 @@ def jacket(img,letter,theme=0):
         letterpress(d,(540,y-7),main,face,255,track)
     if high:decoration(orn,540,y-91)
     lower=y+(94 if high else 122)
-    if letter=='A':
+    if letter in ('A','N'):
         compass(orn,540,1324,24)
         for s in [-1,1]:
             orn.line((U(540+s*27),U(1324),U(540+s*137),U(1324)),fill=216,width=U(1.3))
@@ -99,7 +101,7 @@ def jacket(img,letter,theme=0):
     if theme!=2:
         letterpress(english,(540,lower),caption,font('GARAIT.TTF',51),255,2.33)
         for s in (-1,1):
-            xx=540+s*({'A':254,'B':289,'C':237,'D':287}[letter])
+            xx=540+s*({'A':254,'B':289,'C':237,'D':287,'N':309}[letter])
             compass(orn,xx,lower+2,10)
     else:
         letterpress(english,(540,lower),caption.upper(),font('BASKVILL.TTF',31),255,5.)

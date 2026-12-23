@@ -31,10 +31,10 @@ namespace {
     }
     FVector Cm(FVector M){return FVector(M.X,-M.Y,M.Z)*100.;}
 }
-void APromenadePawn::OpenCampus(){
+void APromenadePawn::OpenCampus(bool Trail){
     if(!Tide||Tide->InGame||Tide->Page!=shore::Page::Home)return;
     UGameplayStatics::OpenLevel(this,FName(TEXT("/Game/Zhongqiao")),true,
-        Christmas?TEXT("VisitCampus?Festive"):TEXT("VisitCampus?Everyday"));
+        Christmas?(Trail?TEXT("VisitCampus?Festive?NoelTour"):TEXT("VisitCampus?Festive")):TEXT("VisitCampus?Everyday"));
 }
 void APromenadePawn::SetChristmas(bool Enabled){
     if(Enabled==Christmas)return;
@@ -125,9 +125,13 @@ void FNoelCampus::Build(){
     Wall=P.Tide?HolidayMaterial(P,TEXT("M_NoelFacade")):Trim;
     if(P.Tide&&P.Tide->Scene&&P.Tide->Scene->Damage&&Wall)
         Wall->SetTextureParameterValue(TEXT("FieldAtlas"),P.Tide->Scene->Damage);
+    Lift=HolidayMaterial(P,TEXT("M_NoelLift"));
+    LiftWall=P.Tide?HolidayMaterial(P,TEXT("M_NoelLiftWall")):Lift;
+    if(P.Tide&&P.Tide->Scene&&P.Tide->Scene->Damage&&LiftWall)
+        LiftWall->SetTextureParameterValue(TEXT("FieldAtlas"),P.Tide->Scene->Damage);
     Tree=HolidayMaterial(P,TEXT("M_Noel"));
     Glass=HolidayMaterial(P,TEXT("M_Noel"));
-    if(!Sky||!Snow||!Trim||!Tree||!Glass||!Crystal||!Wall){++Missing;return;}
+    if(!Sky||!Snow||!Trim||!Tree||!Glass||!Crystal||!Wall||!Lift||!LiftWall){++Missing;return;}
     if(P.Tide&&P.Tide->Scene)StandardSnow=P.Tide->Scene->Showers[1];
     if(!FFileHelper::LoadFileToArray(Music,*shore::Data(TEXT("noel.stereo")))||Music.Num()!=32000*4*32){
         ++Missing;Music.Reset();UE_LOG(LogTemp,Error,TEXT("Music box loop unavailable"));
@@ -136,6 +140,11 @@ void FNoelCampus::Build(){
     if(!FFileHelper::LoadFileToStringArray(Lines,*shore::Data(TEXT("noel.tsv")))){
         ++Missing;UE_LOG(LogTemp,Error,TEXT("Christmas placement table missing"));return;
     }
+    TArray<FString> Winter;
+    if(!FFileHelper::LoadFileToStringArray(Winter,*shore::Data(TEXT("village.tsv")))){
+        ++Missing;UE_LOG(LogTemp,Error,TEXT("Missing winter streets"));return;
+    }
+    Lines.Append(MoveTemp(Winter));
     using namespace tf::home;
     struct Batch {
         FString Key,Group;int Cull=0,Block=INDEX_NONE;
@@ -150,6 +159,12 @@ void FNoelCampus::Build(){
     for(const auto& Line:Lines){
         TArray<FString> V;Line.ParseIntoArray(V,TEXT("\t"),false);
         if(V.IsEmpty())continue;
+        if(V[0]==TEXT("T")){
+            if(V.Num()!=9){++Missing;continue;}
+            auto Position=[&](int I){return PawnZ::Site(FCString::Atod(*V[I]),FCString::Atod(*V[I+1]),FCString::Atod(*V[I+2]));};
+            Stops.Add({V[1],Position(2),Position(5),FCString::Atof(*V[8])});
+            continue;
+        }
         const bool IsLamp=V[0]==TEXT("L");
         if((!IsLamp&&V.Num()!=11)||(IsLamp&&V.Num()!=9)){++Missing;continue;}
         const auto& Group=V[1];
@@ -179,7 +194,7 @@ void FNoelCampus::Build(){
         if(IsLamp){
             auto* L=Light(Location,float(N(6)),float(N(7)),float(N(8)),FLinearColor::FromSRGBColor(FColor::FromHex(V[2])));
             if(Group==TEXT("Tree"))Candles.Emplace(L,float(N(6)));
-            if(Group==TEXT("Room")||Group==TEXT("Lounge")||Group==TEXT("Court")||Group==TEXT("Delivered"))Facade.Add({L,Block});
+            if(Group==TEXT("Wall")||Group==TEXT("Room")||Group==TEXT("Lounge")||Group==TEXT("Court")||Group==TEXT("Delivered"))Facade.Add({L,Block});
             continue;
         }
         auto& B=Groups.FindOrAdd(Group+TEXT("/")+V[2]+TEXT("/")+V[10]+TEXT("/")+FString::FromInt(Block));
@@ -188,6 +203,7 @@ void FNoelCampus::Build(){
         B.Poses.Emplace(FRotator(0,-N(6),0),Location,FVector(N(7)*(CentreDoor?.915:1.),N(8),N(9)));
     }
     // Balcony LEDs follow the measured floor spacing of the currently installed residence.
+    if(Stops.IsEmpty())++Missing;
     for(const auto& House:houses){
         auto& Rail=Groups.FindOrAdd(FString::Printf(TEXT("Balconies%d"),House.number));
         Rail.Key=TEXT("Balcony");Rail.Group=TEXT("Wall");Rail.Cull=163;
@@ -199,11 +215,20 @@ void FNoelCampus::Build(){
             Rail.Poses.Emplace(FRotator(0,Side<0?0:180,0),Origin,FVector(House.width,1.,House.rise));
         }
         Windows+=Rail.Poses.Num();
+        const int BlockID=Rail.Block;
+        TArray<FTransform> Garlands=Rail.Poses;
+        auto& Trimmed=Groups.FindOrAdd(FString::Printf(TEXT("Pine%d"),House.number));
+        Trimmed.Key=TEXT("Bay");Trimmed.Group=TEXT("Wall");Trimmed.Cull=112;Trimmed.Block=BlockID;
+        Trimmed.Poses=MoveTemp(Garlands);
     }
     for(auto& K:Groups){
         auto& B=K.Value;
         auto* C=Hold(P,NewObject<UInstancedStaticMeshComponent>(&P));
         auto* Surface=B.Key==TEXT("Globe")?Crystal:B.Group==TEXT("Tree")?Tree:B.Group==TEXT("Park")?Trim:Wall;
+        if(B.Key.StartsWith(TEXT("Float"))){
+            Surface=B.Group==TEXT("Park")?Lift:LiftWall;
+            C->InstancingRandomSeed=6143+B.Poses.Num();
+        }
         Install(*C,B.Key,Surface);
         C->SetCullDistances(B.Cull*78,B.Cull*100);
         C->SetCastShadow(B.Key==TEXT("Fir")||B.Key==TEXT("FirStreet")||B.Key==TEXT("Post")||B.Key==TEXT("Parcel")||B.Key==TEXT("FirFrost")||B.Key==TEXT("Souvenir"));
@@ -265,6 +290,26 @@ void FNoelCampus::Night(float Seconds,float Angle,float Elevation,float Size,flo
     Sky->SetScalarParameterValue(TEXT("Aurora"),Intensity);
     for(auto* C:{Trim,Tree,Glass,Snow})C->SetScalarParameterValue(TEXT("Seconds"),Seconds);
     if(Wall&&Wall!=Trim)Wall->SetScalarParameterValue(TEXT("Seconds"),Seconds);
+    if(Lift)Lift->SetScalarParameterValue(TEXT("Seconds"),Seconds);
+    if(LiftWall&&LiftWall!=Lift)LiftWall->SetScalarParameterValue(TEXT("Seconds"),Seconds);
+}
+FString FNoelCampus::TrailLabel() const{
+    if(!Stops.IsValidIndex(TrailIndex)||FVector::DistSquared(TrailOrigin,P.GetActorLocation())>360000.)return FString();
+    return FString::Printf(TEXT("%02d / %02d   %s"),TrailIndex+1,Stops.Num(),*Stops[TrailIndex].Name);
+}
+void FNoelCampus::TrailStep(int Step){
+    if(P.Tide||!On||Stops.IsEmpty())return;
+    if(P.Guiding)P.EndGuide(false);
+    if(Riding)Dismount();
+    P.KeepWeather=true;
+    if(P.Light!=ZQ::Moonlight)P.Environment(ZQ::Moonlight);
+    if(TrailIndex<0&&Step<0)TrailIndex=0;
+    TrailIndex=(TrailIndex+Stops.Num()+Step)%Stops.Num();
+    const auto& Mark=Stops[TrailIndex];
+    TrailOrigin=Mark.Eye;
+    P.CurrentSpot=-1;
+    P.GoTo(Mark.Eye,Mark.Look,ViewAngle(Mark.Fov),true);
+    P.NoticeUntil=0;P.HintUntil=P.Age+4.5f;
 }
 void FNoelCampus::AtDoor(){
     if(!P.Residence||!P.Residence->Ready||P.Tide)return;
@@ -454,7 +499,8 @@ void FNoelCampus::Mix(int16* Data,int Count){
             const double DeskDistance=FVector::Distance(Here,Ball);
             const double Lawn=1.-FMath::SmoothStep(750.,5880.,TreeDistance);
             const double Desk=1.-FMath::SmoothStep(75.,634.,DeskDistance);
-            Level=Riding?.52f:float(FMath::Max(Lawn,Desk)*.52);
+            const double NearStop=Stops.IsValidIndex(TrailIndex)?1.-FMath::SmoothStep(150.,1600.,FVector::Dist(Here,TrailOrigin)):0.;
+            Level=Riding?.52f:float(FMath::Max(FMath::Max(Lawn,Desk)*.52,NearStop*.31));
         }else if(!P.Tide->InGame&&P.Tide->Page==shore::Page::Home)Level=.49f;
     }
     Level*=FMath::Clamp(P.Volume*.10f,0.f,1.f);

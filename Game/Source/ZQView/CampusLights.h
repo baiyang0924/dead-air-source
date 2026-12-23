@@ -28,7 +28,7 @@ class ACampusNightRig : public AActor
 public:
     UPROPERTY(Transient) TArray<FCampusLampFinish> Finishes;
     struct FLamp {TWeakObjectPtr<UPointLightComponent> Source;float Full;};
-    struct FLightLevel {TWeakObjectPtr<UMaterialInstanceDynamic> Finish;float Day,Night;};
+    struct FLightLevel {TWeakObjectPtr<UMaterialInstanceDynamic> Finish;float Day,Night; FLinearColor Window=FLinearColor::Black;};
     struct FStringLights {TWeakObjectPtr<UMaterialInstanceDynamic> Finish;FLinearColor Full;};
     // A street lamp or illuminated tree is one breakable, including its light sources.
     struct FAttachment {
@@ -46,6 +46,7 @@ public:
     TArray<FLightLevel> Levels;
     TArray<FStringLights> Tubes;
     int32 Step=-1;
+    void WindowLight(bool Winter,FFieldScene* Game=nullptr);
     void Illuminate(bool Enabled,FFieldScene* Game=nullptr);
     void Fade(float Amount,FFieldScene& Game);
 };

@@ -99,7 +99,8 @@ struct FBuilder
         else return nullptr;
         MID=UMaterialInstanceDynamic::Create(Base,Rig);
         MID->SetScalarParameterValue(TEXT("Glow"),Glow);
-        Rig->Levels.Add(ACampusNightRig::FLightLevel{MID,DayGlow,Glow});
+        Rig->Levels.Add(ACampusNightRig::FLightLevel{MID,DayGlow,Glow,
+            (Name.StartsWith(TEXT("Pane"))||Name==TEXT("LibrarySky")||Name==TEXT("ReadingLamp")||Name==TEXT("Fluorescent"))?Tint:FLinearColor::Black});
         if(Tint!=FLinearColor::Black) MID->SetVectorParameterValue(TEXT("Pigment"),Tint);
         if(Name.StartsWith(TEXT("Pane"))) MID->SetScalarParameterValue(TEXT("Occupancy"),1.f);
         return MID;
@@ -286,6 +287,16 @@ void ACampusNightRig::SetFixture(UStaticMeshComponent* Component,int32 Index,boo
             }
         }
         return;
+    }
+}
+
+void ACampusNightRig::WindowLight(bool Winter,FFieldScene* Game){
+    for(const auto& L:Levels)if(L.Window!=FLinearColor::Black){
+        auto* M=L.Finish.Get();
+        if(!M)continue;
+        const auto Tint=Winter?L.Window*FLinearColor(1.36f,.777f,.441f):L.Window;
+        M->SetVectorParameterValue(TEXT("Pigment"),Tint);
+        if(Game)if(auto* Mask=Game->Masked.FindRef(M))Mask->SetVectorParameterValue(TEXT("Pigment"),Tint);
     }
 }
 

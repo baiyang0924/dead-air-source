@@ -74,6 +74,10 @@ FString APromenadePawn::PhotoFolder() const
 FString APromenadePawn::LocationName() const
 {
     const auto Pos=Local(GetActorLocation());
+    if(Christmas&&Noel){
+        const FString Label=Noel->TrailLabel();
+        if(!Label.IsEmpty())return Label;
+    }
     if(CurrentSpot>=0&&(PlaceOrigin-GetActorLocation()).Size2D()<520.)return ZQ::Place(CurrentSpot).Title;
     if(Pos.X>118.7&&Pos.X<144.21&&Pos.Y>83.52&&Pos.Y<100.131&&Pos.Z>4.33&&Pos.Z<8.23)return TEXT("公共教室");
     if(Pos.X>214.3&&Pos.X<228.56&&Pos.Y>223.2&&Pos.Y<239.82&&Pos.Z>5.04&&Pos.Z<8.48)return TEXT("共享阅读角");
@@ -315,7 +319,13 @@ void APromenadePawn::Tick(float DT)
     }
     auto Press=[&](const FKey& K){return PC->WasInputKeyJustPressed(K);};
     if((EnteredResidence||EnteredCampus)&&Press(EKeys::F10)){OpenResidence(false);return;}
-    if(Christmas&&!Page&&Noel&&Noel->RideInput(*PC,DT))return;
+    if(Christmas&&!Page&&Noel){
+        if(Press(EKeys::K)){Noel->TrailStep(PC->IsInputKeyDown(EKeys::LeftShift)?-1:1);return;}
+        if(Noel->RideInput(*PC,DT))return;
+        if(!Guiding&&(Press(EKeys::Left)||Press(EKeys::Right))){
+            Noel->TrailStep(Press(EKeys::Left)?-1:1);return;
+        }
+    }
     if(Christmas&&!Page&&Noel&&Residence&&Press(EKeys::F6)&&
         !PC->IsInputKeyDown(EKeys::LeftControl)&&!PC->IsInputKeyDown(EKeys::RightControl)&&
         !PC->IsInputKeyDown(EKeys::LeftAlt)&&!PC->IsInputKeyDown(EKeys::RightAlt)&&

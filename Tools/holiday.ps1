@@ -2,7 +2,7 @@ param(
  [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_]{1,38}$')][string]$Id,
  [int]$Width=1600,[int]$Height=900,[string]$Game='',
  [string]$Engine='F:\UE5\UE_5.9\Engine',
- [ValidateSet('Home','Christmas','Gate','Dorm','Remembered')][string]$Entry='Home'
+ [ValidateSet('Home','Christmas','Gate','Dorm','Trail','Remembered')][string]$Entry='Home'
 )
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
@@ -13,9 +13,10 @@ $log=Join-Path $root "Runs\$Id.log"
 if(Test-Path -LiteralPath $profile){throw 'Use a fresh test id'}
 New-Item -ItemType Directory -Force -Path $profile | Out-Null
 $flags=@('-NoelTravel','-RenderOffscreen','-Unattended','-Windowed',"-ResX=$Width","-ResY=$Height",'-NoVSync','-NoSplash','-NoSound','-NoP4','-NoLiveCoding','-NoScreenMessages','-NoSourceControl',"-UserDir=$profile","-abslog=$log",'-utf8output')
-$walk=$Entry -in 'Gate','Dorm'
+$walk=$Entry -in 'Gate','Dorm','Trail'
 if($Entry -eq 'Remembered'){$flags+='-NoelSaved'}elseif($Entry -eq 'Home'){$flags+='-Everyday'}else{$flags+='-Christmas'}
 if($walk){$flags+='-ZQWalk'}
+if($Entry -eq 'Trail'){$flags+='-SnowTrail'}
 if($Entry -eq 'Dorm'){$flags+='-Suite'}
 if(!$Game){
     if($env:TF_ENGINE){$Engine=$env:TF_ENGINE}

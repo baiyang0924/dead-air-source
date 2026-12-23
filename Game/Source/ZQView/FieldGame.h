@@ -28,7 +28,7 @@ namespace shore {
         Audio,Invert,Sway,Fullscreen,ToggleMap,Nick,Ip,UsePaste,UseName,About,Recommend,Second,PreviewWeather,NextWeather,NextAddress,PrevRooms,NextRooms,VisitSuite,Theatre,Viewpoint=40,RoleFirst=60,
         Mode=100,Zone=110,Sky=120,Size=140,Side=150,Time=160,Bots=170,
         KitMain=200,KitSecond=210,KitScope=220,KitMuzzle=230,KitGrip=240,KitMag=250,
-        Quality=270,Mouse=280,Volume=300,FOV=330,MapSize=350,Spawn=400,Room=500,Mod=700,Order=720,Velocity=740,ToolSide=760,Controls=805,RestoreKeys=806,Assign=820,LiveSky=860,SkyPace=880,ShowChart=900,ShowInspect,InspectPrimary,InspectSecondary,InspectReset,InspectArea,NormalSeason,FestiveSeason,WalkCampus
+        Quality=270,Mouse=280,Volume=300,FOV=330,MapSize=350,Spawn=400,Room=500,Mod=700,Order=720,Velocity=740,ToolSide=760,Controls=805,RestoreKeys=806,Assign=820,LiveSky=860,SkyPace=880,ShowChart=900,ShowInspect,InspectPrimary,InspectSecondary,InspectReset,InspectArea,NormalSeason,FestiveSeason,WalkCampus,WalkNoel
     };
     constexpr int Sizes[]={8,16,32,48,64};
     constexpr int RoundSeconds[]={0,300,600,900,1800,3600};

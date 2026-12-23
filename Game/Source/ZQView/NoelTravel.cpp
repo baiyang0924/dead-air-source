@@ -18,7 +18,7 @@
 // visiting the title. No previous pawn survives an OpenLevel call.
 void APromenadePawn::CheckHolidayTravel(APlayerController& PC){
     static int Leg=-1,Failures=0;
-    const int N=++PortalFrame;
+    int N=++PortalFrame;
     if(N==1)++Leg;
     const bool Stored=FParse::Param(FCommandLine::Get(),TEXT("NoelSaved"));
     const bool HolidayStart=Stored||FParse::Param(FCommandLine::Get(),TEXT("Christmas"));
@@ -38,7 +38,7 @@ void APromenadePawn::CheckHolidayTravel(APlayerController& PC){
         Save(TEXT("done.txt"),FString::Printf(TEXT("legs=%d failures=%d"),Leg+1,Failures));
         FPlatformMisc::RequestExit(false);
     };
-    if(N>605||Stage>6){
+    if(N>605+(Stage==1&&Stored&&Noel?Noel->Stops.Num()*5+20:0)||Stage>6){
         Confirm(false,TEXT("unexpected route, timed out"));Finish();return;
     }
     auto Key=[&](int Start,FKey K){
@@ -82,6 +82,9 @@ void APromenadePawn::CheckHolidayTravel(APlayerController& PC){
             const bool Dorm=FParse::Param(FCommandLine::Get(),TEXT("Suite"));
             Confirm(Winter()&&(Dorm?(Suite()&&EnteredResidence&&!EnteredCampus):
                 (!Tide&&EnteredCampus&&!EnteredResidence&&Aerial)),TEXT("direct Christmas walk"));
+            if(FParse::Param(FCommandLine::Get(),TEXT("SnowTrail")))
+                Confirm(Noel&&Noel->TrailIndex==0&&Noel->Stops.Num()>0&&
+                    FVector::Dist(GetActorLocation(),Noel->Stops[0].Eye)<30.,TEXT("shortcut opens the first stop"));
             Capture(TEXT("00_direct"));
         }
         Key(119,EKeys::F10);
@@ -97,10 +100,34 @@ void APromenadePawn::CheckHolidayTravel(APlayerController& PC){
             if(!HolidayStart||Stored)CheckPreference(true);
             Capture(TEXT("01_title"));
         }
-        Key(169,EKeys::F8);
+        Key(169,Stored?EKeys::K:EKeys::F8);
         break;
     case 1:
-        if(N==87){Confirm(!Tide&&EnteredCampus&&!EnteredResidence&&Aerial&&Winter(),TEXT("F8 through the gate"));Capture(TEXT("02_gate"));}
+        if(Stored&&Noel){
+            // In the restart test, visit all stops and wrap to the first before continuing.
+            const int Count=Noel->Stops.Num();
+            if(N==10)Confirm(Count>=12&&Noel->TrailIndex==0,TEXT("K from the title starts at the lake"));
+            for(int I=0;I<Count;++I){
+                const int At=16+I*5;
+                Key(At,EKeys::Right);
+                const int Next=(I+1)%Count;
+                if(N==At+2)Confirm(Noel->TrailIndex==Next&&FVector::Dist(GetActorLocation(),Noel->Stops[Next].Eye)<30.&&
+                    Aim.Vector().Equals((Noel->Stops[Next].Look-Noel->Stops[Next].Eye).GetSafeNormal(),.001)&&
+                    FMath::Abs(TargetZoom-Noel->ViewAngle(Noel->Stops[Next].Fov))<.01f,
+                    TEXT("trail location"));
+            }
+            N-=Count*5+20;
+            if(N<=0)break;
+        }
+        if(N==87){
+            Confirm(!Tide&&EnteredCampus&&!EnteredResidence&&Aerial&&Winter(),Stored?TEXT("campus at night"):TEXT("F8 through the gate"));
+            if(!Stored)Confirm(Noel&&Noel->TrailIndex<0&&FVector::Dist(GetActorLocation(),Site(0,-30.1,2.74))<30.,
+                TEXT("F8 still opens the gate after a shortcut launch"));
+            Capture(Stored?TEXT("02_trail"):TEXT("02_gate"));
+        }
+        Key(89,EKeys::K);Key(93,EKeys::Right);Key(96,EKeys::Left);
+        if(N==98)Confirm(Noel&&Noel->TrailIndex==int(Stored)&&Noel->Stops.Num()>=12&&
+            FVector::Dist(GetActorLocation(),Noel->Stops[int(Stored)].Eye)<30.,TEXT("K starts the trail and arrows step forward and back"));
         Key(99,EKeys::F5);
         if(N==157){Confirm(Winter()&&FVector::Dist(GetActorLocation(),Site(-4.82,78.942,2.572))<120.,TEXT("F5 tree"));Capture(TEXT("03_tree"));}
         Key(162,EKeys::F9);

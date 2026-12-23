@@ -38,7 +38,7 @@ void FFieldGame::ChristmasCheck(float DT){
     auto Seasonal=[&](){
         Expect(!P.GetWorld()->GetGameViewport()->EngineShowFlags.ShaderComplexity,TEXT("F5 preserves the lit view"));
         Expect(P.Christmas&&P.Light==ZQ::Moonlight&&!P.WelcomeOn&&Scene->Cover==2&&HUD->HomeStage&&!HUD->HomeStage->Performer.Visible,TEXT("winter cover and snow"));
-        Expect(P.Noel&&P.Noel->Missing==0&&P.Noel->Placed>600&&P.Noel->Trail&&P.Noel->Trail->GetInstanceCount()>150,TEXT("all Christmas assets including sleigh"));
+        Expect(P.Noel&&P.Noel->Missing==0&&P.Noel->Placed>3000&&P.Noel->Stops.Num()>=12&&P.Noel->Lift&&P.Noel->LiftWall&&P.Noel->Trail&&P.Noel->Trail->GetInstanceCount()>150,TEXT("all Christmas assets including sleigh"));
         Expect(P.Snowfall->IsVisible()&&P.DressedSurfaces.Num()>100&&Scene->CampusNight&&!Scene->CampusNight->IsHidden()&&Setup.weather==tf::Weather::Moon,TEXT("activated lights and accumulation"));
     };
     // Exercise the PCM path even on an unattended machine with -NoSound.

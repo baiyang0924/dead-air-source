@@ -211,10 +211,12 @@ def candy(g,c,h=1.7,ang=0):
         arc=np.linspace(0,pi*.96,20)
         pts=np.vstack([np.column_stack([np.zeros(18),np.zeros(18),np.linspace(.012,.79,18)]),np.column_stack([.16*(1.-np.cos(arc)),np.zeros(20),.79+.16*np.sin(arc)])]) * h
         pts=np.delete(pts,18,axis=0)
-        g.tube(pts,r,'vanilla',12)
-        steps=88
-        q=place_on_path(pts,h*1.28/steps)
+        # The red and cream spirals share edges. Overlaid cylinders used to
+        # intersect and flicker on the curved part of the candy cane.
+        q=place_on_path(pts,h*1.28/163)
         a=np.linspace(0,19*pi,len(q))[:,None]
         normals=unit(np.cross(np.gradient(q,axis=0),Y))
-        g.grid(np.array([q+1.031*r*(np.cos(a+t)*normals+np.sin(a+t)*Y) for t in np.linspace(0.,2.73,6)]),'lacquer')
+        for start,end,key in [(0.,2.73,'lacquer'),(2.73,tau,'vanilla')]:
+            axis=V([np.cos(a+t)*normals+np.sin(a+t)*Y for t in np.linspace(start,end,9)])
+            g.grid(q+r*axis,key,norm=axis)
         g.orbs([pts[0],pts[-1]],r,'vanilla',8)

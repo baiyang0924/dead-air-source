@@ -122,7 +122,8 @@ void APromenadePawn::BeginPlay()
         (SuiteLink||(!FParse::Param(Options,TEXT("SuiteHall"))&&!FParse::Param(Options,TEXT("SuiteCourt")))))Noel->AtDoor();
     if(EnteredCampus){
         if(Christmas&&Noel)GoTo(Site(0,-30.1,2.74),Site(0,1.2,8.86),Noel->ViewAngle(70),true);
-        Toast(Christmas?TEXT("圣诞中侨    J 乘雪橇   F5 大草坪   F6 智慧宿舍   F9 雪景球   F10 游戏首页"):TEXT("校园漫游    F6 智慧宿舍    F10 游戏首页"),7.f);
+        if(Christmas&&Noel&&(GetWorld()->URL.HasOption(TEXT("NoelTour"))||(WalkStart&&FParse::Param(Options,TEXT("SnowTrail")))))Noel->TrailStep(1);
+        else Toast(Christmas?TEXT("圣诞中侨   K 夜游   J 雪橇   F5 大草坪   F6 宿舍   F9 雪景球   F10 首页"):TEXT("校园漫游    F6 智慧宿舍    F10 游戏首页"),7.f);
     }
 }
 void APromenadePawn::GoTo(FVector Eye,FVector Look,float Angle,bool Fly)
@@ -154,7 +155,9 @@ void APromenadePawn::Travel(int32 Id)
 {
     const auto& P=ZQ::Place(Id);
     auto Coord=[](const FVector& V){return Site(V.X,V.Y,V.Z);};
-    GoTo(Coord(P.Eye),Coord(P.Target),P.Angle,P.bFlying);
+    // The ordinary forum camera is inside the trunk of the winter fir.
+    if(Christmas&&Id==2)GoTo(Site(-6.3,122.4,1.72),Site(-9.,202.4,23.),79.,false);
+    else GoTo(Coord(P.Eye),Coord(P.Target),P.Angle,P.bFlying);
     if(!P.bFlying)LastCheckpoint=GetActorLocation();
     PlaceOrigin=GetActorLocation();
     CurrentSpot=Id;
@@ -388,10 +391,16 @@ void APromenadePawn::Field(float DT,APlayerController* PC)
     PC->GetInputMouseDelta(MX,MY);
     float Sens=.108f*(Zoom/74)*FMath::Pow(1.21f,float(LookSetting-5));
     if(InvertLook)MY=-MY;
-    Aim.Yaw=FRotator::NormalizeAxis(Aim.Yaw+MX*Sens+(Down(EKeys::Right)-Down(EKeys::Left))*DT*85);
+    // During a Christmas walk these keys select a stop on key-down. Holding
+    // one must not rotate the new view before the player releases the key.
+    const float Turn=Christmas&&Noel?0.f:Down(EKeys::Right)-Down(EKeys::Left);
+    Aim.Yaw=FRotator::NormalizeAxis(Aim.Yaw+MX*Sens+Turn*DT*85);
     Aim.Pitch=FMath::Clamp(Aim.Pitch+MY*Sens+(Down(EKeys::Up)-Down(EKeys::Down))*DT*65,-88.8,88.8);
     const float Wheel=PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
-    TargetZoom=FMath::Clamp(TargetZoom-Wheel*5,24.f,98.f);
+    if(!Christmas||!Noel||Wheel!=0.f){
+        const float Limit=Christmas&&Noel?Noel->ViewAngle(98.f):98.f;
+        TargetZoom=FMath::Clamp(TargetZoom-Wheel*5,24.f,Limit);
+    }
     Zoom=FMath::FInterpTo(Zoom,Down(EKeys::RightMouseButton)>0?FMath::Max(19.f,TargetZoom*.51f):TargetZoom,DT,11.f);
     Lens->SetFieldOfView(Zoom);
     SetActorRotation(Aim);PC->SetControlRotation(Aim);

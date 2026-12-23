@@ -114,9 +114,17 @@ void APromenadePawn::ChangeWeather(int32 Previous)
                 UMaterialInterface* Original=Mesh->GetMaterial(Index);
                 if(!Original)continue;
                 const FString Name=Prefix+Original->GetName().RightChop(3);
-                const FName Key(*(Clearing?TEXT("Drying_")+Name:Name));
+                const FName Key(*(Clearing?TEXT("Drying_")+Name:Christmas&&Ice?TEXT("Yule_")+Name:Name));
                 if(!WeatherMaterials.Contains(Key)){
                     UMaterialInterface* Finish=FindFinish(Name);
+                    if(Christmas&&Ice&&Finish){
+                        float Load=0.f;
+                        if(Finish->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Snow load")),Load)){
+                            auto* Powder=UMaterialInstanceDynamic::Create(Finish,this);
+                            Powder->SetScalarParameterValue(TEXT("Snow load"),FMath::Clamp(Load*1.22f+.083f,Load,1.25f));
+                            Finish=Powder;
+                        }
+                    }
                     if(Clearing&&Finish){
                         auto* Damp=UMaterialInstanceDynamic::Create(Finish,this);
                         Damp->SetScalarParameterValue(TEXT("Drops"),.012f);
@@ -135,7 +143,10 @@ void APromenadePawn::ChangeWeather(int32 Previous)
         }
         UE_LOG(LogTemp,Display,TEXT("ZQ weather %d: %d changed surface slots"),Light,DressedSurfaces.Num());
     }
-    if(Light==ZQ::Moonlight)ZQ::SetCampusLights(GetWorld(),true);
+    if(Light==ZQ::Moonlight){
+        ZQ::SetCampusLights(GetWorld(),true);
+        for(TActorIterator<ACampusNightRig> It(GetWorld());It;++It)It->WindowLight(Christmas);
+    }
 }
 
 // Cache the exact original component/slot pairs once, before the first match.
@@ -230,7 +241,11 @@ void FFieldScene::ApplyFront(int Current,int Prev,float Ratio)
     auto Layer=[&](int Kind,float T){
         return FMath::Lerp(Prev==Kind?1.f:0.f,Current==Kind?1.f:0.f,T);
     };
-    if(CampusNight)CampusNight->Fade(Layer(ZQ::Moonlight,Full),*this);
+    if(CampusNight){
+        const bool Starting=CampusNight->Step<=0;
+        CampusNight->Fade(Layer(ZQ::Moonlight,Full),*this);
+        if(Starting&&CampusNight->Step>0)CampusNight->WindowLight(P.Christmas,this);
+    }
     // Only the surface/particle channels borrow the snow preset. The night rig
     // and other players still follow the authoritative forecast.
     if(P.Christmas){
@@ -276,7 +291,7 @@ void FFieldScene::ApplyFront(int Current,int Prev,float Ratio)
     }
     for(const auto& E:Films[Cover]){
         auto Update=[&](UMaterialInstanceDynamic* M){
-            if(Cover==2)M->SetScalarParameterValue(TEXT("Snow load"),FMath::Lerp(-.13f,E.Load,Snow));
+            if(Cover==2)M->SetScalarParameterValue(TEXT("Snow load"),FMath::Lerp(-.13f,P.Christmas?FMath::Clamp(E.Load*1.22f+.083f,E.Load,1.25f):E.Load,Snow));
             else{
                 M->SetScalarParameterValue(TEXT("Pooling"),E.Load*Pools);
                 M->SetScalarParameterValue(TEXT("Ground wetness"),Water);

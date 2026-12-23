@@ -219,6 +219,7 @@ int32 UFieldArtCommandlet::Main(const FString& Args){
     if(What==TEXT("Hero"))FieldKit::BakeHero();
     if(What==TEXT("Breakaway"))FieldKit::BakeBreakaway();
     if(What==TEXT("Noel"))FieldKit::BakeNoel();
+    if(What==TEXT("Village"))FieldKit::BakeVillage();
     if(What==TEXT("Residence"))FieldKit::BakeResidence();
     if(What==TEXT("Trails"))FieldKit::BakeParticles();
     if(What==TEXT("Trails")||What==TEXT("FieldArt"))FieldKit::BakeTrails();

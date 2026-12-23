@@ -21,8 +21,8 @@ static void BorealSky(){
     }));
     M->PostEditChange();Save(M);
 }
-static UMaterial* HolidayFinish(bool Wall){
-    auto* M=NewSurface(Wall?TEXT("M_NoelFacade"):TEXT("M_Noel"));
+static UMaterial* HolidayFinish(bool Wall,bool Lift=false){
+    auto* M=NewSurface(Lift?(Wall?TEXT("M_NoelLiftWall"):TEXT("M_NoelLift")):(Wall?TEXT("M_NoelFacade"):TEXT("M_Noel")));
     M->TwoSided=true;
     Graph G{M};
     auto* D=M->GetEditorOnlyData();
@@ -44,6 +44,17 @@ static UMaterial* HolidayFinish(bool Wall){
     D->Roughness.Connect(0,G.Code(TEXT("Roughness"),TEXT("return r.x;"),CMOT_Float1,-1000,-923,{{TEXT("r"),PBR}}));
     D->Metallic.Connect(0,G.Code(TEXT("Metalness"),TEXT("return r.y;"),CMOT_Float1,-1000,-751,{{TEXT("r"),PBR}}));
     auto* T=G.Number(TEXT("Seconds"),0.f,-1880,-54);
+    if(Lift){
+        auto* Seed=G.New<UMaterialExpressionPerInstanceRandom>(-2350,1272);
+        M->MaxWorldPositionOffsetDisplacement=14.f;
+        D->WorldPositionOffset.Connect(0,G.Code(TEXT("Candlelight on the air"),TEXT(R"(
+            float a=seed*201.325;
+            float t=seconds*(.77+.39*frac(a))+a;
+            float glow=smoothstep(180.,620.,info.y);
+            float flick=sin(seconds*9.37+2.*a)+.48*cos(seconds*14.+a);
+            return float3(1.38*sin(t*.8)+glow*.55*flick,1.8*cos(t),6.14*sin(t)+1.87*sin(t*1.73)+.69*glow*flick);
+        )"),CMOT_Float3,-1280,1352,{{TEXT("seed"),Seed},{TEXT("seconds"),T},{TEXT("info"),Info}}));
+    }
     auto* Power=G.Number(TEXT("Power"),1.f,-1880,139);
     auto* Wave=G.Number(TEXT("Kindle"),9999.f,-1880,331);
     auto* Pulse=G.Code(TEXT("Staggered light strings and enamel fill"),TEXT(R"(
@@ -107,6 +118,21 @@ static void DeskGlass(){
     D->EmissiveColor.Connect(0,G.Code(TEXT("Glass reflection"),TEXT("return layer.rgb;"),CMOT_Float3,-521,-61,{{TEXT("layer"),Layer}}));
     D->Opacity.Connect(0,G.Code(TEXT("Rim"),TEXT("return layer.a;"),CMOT_Float1,-521,201,{{TEXT("layer"),Layer}}));
     M->PostEditChange();Save(M);
+}
+void BakeVillage(){
+    FString Text;Dict Spec;
+    if(!FFileHelper::LoadFileToString(Text,*(Root()/TEXT("bake/village.json")))||
+       !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Spec))UE_LOG(LogTemp,Fatal,TEXT("Run Tools/Noel/village.py first"));
+    auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Field/M_Noel.M_Noel"));
+    if(!Base)UE_LOG(LogTemp,Fatal,TEXT("Bake Noel before Village"));
+    MatMap Mats;Mats.Add(TEXT("Yule"),Base);
+    HolidayFinish(false,true);HolidayFinish(true,true);
+    for(auto& Entry:Spec->GetObjectField(TEXT("models"))->Values){
+        const FString Key(*Entry.Key);
+        if(!Key.StartsWith(TEXT("Noel_")))UE_LOG(LogTemp,Fatal,TEXT("Bad village asset key"));
+        UE_LOG(LogTemp,Display,TEXT("Baking %s"),*Key);
+        BuildMesh(Key,Entry.Value->AsObject(),Mats);
+    }
 }
 void BakeNoel(){
     FString Text;Dict Spec;

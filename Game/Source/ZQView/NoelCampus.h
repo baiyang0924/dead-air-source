@@ -17,6 +17,13 @@ struct FNoelCampus {
     explicit FNoelCampus(APromenadePawn& Owner):P(Owner){}
     UMaterialInstanceDynamic *Sky=nullptr,*Snow=nullptr,*StandardSnow=nullptr,*Trim=nullptr,*Tree=nullptr,*Glass=nullptr;
     UMaterialInstanceDynamic *Wall=nullptr,*Crystal=nullptr;
+    UMaterialInstanceDynamic *Lift=nullptr,*LiftWall=nullptr;
+    struct Viewpoint { FString Name; FVector Eye,Look; float Fov; };
+    TArray<Viewpoint> Stops;
+    int TrailIndex=-1;
+    FVector TrailOrigin=FVector::ZeroVector;
+    FString TrailLabel() const;
+    void TrailStep(int Step);
     UInstancedStaticMeshComponent* Drift=nullptr;
     FVector Ball=FVector::ZeroVector;
     TArray<FTransform> Swirl;

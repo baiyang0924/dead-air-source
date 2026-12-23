@@ -16,6 +16,7 @@ if($All -or $Bake){
     $passes=@('Hero','Curtain','Breakaway','Residence')
     if((Test-Path -LiteralPath 'Art/bake/noel.json') -and (Test-Path -LiteralPath 'Art/bake/Borealis.png')){
         $passes+='Noel'
+        if(Test-Path -LiteralPath 'Art/bake/village.json'){ $passes+='Village' }
     }
     foreach($pass in $passes){
         & ./Tools/ue.ps1 $pass

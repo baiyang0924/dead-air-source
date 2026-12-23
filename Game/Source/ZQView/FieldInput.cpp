@@ -132,6 +132,7 @@ void FFieldGame::Select(int Code){
             }
             break;
         case shore::WalkCampus:P.OpenCampus();break;
+        case shore::WalkNoel:if(P.Christmas)P.OpenCampus(true);break;
         case shore::Theatre:
             if(Page==Pg::Home&&!InGame)RunChapter(1);
             break;
@@ -283,6 +284,7 @@ void FFieldGame::Input(APlayerController& PC,float DT){
         if(Page==Pg::Home){
             if(Press(EKeys::F5)){Select(P.Christmas?shore::NormalSeason:shore::FestiveSeason);return;}
             if(Press(EKeys::F8)){Select(shore::WalkCampus);return;}
+            if(P.Christmas&&Press(EKeys::K)){Select(shore::WalkNoel);return;}
             if(Press(EKeys::F6)){Select(shore::VisitSuite);return;}
             if(Press(EKeys::F7)){Select(shore::Theatre);return;}
             if(auto* HUD=Cast<APromenadeHUD>(PC.GetHUD())){

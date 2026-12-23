@@ -45,7 +45,7 @@ public:
     TSharedPtr<FFieldGame> Tide;
     TSharedPtr<FResidenceScene> Residence;
     void OpenResidence(bool Visit);
-    void OpenCampus();
+    void OpenCampus(bool Trail=false);
     void SetChristmas(bool Enabled);
     void CheckHolidayTravel(APlayerController& PC);
     bool HolidayTravel=false;

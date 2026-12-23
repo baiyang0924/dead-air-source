@@ -470,7 +470,7 @@ namespace PromenadeArt
             Entry(819,572,TEXT("P"),TEXT("拍摄无界面照片"));
             Rect(406,617,788,1,With(Ink,.15f));
             if(P.Christmas){
-                Text(407,660,TEXT("圣诞中侨"),19,Ocean,Strong);
+                Text(407,660,TEXT("圣诞中侨     K  开始夜游      左右方向键  上一站 / 下一站"),19,Ocean,Strong);
                 Text(407,708,TEXT("J  乘上雪橇      左右方向键  换机位      空格  暂停或继续      J / Esc  回到原处"),17,Ink);
                 Text(407,763,TEXT("F5  点亮圣诞树     F6  宿舍     F9  雪景球     G  校园导览     F10  游戏首页"),17,Ink);
                 return;
@@ -544,6 +544,10 @@ namespace PromenadeArt
             Text(X+25,65,ZQ::LightName(P.Light),17,White);
             Rect(X+81,55,1,23,With(White,.36f));
             Text(X+103,65,P.Aerial?FString::Printf(TEXT("飞行   %.1f m"),P.GetActorLocation().Z*.01):FString(TEXT("步行")),17,White);
+            if(P.Christmas){
+                Round(39,108,316,41,20,C(0x101C29,.79f));
+                Text(59,128,TEXT("圣诞夜游    K  下一站     ←  →  切换"),16,Gold,Strong);
+            }
             const float K=FMath::Clamp((P.HintUntil-P.Age)*1.6f,0.f,1.f);
             if(K>0.f){
                 const double W=P.Aerial?1054:949;

@@ -29,6 +29,7 @@ $commands=[ordered]@{
     '校园漫游'='-ZQWalk'
     '圣诞中侨'='-Christmas'
     '圣诞漫游'='-ZQWalk -Christmas'
+    '圣诞夜游'='-ZQWalk -Christmas -SnowTrail'
     '圣诞宿舍'='-ZQWalk -Christmas -Suite'
     '普通中侨'='-Everyday'
     '智慧宿舍'='-ZQWalk -Suite'

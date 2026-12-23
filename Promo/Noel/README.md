@@ -13,7 +13,25 @@
 
 四条都是 9∶16 竖屏，60 帧每秒，H.264 / BT.709，48 kHz 立体声 AAC。片内没有硬字幕。同名 JPG 上的片名也适合居中裁成 3∶4。画面为游戏内虚构的圣诞场景。拍摄时 44 号楼使用制作机的十二层布局，仓库中的十三层布局可直接重拍，入口和楼内高度按楼型调整，画面会有差异。
 
-## 直接从仓库制作抖音发布包
+## 2.6.1　中侨圣诞夜游
+
+[第五条短片](../../宣传片/圣诞夜游/05-中侨圣诞夜游.mp4)与[同机位图册](../../宣传片/圣诞夜游/)单独存放。下载整个目录后可双击 `看夜游.html`，在任一站查看 2.6.0 与 2.6.1 的区别。两次拍摄都使用圣诞月夜和相同的相机参数。关闭界面后才能纯净取景，拍摄脚本会自动处理。
+
+[九组镜头](nightwalk.py)按每秒 60 帧、每两秒一组剪辑。配乐[《湖上月》](nocturne.py)每分钟 90 拍，一小节对应一个镜头。图书馆吊灯落在第六小节，尾声的雪橇划过湖面。新片沿用下方的 Python、OpenGL、FFmpeg 和 UE 拍摄环境。每次重拍请换一个未使用的编号。给 `shoot.ps1` 追加 `-Game` 和打包程序的绝对路径可使用指定版本。
+
+```powershell
+python Promo/Noel/nightwalk.py Night05 film
+pwsh -NoProfile -File Promo/Noel/shoot.ps1 Night05 1440 2560 -High
+python Promo/Noel/nocturne.py
+python Promo/Noel/develop_walk.py film Night05
+python Promo/Noel/nightwalk.py Album05 album
+pwsh -NoProfile -File Promo/Noel/shoot.ps1 Album05 1920 1080 -High
+python Promo/Noel/develop_walk.py album Album05
+```
+
+最后一条命令会保留初版机位图。若有初版打包程序，可把图册拍摄的两条命令改用另一个编号并指定初版程序，再把该编号作为最后一条命令的第三个参数。图册的相机位置来自 [trail.json](../../Tools/Noel/trail.json)，与游戏中的停靠点共用。
+
+## 直接从仓库制作前四条短片的抖音发布包
 
 工程内已有四条成片。只想重新生成手机用的 ZIP 时，安装 Python 3.11 以上、NumPy、SciPy、Pillow 和含 AAC 及 loudnorm 的 FFmpeg。保证 `ffmpeg` 和 `ffprobe` 在 PATH 中，再从工程根目录执行下面一条命令。这一步只用 CPU，可以跳过 UE 和显卡环境配置。
 

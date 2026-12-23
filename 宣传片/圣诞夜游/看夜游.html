@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中侨圣诞夜游 · 24 站</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% -30%,#183c51 0,transparent 60%),#091722;color:#f6f1e4;font:15px/1.4 "Microsoft YaHei UI",system-ui,sans-serif}
+main{width:min(1380px,94vw);margin:auto;padding:clamp(14px,3vh,36px) 0}button,a{color:inherit;background:none;border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:none}button:hover,a:hover{color:#ffdc99}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffdc99;outline-offset:3px}
+header,.tools,.group,.title,footer{display:flex;align-items:center;gap:15px}header,footer,.tools{justify-content:space-between}
+h1,h2,p{margin:0}.logo{width:45px;height:55px;color:#edc082;flex-shrink:0}
+h1,h2{font-family:"Noto Serif SC","Songti SC",SimSun,serif;letter-spacing:.06em;font-size:clamp(24px,2.1vw,35px)}h2{font-size:clamp(21px,1.8vw,28px);font-weight:500}
+.brow,.number,.count{font:12px/1.4 Georgia,serif;letter-spacing:.21em;color:#edc082}.brow{margin-top:4px}.number{font-size:18px;letter-spacing:.08em}
+.gold{background:#f6cf8b;color:#112434;padding:11px 18px;border-radius:4px;font-size:14px;font-weight:600}.gold:hover{background:#ffdf9f;color:#112434}header{padding-bottom:21px;border-bottom:1px solid #7494a03d}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 229px;gap:26px;margin-top:20px}.room{min-width:0}
+.frame{aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:5px;background:#09111c;user-select:none;--cut:100%}.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#now{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.line{pointer-events:none;position:absolute;top:0;height:100%;width:2px;background:#ffefd7;left:var(--cut);transform:translateX(-1px);box-shadow:0 0 7px #0009}.line span{position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);font:24px/40px Georgia;border-radius:50%;width:42px;text-align:center;background:#ffefd7;color:#18374e;box-shadow:0 3px 16px #07142070}
+.tag{position:absolute;top:15px;left:15px;padding:6px 10px;background:#081725df;color:#f8d799;font-size:12px;letter-spacing:.04em;border-radius:3px}.tag.old{left:auto;right:15px;color:white}.frame:focus-within{box-shadow:0 0 0 2px #edc082}
+[hidden]{display:none!important}.tools{margin-top:14px;gap:10px;flex-wrap:wrap}.tabs{display:flex;gap:1px;padding:3px;border-radius:5px;background:#172f40}
+.tabs button{padding:7px 14px;color:#bfd1db;border-radius:3px;font-size:13px}.tabs button[aria-pressed=true]{background:#365166;color:#ffe1a9}
+.arrow{font:24px/33px Georgia;border:1px solid #516a78;border-radius:50%;height:37px;width:37px}
+.hint{margin:15px 0;color:#a4bdc9;font-size:13px}.count{font-size:13px}
+aside{display:flex;flex-direction:column;min-height:0;position:relative}nav{position:absolute;inset:0;overflow-y:auto;scrollbar-color:#3a5868 #0c1c29;scrollbar-width:thin;padding-right:10px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 5px;padding:6px;color:#c6d7dd;font-size:14px;border-radius:4px}
+nav button:hover{background:#163042}nav img{border-radius:3px;width:65px;height:42px;object-fit:cover}nav span{font:13px Georgia;color:#93b1c5}
+nav [aria-current=true]{background:#263f4e;color:#ffe2ab;box-shadow:inset 3px 0 #edc082}nav [aria-current=true] span{color:#edc082}
+footer{border-top:1px solid #7494a03d;padding-top:14px;margin-top:20px;color:#a9c2cc;font-size:13px}footer a{color:#ffdda2}footer .group{flex-shrink:0}
+dialog{border:1px solid #6f818b;padding:0;background:#07111c;color:#fff;border-radius:8px;max-height:96vh;max-width:100vw}dialog::backdrop{background:#000c}video{height:min(81vh,170vw);max-width:100%;display:block}dialog .group{padding:10px 14px;justify-content:space-between}dialog button{font-size:24px;line-height:1}
+@media(max-width:920px){.layout{display:flex;flex-direction:column;gap:5px}nav{display:flex;position:static;padding:3px 0;overflow-x:auto;gap:6px}nav button{width:116px;min-width:116px;display:grid;grid-template-columns:auto 1fr;gap:5px;font-size:12px}nav img{grid-column:1/-1;width:100%;height:58px}main{width:94vw}.brow{font-size:10px}footer{flex-wrap:wrap;margin-top:13px}}
+@media(max-width:650px){header{padding-bottom:15px}.layout{margin-top:14px}.logo{width:27px;height:36px}.brow{font-size:8px;letter-spacing:.1em}.title,.group{gap:8px}.title{gap:7px}h1{font-size:clamp(17px,5.2vw,26px)}.gold{padding:9px 10px;font-size:12px}.save{display:none}.tabs{width:100%}.tabs button{flex:1}.tools .title{gap:8px}.tag{top:7px;left:7px;padding:3px 6px;font-size:10px}.tag.old{right:7px}.line span{width:32px;font:20px/32px Georgia}.hint{font-size:12px}footer{font-size:12px}.number{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="title">
+ <svg class="logo" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+ <path d="M14 4a18 18 0 1 0 21 27 16 16 0 0 1-21-27Z" fill="#fbd89c" stroke="none"/>
+ <path d="M26 2l1.4 11 8.6 2-8.6 1.6L26 28l-1.6-11.4L16 15l8.4-2Z" fill="#ffebbd"/><path d="M13 36l6-10 6 10m-15 1 4-6 2 3m3-3v6"/>
+ </svg>
+ <div><h1>中侨圣诞夜游</h1><p class="brow">ZHONGQIAO　/　CHRISTMAS EVE</p></div>
+ </div>
+ <div class="group"><a class="save" download href="05-中侨圣诞夜游.mp4">保存视频</a><button class="gold" id="play">▶　看短片　18″</button></div>
+</header>
+<div class="layout">
+<section class="room">
+ <div class="frame" id="scene">
+  <img id="old" alt="初版圣诞校园" draggable="false">
+  <img id="now" alt="新版圣诞校园" draggable="false">
+  <div class="tag" id="newLabel" hidden>新版 · 2.6.1</div>
+  <div class="tag old" id="oldLabel" hidden>初版 · 2.6.0</div>
+  <div class="line" id="line" hidden><span>‹ ›</span></div>
+  <input id="range" aria-label="左右拖动对比初版和新版" type="range" min="0" max="1000" value="1000">
+ </div>
+ <div class="tools">
+  <div class="title" aria-live="polite"><span class="number" id="index"></span><h2 id="place"></h2></div>
+  <div class="group"><button class="arrow" id="prev" aria-label="上一站">‹</button><button class="arrow" id="next" aria-label="下一站">›</button></div>
+  <div class="tabs"><button data-cut="1000">新版</button><button data-cut="500">拖动对比</button><button data-cut="0">初版</button></div>
+ </div>
+ <p class="hint">在画面上左右拖动，比较两版圣诞校园的同一机位。用 ← → 换站。</p>
+</section>
+<aside><nav id="list" aria-label="夜游 24 站"></nav></aside>
+</div>
+<footer><div>游戏实景　·　圣诞版首页按 K 进入夜游，按 P 拍照。</div><div class="group"><a id="still" download>保存新版原图</a>　<a href="05-中侨圣诞夜游.jpg" download>保存短片封面</a></div></footer>
+</main>
+<dialog id="theater"><div class="group">中侨圣诞夜游<button id="close" aria-label="关闭视频">×</button></div>
+<video preload="none" id="movie" playsinline controls src="05-中侨圣诞夜游.mp4"></video></dialog>
+<script>
+const places="月下双鹿 湖畔星穹 东舍灯火 北园驯鹿 银雪弧顶 绿茵看台 冬夜礼堂 圣诞长桌 八角金顶 西街雪市 热可可铺 中侨邮局 西舍夜归 星桥漫步 河上流灯 教学楼初雪 东院悬星 拱窗课间 彩字合影 花园礼物 实训楼连廊 悦活甜点 烛光图书馆 金色星轨".split(" ")
+const el=id=>document.getElementById(id), num=i=>String(i+1).padStart(2,'0')
+const path=(i,old=false)=>(old?'初版/':'夜游/')+num(i)+'.jpg'
+const bar=el('range'),list=el('list'),movie=el('movie'),dialog=el('theater')
+let current=0
+places.forEach((title,i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<img alt="" src="'+path(i)+'"><span>'+num(i)+'</span>'+title
+ b.onclick=()=>pick(i)
+ list.append(b)
+})
+function pick(i){
+ current=(i+places.length)%places.length
+ el('index').textContent=num(current)+' / '+places.length
+ el('place').textContent=places[current]
+ el('old').src=path(current,true)
+ el('now').src=el('still').href=path(current)
+ el('still').download=num(current)+'-'+places[current]+'.jpg'
+ Array.from(list.children).forEach((b,j)=>b.setAttribute('aria-current',String(j===current)))
+ let b=list.children[current]
+ if(list.scrollWidth>list.clientWidth+2)list.scrollLeft=b.offsetLeft-(list.clientWidth-b.clientWidth)/2
+ else list.scrollTop=b.offsetTop-(list.clientHeight-b.clientHeight)/2
+}
+function reveal(n){
+ bar.value=n
+ el('scene').style.setProperty('--cut',n/10+'%')
+ el('line').hidden=n===1000||n===0
+ el('newLabel').hidden=n<230||n===1000
+ el('oldLabel').hidden=n>770||n===0
+ document.querySelectorAll('[data-cut]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.cut===(n===1000||n===0?n:500))))
+}
+bar.oninput=()=>reveal(+bar.value)
+document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>reveal(+b.dataset.cut))
+el('prev').onclick=()=>pick(current-1)
+el('next').onclick=()=>pick(current+1)
+el('play').onclick=()=>{dialog.showModal();movie.play().catch(()=>{})}
+el('close').onclick=()=>dialog.close()
+dialog.onclose=()=>movie.pause()
+document.addEventListener('keydown',e=>{
+ if(dialog.open||e.altKey||e.metaKey||e.ctrlKey)return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  if(e.target===bar&&e.shiftKey)return
+  e.preventDefault()
+  pick(current+(e.key==='ArrowLeft'?-1:1))
+ }
+})
+pick(0)
+reveal(1000)
+</script>
+</body>
+</html>

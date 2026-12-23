@@ -152,6 +152,13 @@ void View::Home(){
         }
         Text(L+52,SY+28,I?TEXT("圣诞版"):TEXT("普通版"),20,Fore,Strong);
     }
+    if(Festive){
+        const bool Hot=Hit(shore::WalkNoel,1003,722,242,54);
+        Rect(1003,722,242,54,Hot?Ivory:Accent);
+        Keycap(1020,749,42,TEXT("K"),InkLeft,25);
+        Text(1079,749,TEXT("圣诞夜游"),21,InkLeft,Strong);
+        Chevron(Hot?1223:1217,749,1.12,InkLeft);
+    }
     const bool WalkOver=Hit(shore::WalkCampus,1260,722,242,54);
     Rect(1260,722,242,54,With(InkLeft,WalkOver?.96f:.75f));
     Box(1260,722,242,54,With(Accent,WalkOver?1.f:.72f));
@@ -230,7 +237,7 @@ void View::Home(){
     Text(1078,836,TEXT("baiyang0924  制作"),18,Ivory,Strong);
     Rect(1237,829,1,14,With(Ivory,.4f));
     Text(1258,836,TEXT("免费游玩"),18,Accent,Strong);
-    Text(1382,836,TEXT("V E R   2.6.0"),16,With(Ivory,.8f),Strong);
+    Text(1382,836,TEXT("V E R   2.6.1"),16,With(Ivory,.8f),Strong);
     Rect(1497,829,5,14,Accent);
 }
 
